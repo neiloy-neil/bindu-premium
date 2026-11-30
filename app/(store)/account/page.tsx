@@ -8,6 +8,7 @@ import Link from "next/link"
 import { User, Package, MapPin, Gift, LogOut, Wallet, Link2, RotateCcw, X, Copy, Check, TrendingUp, Minus, Heart } from "lucide-react"
 import { toast } from "sonner"
 import AddressList from "@/components/store/account/AddressList"
+import VipMembershipCard from "@/components/store/account/VipMembershipCard"
 
 const RETURN_REASONS: { value: string; label: string }[] = [
   { value: "WRONG_SIZE", label: "Wrong size" },
@@ -32,6 +33,8 @@ export default function AccountPage() {
   const [activeTab, setActiveTab] = useState("orders")
   const [orders, setOrders] = useState<any[]>([])
   const [loyaltyBalance, setLoyaltyBalance] = useState(0)
+  const [loyaltyTakaValue, setLoyaltyTakaValue] = useState(0)
+  const [loyaltyTierInfo, setLoyaltyTierInfo] = useState<any>(null)
   const [loyaltyHistory, setLoyaltyHistory] = useState<any[]>([])
   const [storeCreditBalance, setStoreCreditBalance] = useState(0)
   const [affiliate, setAffiliate] = useState<any>(null)
@@ -70,6 +73,8 @@ export default function AccountPage() {
     if (status !== "authenticated") return
     fetch("/api/account/loyalty").then(r => r.json()).then(d => {
       setLoyaltyBalance(d.balance || 0)
+      setLoyaltyTakaValue(d.takaValue || 0)
+      setLoyaltyTierInfo(d.tierInfo || null)
       setLoyaltyHistory(d.history || [])
     }).catch(() => {})
     fetch("/api/account/store-credit").then(r => r.json()).then(d => setStoreCreditBalance(d.balance || 0)).catch(() => {})
@@ -358,6 +363,25 @@ export default function AccountPage() {
 
           {activeTab === "addresses" && (
             <AddressList />
+          )}
+
+          {activeTab === "loyalty" && (
+            <div className="space-y-6">
+              <div>
+                <h2 className="text-2xl font-heading font-bold text-bindu-navy">Bindu Premium Club</h2>
+                <p className="text-sm text-bindu-text-muted mt-1">
+                  Your VIP membership tier, points balance, and exclusive privileges.
+                </p>
+              </div>
+
+              <VipMembershipCard
+                userName={user?.name || "Member"}
+                balance={loyaltyBalance}
+                takaValue={loyaltyTakaValue}
+                tierInfo={loyaltyTierInfo}
+                history={loyaltyHistory}
+              />
+            </div>
           )}
 
           {activeTab === "credit" && (

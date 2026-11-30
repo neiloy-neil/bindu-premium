@@ -45,12 +45,15 @@ const navGroups: NavGroup[] = [
     icon: ShoppingCart,
     items: [
       { href: "/admin/orders",          icon: ShoppingCart,   label: "All Orders" },
+      { href: "/admin/dispatch",        icon: Truck,          label: "Steadfast Dispatch" },
+      { href: "/admin/notifications",   icon: MessageSquare,  label: "SMS & WhatsApp Engine" },
       { href: "/admin/orders/new",      icon: PlusCircle,     label: "New Order" },
       { href: "/admin/returns",         icon: RotateCcw,      label: "Returns & RMA" },
       { href: "/admin/reviews",         icon: MessageSquare,  label: "Reviews" },
       { href: "/admin/qa",              icon: HelpCircle,     label: "Q&A" },
       { href: "/admin/abandoned-carts", icon: ShoppingBasket, label: "Abandoned Carts" },
       { href: "/admin/suppliers",       icon: Building2,      label: "Suppliers" },
+      { href: "/admin/wholesale",       icon: Building2,      label: "B2B Wholesale & Proformas" },
       { href: "/admin/purchase-orders", icon: ClipboardList,  label: "Purchase Orders" },
       { href: "/admin/expenses",        icon: Receipt,        label: "Expenses" },
     ],
@@ -93,6 +96,7 @@ const navGroups: NavGroup[] = [
     label: "Content",
     icon: Globe,
     items: [
+      { href: "/admin/lookbook", icon: Layers,        label: "Lookbook Curator" },
       { href: "/admin/episodes", icon: Sparkles,      label: "Episodes" },
       { href: "/admin/blog",     icon: Globe,         label: "Blog" },
       { href: "/admin/pages",    icon: FileText,      label: "Pages" },

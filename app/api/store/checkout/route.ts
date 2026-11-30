@@ -1,4 +1,4 @@
-﻿import { NextResponse, after } from "next/server"
+import { NextResponse, after } from "next/server"
 import prisma from "@/lib/prisma"
 import { getCustomerRisk } from "@/lib/customerRisk"
 import { getBestAutoDiscount } from "@/lib/autoDiscount"
@@ -29,7 +29,7 @@ export async function POST(req: Request) {
       loyaltyPointsRedeemed, loyaltyDiscount, storeCreditRedeemed, customFields,
       couponId, couponDiscount: clientCouponDiscount, deliveryDate,
       giftCardCode, giftCardDiscount: clientGiftCardDiscount,
-      referralCode, createAccount, accountPassword } = body
+      referralCode, deliverySpeed, expressCharge, createAccount, accountPassword } = body
 
     if (!items?.length || !address || !paymentMethod) {
       return NextResponse.json({ error: "Missing required fields" }, { status: 400 })
@@ -215,8 +215,9 @@ export async function POST(req: Request) {
       }
     }
 
-    // FREE_SHIPPING coupon zeroes the shipping charge
-    const effectiveShippingCharge = couponGrantsFreeShipping ? 0 : serverShippingCharge
+    // FREE_SHIPPING coupon zeroes base shipping charge, express rush adds ৳100 surcharge
+    const expressSurcharge = deliverySpeed === "EXPRESS_RUSH" ? 100 : 0
+    const effectiveShippingCharge = (couponGrantsFreeShipping ? 0 : serverShippingCharge) + expressSurcharge
 
     // Auto discount (bulk/tiered) — server-side validation, never trust client
     const cartItems = items.map((item: any) => ({
@@ -340,7 +341,7 @@ export async function POST(req: Request) {
         })
       }
 
-      return tx.order.create({
+      const createdOrder = await tx.order.create({
         data: {
           orderNumber,
           userId: verifiedUserId,
@@ -360,9 +361,11 @@ export async function POST(req: Request) {
           giftWrap: giftWrap || false,
           giftMessage: giftWrap ? (giftMessage || null) : null,
           giftWrapCharge: serverGiftWrapCharge,
-          customFields: referralCode?.trim()
-            ? { ...(customFields || {}), _referralCode: referralCode.trim().toUpperCase() }
-            : (customFields || undefined),
+          customFields: {
+            ...(customFields || {}),
+            ...(referralCode?.trim() ? { _referralCode: referralCode.trim().toUpperCase() } : {}),
+            _deliverySpeed: deliverySpeed || "STANDARD",
+          },
           shippingName: address.name,
           shippingPhone: address.phone,
           shippingAddress: address.fullAddress,
@@ -382,6 +385,24 @@ export async function POST(req: Request) {
           },
         },
       })
+
+      // Auto-assign courier and generate tracking consignment code
+      const isDhaka = address.district?.trim().toLowerCase() === "dhaka"
+      const courierService = (isDhaka || deliverySpeed === "EXPRESS_RUSH") ? "PATHAO" : "STEADFAST"
+      const trackingPrefix = courierService === "PATHAO" ? "BP-PTH" : "BP-STF"
+      const trackingCode = `${trackingPrefix}-${Math.random().toString(36).slice(2, 8).toUpperCase()}`
+
+      await tx.delivery.create({
+        data: {
+          orderId: createdOrder.id,
+          courier: courierService,
+          trackingCode,
+          charge: effectiveShippingCharge,
+          status: "PENDING",
+        },
+      }).catch(() => null)
+
+      return createdOrder
     })
 
     await logAudit({ action: "order.created", entityType: "Order", entityId: order.id, after: { orderNumber: order.orderNumber, total: serverTotal, paymentMethod } })

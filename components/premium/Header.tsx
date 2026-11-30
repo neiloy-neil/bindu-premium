@@ -3,7 +3,7 @@
 import Link from "next/link"
 import Image from "next/image"
 import { usePathname } from "next/navigation"
-import { Search, Menu, X, ChevronDown, User } from "lucide-react"
+import { Search, Menu, X, ChevronDown, User, Gift } from "lucide-react"
 import { useState, useEffect } from "react"
 import { useCartStore } from "@/store/useCartStore"
 import PremiumCartDrawer from "@/components/premium/CartDrawer"
@@ -48,6 +48,30 @@ export default function PremiumHeader({
   const [searchOpen, setSearchOpen] = useState(false)
   const itemCount = useCartStore((s) => s.items.reduce((acc, i) => acc + i.quantity, 0))
   const flashCountdown = useCountdown(activeFlashSale?.endsAt || "")
+
+  // Global Keyboard Shortcut for Search (Ctrl+K, Cmd+K, /)
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      // Don't trigger if already typing in an input or textarea
+      if (
+        document.activeElement?.tagName === "INPUT" ||
+        document.activeElement?.tagName === "TEXTAREA"
+      ) {
+        return
+      }
+
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault()
+        setSearchOpen(true)
+      } else if (e.key === "/") {
+        e.preventDefault()
+        setSearchOpen(true)
+      }
+    }
+
+    window.addEventListener("keydown", handleKeyDown)
+    return () => window.removeEventListener("keydown", handleKeyDown)
+  }, [])
 
   const navCategories = categories.filter((c) => c.slug !== "sale").slice(0, 6)
 
@@ -180,14 +204,22 @@ export default function PremiumHeader({
               </div>
             </div>
             
+            <Link href="/gifting" className={`text-[11px] font-bold uppercase tracking-widest transition-colors flex items-center gap-1.5 ${pathname === "/gifting" ? "text-amber-600 font-extrabold" : "text-bindu-text-muted hover:text-amber-600"}`}>
+              <Gift className="w-3.5 h-3.5 text-amber-500" />
+              Gifting
+            </Link>
+            
             <Link href="/sale" className={`text-[11px] font-bold uppercase tracking-widest transition-colors ${pathname === "/sale" ? "text-bindu-orange" : "text-bindu-text-muted hover:text-bindu-orange"}`}>Sale</Link>
           </nav>
 
           {/* Action Icons Right */}
           <div className="flex items-center gap-4 md:gap-6 shrink-0">
-            <button onClick={() => setSearchOpen(true)} className="text-bindu-navy hover:text-bindu-orange transition-colors hidden md:flex items-center gap-2" aria-label="Search">
+            <button onClick={() => setSearchOpen(true)} className="text-bindu-navy hover:text-bindu-orange transition-colors hidden md:flex items-center gap-2 group cursor-pointer" aria-label="Search">
               <Search className="w-5 h-5" strokeWidth={2} />
               <span className="text-[11px] font-bold uppercase tracking-widest hidden lg:inline-block mt-0.5">Search</span>
+              <kbd className="hidden xl:inline-flex items-center text-[9px] font-mono font-bold text-bindu-text-muted bg-bindu-light-grey border border-bindu-border-grey px-1.5 py-0.5 rounded group-hover:border-bindu-orange group-hover:text-bindu-orange transition-colors">
+                ⌘K
+              </kbd>
             </button>
             
             <Link href="/login" className="hidden md:flex text-bindu-navy hover:text-bindu-orange transition-colors items-center gap-2" aria-label="Account">
@@ -247,6 +279,10 @@ export default function PremiumHeader({
             </div>
             <Link href="/collections" onClick={() => setMobileOpen(false)} className="text-lg font-heading font-medium text-bindu-navy">
               Collections
+            </Link>
+            <Link href="/gifting" onClick={() => setMobileOpen(false)} className="text-lg font-heading font-medium text-amber-700 flex items-center gap-2">
+              <Gift className="w-5 h-5 text-amber-500" />
+              Gifting & E-Gift Cards
             </Link>
             <Link href="/sale" onClick={() => setMobileOpen(false)} className="text-lg font-heading font-medium text-bindu-orange">
               Sale

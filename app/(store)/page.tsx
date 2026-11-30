@@ -2,6 +2,9 @@ import prisma from "@/lib/prisma";
 import Link from "next/link";
 import Image from "next/image";
 import PremiumProductCard from "@/components/premium/ProductCard";
+import ShopTheLook, { StyledLook } from "@/components/premium/ShopTheLook";
+import HeroCarousel from "@/components/premium/HeroCarousel";
+import CategoryBentoGrid from "@/components/premium/CategoryBentoGrid";
 import { serialize } from "@/lib/utils";
 
 export const revalidate = 60;
@@ -15,31 +18,9 @@ export default async function PremiumHomepage() {
 
   return (
     <div className="w-full bg-bindu-white">
-      {/* ── SECTION 1: EDITORIAL HERO ─────────────────────────────────────────── */}
-      <section className="relative h-[85vh] min-h-[600px] w-full bg-bindu-light-grey overflow-hidden group">
-        <Image
-          src="/hero_banner.jpg"
-          alt="Premium Campaign Hero"
-          fill
-          priority
-          className="object-cover object-center group-hover:scale-105 transition-transform duration-[20s] ease-linear"
-        />
-        <div className="absolute inset-0 bg-bindu-navy/20"></div>
-        <div className="absolute inset-0 flex flex-col items-center justify-center text-center p-6 mt-12">
-          <h1 className="font-heading text-6xl md:text-8xl lg:text-[120px] font-bold text-bindu-white tracking-tighter uppercase leading-[0.85] mb-6 drop-shadow-sm">
-            STYLE,<br/>WITHIN.
-          </h1>
-          <p className="text-bindu-white font-medium text-xs md:text-sm uppercase tracking-widest max-w-md mb-8 drop-shadow-sm">
-            The New Standard of Bangladeshi Premium Menswear.
-          </p>
-          <Link
-            href="/shop"
-            className="bg-bindu-white text-bindu-navy text-xs font-bold uppercase tracking-widest px-10 py-4 hover:bg-bindu-navy hover:text-bindu-white transition-colors shadow-lg"
-          >
-            Explore Collection
-          </Link>
-        </div>
-      </section>
+      {/* ── SECTION 1: EDITORIAL HERO CAROUSEL ─────────────────────────────── */}
+      <HeroCarousel />
+
 
       {/* Brand Statement moved down to section 6 as per prompt */}
 
@@ -73,44 +54,9 @@ export default async function PremiumHomepage() {
         </div>
       </section>
 
-      {/* ── SECTION 4: CATEGORY EDITORIAL BLOCKS ───────────────────────────────────── */}
-      <section className="py-2 bg-bindu-white">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-2 p-2">
-          
-          {/* Block 1 */}
-          <Link href="/shop?category=panjabi" className="relative h-[60vh] md:h-[80vh] w-full bg-bindu-light-grey group overflow-hidden">
-             <Image
-                src="/category_panjabi.jpg"
-                alt="Panjabi Collection"
-                fill
-                sizes="(max-width: 768px) 100vw, 50vw"
-                className="object-cover transition-transform duration-[15s] ease-out group-hover:scale-105"
-             />
-             <div className="absolute inset-0 bg-gradient-to-t from-bindu-navy/60 via-transparent to-transparent opacity-60 group-hover:opacity-80 transition-opacity"></div>
-             <div className="absolute bottom-10 left-10 text-bindu-white">
-                <h3 className="font-heading text-4xl md:text-5xl font-bold uppercase tracking-tight mb-2">The Heritage<br/>Edit.</h3>
-                <span className="text-[10px] font-bold uppercase tracking-widest border-b border-white pb-1">Shop Panjabi</span>
-             </div>
-          </Link>
+      {/* ── SECTION 4: ASYMMETRICAL CATEGORY BENTO GRID ────────────────────── */}
+      <CategoryBentoGrid />
 
-          {/* Block 2 */}
-          <Link href="/shop?category=polo" className="relative h-[60vh] md:h-[80vh] w-full bg-bindu-light-grey group overflow-hidden">
-             <Image
-                src="/category_polo.jpg"
-                alt="Polo Collection"
-                fill
-                sizes="(max-width: 768px) 100vw, 50vw"
-                className="object-cover transition-transform duration-[15s] ease-out group-hover:scale-105"
-             />
-             <div className="absolute inset-0 bg-gradient-to-t from-bindu-navy/60 via-transparent to-transparent opacity-60 group-hover:opacity-80 transition-opacity"></div>
-             <div className="absolute bottom-10 left-10 text-bindu-white">
-                <h3 className="font-heading text-4xl md:text-5xl font-bold uppercase tracking-tight mb-2">Everyday<br/>Excellence.</h3>
-                <span className="text-[10px] font-bold uppercase tracking-widest border-b border-white pb-1">Shop Polos</span>
-             </div>
-          </Link>
-
-        </div>
-      </section>
 
       {/* ── SECTION 4: FEATURED COLLECTION (The Eid Edit) ────────────────────────── */}
       <section className="py-24 md:py-32 bg-bindu-navy text-bindu-white relative overflow-hidden group">
@@ -211,32 +157,95 @@ export default async function PremiumHomepage() {
         </div>
       </section>
 
-      {/* ── SECTION 8: LOOKBOOK ────────────────────────────────────────────── */}
+      {/* ── SECTION 8: INTERACTIVE LOOKBOOK / SHOP THE LOOK ──────────────── */}
       <section className="py-24 bg-bindu-light-grey">
-        <div className="container mx-auto px-4 lg:px-8 text-center mb-16">
-          <h2 className="font-heading text-4xl md:text-5xl font-bold text-bindu-navy uppercase tracking-tight mb-4">THE BINDU EDIT</h2>
-          <Link href="/lookbook" className="inline-block border-b border-bindu-navy text-bindu-navy text-xs font-bold uppercase tracking-widest pb-1 hover:text-bindu-orange hover:border-bindu-orange transition-colors">
-            View Lookbook
+        <div className="container mx-auto px-4 lg:px-8 text-center mb-12">
+          <span className="text-[11px] font-bold uppercase tracking-widest text-bindu-orange block mb-2">
+            Curated Styling
+          </span>
+          <h2 className="font-heading text-4xl md:text-5xl font-bold text-bindu-navy uppercase tracking-tight mb-4">
+            Shop The Look
+          </h2>
+          <p className="text-xs md:text-sm text-bindu-text-muted max-w-lg mx-auto mb-4">
+            Tap the interactive hotspot pins to explore individual garments or add the complete outfit with a 10% bundle discount.
+          </p>
+          <Link
+            href="/lookbook"
+            className="inline-block border-b border-bindu-navy text-bindu-navy text-xs font-bold uppercase tracking-widest pb-1 hover:text-bindu-orange hover:border-bindu-orange transition-colors"
+          >
+            Explore Full Lookbook Hub →
           </Link>
         </div>
-        <div className="container mx-auto px-4 lg:px-8">
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            <div className="relative aspect-[3/4] overflow-hidden group bg-bindu-white">
-              <Image src="/lookbook-1.jpg" alt="Lookbook 1" fill className="object-cover group-hover:scale-105 transition-transform duration-[15s]" />
-              <div className="absolute inset-0 bg-bindu-navy/10 group-hover:bg-transparent transition-colors"></div>
-              <Link href="/shop" className="absolute bottom-6 left-6 bg-white/90 backdrop-blur text-bindu-navy text-[10px] font-bold uppercase tracking-widest px-6 py-3 hover:bg-bindu-navy hover:text-bindu-white transition-colors opacity-0 group-hover:opacity-100 translate-y-2 group-hover:translate-y-0">Shop The Look</Link>
-            </div>
-            <div className="relative aspect-[3/4] overflow-hidden group bg-bindu-white hidden md:block">
-              <Image src="/lookbook-2.jpg" alt="Lookbook 2" fill className="object-cover group-hover:scale-105 transition-transform duration-[15s]" />
-              <div className="absolute inset-0 bg-bindu-navy/10 group-hover:bg-transparent transition-colors"></div>
-              <Link href="/shop" className="absolute bottom-6 left-6 bg-white/90 backdrop-blur text-bindu-navy text-[10px] font-bold uppercase tracking-widest px-6 py-3 hover:bg-bindu-navy hover:text-bindu-white transition-colors opacity-0 group-hover:opacity-100 translate-y-2 group-hover:translate-y-0">Shop The Look</Link>
-            </div>
-            <div className="relative aspect-[3/4] overflow-hidden group bg-bindu-white hidden lg:block">
-              <Image src="/lookbook-3.jpg" alt="Lookbook 3" fill className="object-cover group-hover:scale-105 transition-transform duration-[15s]" />
-              <div className="absolute inset-0 bg-bindu-navy/10 group-hover:bg-transparent transition-colors"></div>
-              <Link href="/shop" className="absolute bottom-6 left-6 bg-white/90 backdrop-blur text-bindu-navy text-[10px] font-bold uppercase tracking-widest px-6 py-3 hover:bg-bindu-navy hover:text-bindu-white transition-colors opacity-0 group-hover:opacity-100 translate-y-2 group-hover:translate-y-0">Shop The Look</Link>
-            </div>
-          </div>
+
+        <div className="container mx-auto px-4 lg:px-8 max-w-6xl">
+          <ShopTheLook
+            looks={[
+              {
+                id: "hp-look-1",
+                title: "The Royal Midnight Ensemble",
+                subtitle: "Signature Navy Jacquard with Crisp White Pyjama",
+                capsule: "Heritage Capsule",
+                image: "https://images.unsplash.com/photo-1503342217505-b0a15ec3261c?q=80&w=1600&auto=format&fit=crop",
+                description: "A tailored midnight navy panjabi paired with tailored white cotton trousers, delivering unmatched festive refinement.",
+                items: [
+                  {
+                    id: "prod-panjabi-01",
+                    name: "Minimalist Jacquard Panjabi (Navy)",
+                    slug: "minimalist-panjabi",
+                    price: 2450,
+                    image: "https://images.unsplash.com/photo-1503342217505-b0a15ec3261c?q=80&w=800&auto=format&fit=crop",
+                    category: "Panjabi",
+                    x: 50,
+                    y: 38,
+                    sizes: ["M", "L", "XL", "XXL"],
+                  },
+                  {
+                    id: "prod-trouser-01",
+                    name: "Tailored Cotton Pajama (White)",
+                    slug: "tailored-cotton-pajama",
+                    price: 1150,
+                    image: "https://images.unsplash.com/photo-1552374196-1ab2a1c593e8?q=80&w=800&auto=format&fit=crop",
+                    category: "Bottoms",
+                    x: 50,
+                    y: 78,
+                    sizes: ["M", "L", "XL"],
+                  },
+                ],
+              },
+              {
+                id: "hp-look-2",
+                title: "Monochrome Executive Polo Set",
+                subtitle: "Black Pique Polo with Slim Fit Chinos",
+                capsule: "Everyday Standard",
+                image: "https://images.unsplash.com/photo-1552374196-1ab2a1c593e8?q=80&w=1600&auto=format&fit=crop",
+                description: "Versatile, breathable, and sharp. Transition seamlessly from high-stakes meetings to casual dinners.",
+                items: [
+                  {
+                    id: "prod-polo-01",
+                    name: "Signature 200 GSM Pique Polo (Onyx)",
+                    slug: "signature-pique-polo",
+                    price: 1250,
+                    image: "https://images.unsplash.com/photo-1552374196-1ab2a1c593e8?q=80&w=800&auto=format&fit=crop",
+                    category: "Polo",
+                    x: 48,
+                    y: 35,
+                    sizes: ["M", "L", "XL", "XXL"],
+                  },
+                  {
+                    id: "prod-chino-01",
+                    name: "Stretch Flex Chino (Charcoal)",
+                    slug: "stretch-flex-chino",
+                    price: 1850,
+                    image: "https://images.unsplash.com/photo-1503341338985-c0477be52513?q=80&w=800&auto=format&fit=crop",
+                    category: "Bottoms",
+                    x: 52,
+                    y: 75,
+                    sizes: ["30", "32", "34", "36"],
+                  },
+                ],
+              },
+            ]}
+          />
         </div>
       </section>
 

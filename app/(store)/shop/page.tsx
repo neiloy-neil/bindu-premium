@@ -236,7 +236,7 @@ export default async function ShopPage({
                   })}
                 </div>
               ) : (
-                <div className="grid grid-cols-2 lg:grid-cols-3 gap-x-4 gap-y-10 md:gap-x-8 md:gap-y-12">
+                <div className={`${view === "1col" ? "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3" : "grid grid-cols-2 lg:grid-cols-3"} gap-x-4 gap-y-8 md:gap-x-8 md:gap-y-12`}>
                   {serialize(products).map((product: any) => {
                     const sale = flashSaleMap.get(product.id)
                     const flashSalePrice = sale ? applyFlashSaleDiscount(Number(product.price), sale) : undefined

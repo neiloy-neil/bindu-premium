@@ -6,8 +6,9 @@ import Link from "next/link"
 import { toast } from "sonner"
 import { useCartStore } from "@/store/useCartStore"
 import { trackAddToCart } from "@/lib/analytics"
+import { Sparkles } from "lucide-react"
 import NotifyMeForm from "@/components/store/NotifyMeForm"
-import { DropCountdown } from "@/components/store/DropCountdown"
+import SmartFitAdvisor from "@/components/store/SmartFitAdvisor"
 
 export default function VariantSelector({
   product,
@@ -150,6 +151,14 @@ export default function VariantSelector({
         )}
       </div>
 
+      {/* VIP Loyalty Reward Earning Badge */}
+      <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-amber-50 border border-amber-200/80 text-amber-900 text-xs">
+        <Sparkles className="w-3.5 h-3.5 text-bindu-orange shrink-0" />
+        <span>
+          Earn <strong className="font-mono text-bindu-navy font-bold">+{Math.floor(currentPrice / 10)} pts</strong> (up to <strong className="font-mono text-bindu-navy font-bold">+{Math.floor(currentPrice / 10) * 2} pts</strong> for Gold VIP) with this order.
+        </span>
+      </div>
+
       {/* Colors / Attribute 2 */}
       {colors.length > 0 && (
         <div className="space-y-3">
@@ -192,9 +201,18 @@ export default function VariantSelector({
       {/* Sizes / Attribute 1 */}
       {sizes.length > 0 && (
         <div className="space-y-3">
-          <div className="flex items-baseline justify-between">
+          <div className="flex items-baseline justify-between flex-wrap gap-2">
             <h3 className="text-xs font-bold uppercase tracking-widest text-bindu-navy">{attr1Label}</h3>
-            <Link href="/size-guide" target="_blank" className="text-xs text-bindu-text-muted underline underline-offset-4 hover:text-bindu-orange">Size Guide</Link>
+            <div className="flex items-center gap-3">
+              <SmartFitAdvisor
+                availableSizes={sizes}
+                productName={product.name}
+                categoryName={product.category?.name}
+                onSelectSize={(recommendedSize) => setSelectedSize(recommendedSize)}
+              />
+              <span className="text-bindu-border-grey">·</span>
+              <Link href="/size-guide" target="_blank" className="text-xs text-bindu-text-muted underline underline-offset-4 hover:text-bindu-orange">Size Chart</Link>
+            </div>
           </div>
           <div className="grid grid-cols-4 sm:grid-cols-5 gap-3">
             {sizes.map(size => {

@@ -23,6 +23,8 @@ import FrequentlyBoughtTogether from "@/components/store/FrequentlyBoughtTogethe
 import ViewContentTracker from "@/components/store/ViewContentTracker"
 import DeliveryEstimate from "@/components/store/DeliveryEstimate"
 import ViewingCounter from "@/components/store/ViewingCounter"
+import FabricInspector from "@/components/store/FabricInspector"
+import CompleteTheLookPDP from "@/components/store/CompleteTheLookPDP"
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://www.bindupremiumbd.com"
 
@@ -303,6 +305,26 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
                 </div>
               ))}
             </div>
+
+            {/* Complete The Look Cross-Sell Bundle Module */}
+            <CompleteTheLookPDP
+              currentProduct={{
+                id: product.id,
+                name: product.name,
+                slug: product.slug,
+                price: displayPrice,
+                image: product.images[0]?.url || "",
+                selectedSize: product.variants[0]?.size || "M",
+                selectedVariantId: product.variants[0]?.id || product.id,
+              }}
+            />
+
+            {/* Fabric & Craftsmanship Technical Inspector */}
+            <FabricInspector
+              productName={product.name}
+              categoryName={product.category?.name}
+              description={product.description || ""}
+            />
 
             {/* Accordion info */}
             <div className="mt-8 bg-bindu-white rounded-2xl border border-bindu-border-grey overflow-hidden">

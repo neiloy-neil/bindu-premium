@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 import { useRouter } from "next/navigation"
-import { Filter, X, ChevronDown, ChevronUp } from "lucide-react"
+import { Filter, X, Check, SlidersHorizontal } from "lucide-react"
 
 type Category = { id: string; name: string; slug: string }
 type Brand = { id: string; name: string }
@@ -23,12 +23,14 @@ type Props = {
   }
 }
 
+const SIZES = ["S", "M", "L", "XL", "XXL"]
+
 const COLORS = [
   { name: "Black", hex: "#000000" },
   { name: "White", hex: "#FFFFFF" },
-  { name: "Silver", hex: "#c0c0c0" },
-  { name: "Blue", hex: "#2563eb" },
-  { name: "Red", hex: "#dc2626" },
+  { name: "Navy", hex: "#071B3B" },
+  { name: "Orange", hex: "#FF6A00" },
+  { name: "Olive", hex: "#556B2F" },
   { name: "Grey", hex: "#6b7280" },
 ]
 
@@ -38,7 +40,17 @@ export default function ShopFilters({ categories, brands, current }: Props) {
   const [minPrice, setMinPrice] = useState(current.minPrice || "")
   const [maxPrice, setMaxPrice] = useState(current.maxPrice || "")
 
-  const hasActiveFilters = !!(current.category || current.brandId || current.size || current.color || current.minPrice || current.maxPrice || current.sale)
+  const activeFiltersCount = [
+    current.category,
+    current.brandId,
+    current.size,
+    current.color,
+    current.minPrice,
+    current.maxPrice,
+    current.sale,
+  ].filter(Boolean).length
+
+  const hasActiveFilters = activeFiltersCount > 0
 
   function buildUrl(overrides: Record<string, string>) {
     const p = new URLSearchParams()
@@ -57,105 +69,99 @@ export default function ShopFilters({ categories, brands, current }: Props) {
 
   function navigate(overrides: Record<string, string>) {
     router.push(buildUrl(overrides))
+  }
+
+  function handleApplyPrice() {
+    navigate({ minPrice, maxPrice })
     setMobileOpen(false)
   }
 
-  function applyPrice() {
-    navigate({ minPrice, maxPrice })
-  }
-
-  function clearPrice() {
+  function clearAll() {
     setMinPrice("")
     setMaxPrice("")
-    navigate({ minPrice: "", maxPrice: "" })
+    router.push("/shop")
+    setMobileOpen(false)
   }
 
   const filterContent = (
-    <div className="space-y-8">
-      {/* Clear all */}
-      {hasActiveFilters && (
-        <button
-          onClick={() => { setMinPrice(""); setMaxPrice(""); router.push("/shop"); setMobileOpen(false) }}
-          className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-widest text-red-500 hover:text-red-700 transition-colors"
-        >
-          <X className="w-3 h-3" /> Clear All Filters
-        </button>
-      )}
-
+    <div className="space-y-6">
       {/* Category */}
       <div className="space-y-3">
-        <h4 className="font-bold text-xs uppercase tracking-widest text-bindu-text-muted">Category</h4>
-        <ul className="space-y-2.5 text-sm">
-          <li>
-            <button
-              onClick={() => navigate({ category: "", brandId: "" })}
-              className={`flex items-center gap-3 w-full text-left hover:text-bindu-orange transition-colors ${!current.category ? "text-bindu-navy font-semibold" : "text-bindu-text-muted"}`}
-            >
-              <div className={`w-4 h-4 rounded border shrink-0 ${!current.category ? "bg-bindu-navy border-bindu-navy" : "border-bindu-border-grey"}`} />
-              All Products
-            </button>
-          </li>
+        <h4 className="font-bold text-xs uppercase tracking-widest text-bindu-navy">Category</h4>
+        <div className="space-y-1.5 text-xs">
+          <button
+            onClick={() => navigate({ category: "", brandId: "" })}
+            className={`flex items-center justify-between w-full py-1.5 px-2.5 rounded-lg text-left transition-colors ${
+              !current.category
+                ? "bg-bindu-navy text-white font-bold"
+                : "text-bindu-text-muted hover:text-bindu-navy hover:bg-bindu-light-grey"
+            }`}
+          >
+            <span>All Categories</span>
+            {!current.category && <Check className="w-3.5 h-3.5" />}
+          </button>
           {categories.map((cat) => (
-            <li key={cat.id}>
-              <button
-                onClick={() => navigate({ category: current.category === cat.slug ? "" : cat.slug })}
-                className={`flex items-center gap-3 w-full text-left hover:text-bindu-orange transition-colors ${current.category === cat.slug ? "text-bindu-navy font-semibold" : "text-bindu-text-muted"}`}
-              >
-                <div className={`w-4 h-4 rounded border shrink-0 ${current.category === cat.slug ? "bg-bindu-navy border-bindu-navy" : "border-bindu-border-grey"}`} />
-                {cat.name}
-              </button>
-            </li>
+            <button
+              key={cat.id}
+              onClick={() => navigate({ category: current.category === cat.slug ? "" : cat.slug })}
+              className={`flex items-center justify-between w-full py-1.5 px-2.5 rounded-lg text-left transition-colors ${
+                current.category === cat.slug
+                  ? "bg-bindu-navy text-white font-bold"
+                  : "text-bindu-text-muted hover:text-bindu-navy hover:bg-bindu-light-grey"
+              }`}
+            >
+              <span>{cat.name}</span>
+              {current.category === cat.slug && <Check className="w-3.5 h-3.5" />}
+            </button>
           ))}
-        </ul>
+        </div>
       </div>
 
-      {/* Brand */}
-      {brands.length > 0 && (
-        <div className="space-y-3">
-          <h4 className="font-bold text-xs uppercase tracking-widest text-bindu-text-muted">Brand</h4>
-          <ul className="space-y-2.5 text-sm">
-            <li>
-              <button
-                onClick={() => navigate({ brandId: "" })}
-                className={`flex items-center gap-3 w-full text-left hover:text-bindu-orange transition-colors ${!current.brandId ? "text-bindu-navy font-semibold" : "text-bindu-text-muted"}`}
-              >
-                <div className={`w-4 h-4 rounded border shrink-0 ${!current.brandId ? "bg-bindu-navy border-bindu-navy" : "border-bindu-border-grey"}`} />
-                All Brands
-              </button>
-            </li>
-            {brands.map((b) => (
-              <li key={b.id}>
-                <button
-                  onClick={() => navigate({ brandId: current.brandId === b.id ? "" : b.id })}
-                  className={`flex items-center gap-3 w-full text-left hover:text-bindu-orange transition-colors ${current.brandId === b.id ? "text-bindu-navy font-semibold" : "text-bindu-text-muted"}`}
-                >
-                  <div className={`w-4 h-4 rounded border shrink-0 ${current.brandId === b.id ? "bg-bindu-navy border-bindu-navy" : "border-bindu-border-grey"}`} />
-                  {b.name}
-                </button>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-
-      {/* Color */}
+      {/* Size Picker */}
       <div className="space-y-3">
-        <h4 className="font-bold text-xs uppercase tracking-widest text-bindu-text-muted">Color</h4>
-        <div className="flex flex-wrap gap-2.5">
-          {COLORS.map((c) => {
-            const isActive = current.color === c.name
+        <h4 className="font-bold text-xs uppercase tracking-widest text-bindu-navy">Size</h4>
+        <div className="flex flex-wrap gap-2">
+          {SIZES.map((s) => {
+            const isSelected = current.size === s
             return (
               <button
-                key={c.name}
-                onClick={() => navigate({ color: isActive ? "" : c.name })}
-                title={c.name}
-                className={`w-8 h-8 rounded-full transition-all ${isActive ? "ring-2 ring-offset-2 ring-bindu-navy scale-110" : "hover:scale-110"}`}
-                style={{
-                  backgroundColor: c.hex,
-                  border: c.hex === "#FFFFFF" ? "1px solid #E8E8E4" : "none",
-                  boxShadow: "0 1px 3px rgba(0,0,0,0.15)",
-                }}
-              />
+                key={s}
+                onClick={() => navigate({ size: isSelected ? "" : s })}
+                className={`min-w-[40px] h-9 px-2.5 text-xs font-mono font-bold rounded-lg border transition-all ${
+                  isSelected
+                    ? "bg-bindu-navy border-bindu-navy text-white shadow-xs"
+                    : "bg-white border-bindu-border-grey text-bindu-navy hover:border-bindu-navy"
+                }`}
+              >
+                {s}
+              </button>
+            )
+          })}
+        </div>
+      </div>
+
+      {/* Color Filter */}
+      <div className="space-y-3">
+        <h4 className="font-bold text-xs uppercase tracking-widest text-bindu-navy">Color</h4>
+        <div className="flex flex-wrap gap-2.5">
+          {COLORS.map((col) => {
+            const isSelected = current.color.toLowerCase() === col.name.toLowerCase()
+            return (
+              <button
+                key={col.name}
+                onClick={() => navigate({ color: isSelected ? "" : col.name })}
+                className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-medium transition-all ${
+                  isSelected
+                    ? "border-bindu-navy bg-bindu-light-grey font-bold text-bindu-navy shadow-xs"
+                    : "border-bindu-border-grey bg-white text-bindu-text-muted hover:border-bindu-navy"
+                }`}
+              >
+                <span
+                  className="w-3 h-3 rounded-full border border-black/20"
+                  style={{ backgroundColor: col.hex }}
+                />
+                <span>{col.name}</span>
+              </button>
             )
           })}
         </div>
@@ -163,53 +169,44 @@ export default function ShopFilters({ categories, brands, current }: Props) {
 
       {/* Price Range */}
       <div className="space-y-3">
-        <h4 className="font-bold text-xs uppercase tracking-widest text-bindu-text-muted">Price Range (৳)</h4>
+        <h4 className="font-bold text-xs uppercase tracking-widest text-bindu-navy">Price Range (৳)</h4>
         <div className="flex items-center gap-2">
           <input
             type="number"
             placeholder="Min"
             value={minPrice}
             onChange={(e) => setMinPrice(e.target.value)}
-            min={0}
-            className="w-full bg-bindu-light-grey border border-transparent focus:border-bindu-navy focus:bg-white rounded-lg px-3 py-2 text-sm outline-none transition-all"
+            className="w-full px-3 py-2 text-xs border border-bindu-border-grey rounded-lg focus:outline-none focus:border-bindu-navy bg-white"
           />
-          <span className="text-bindu-text-muted text-xs shrink-0">—</span>
+          <span className="text-bindu-text-muted text-xs">—</span>
           <input
             type="number"
             placeholder="Max"
             value={maxPrice}
             onChange={(e) => setMaxPrice(e.target.value)}
-            min={0}
-            className="w-full bg-bindu-light-grey border border-transparent focus:border-bindu-navy focus:bg-white rounded-lg px-3 py-2 text-sm outline-none transition-all"
+            className="w-full px-3 py-2 text-xs border border-bindu-border-grey rounded-lg focus:outline-none focus:border-bindu-navy bg-white"
           />
         </div>
-        <div className="flex gap-2">
-          <button
-            onClick={applyPrice}
-            className="flex-1 py-2 bg-bindu-navy text-white text-xs font-bold uppercase tracking-widest rounded-lg hover:bg-bindu-orange transition-colors"
-          >
-            Apply
-          </button>
-          {(current.minPrice || current.maxPrice) && (
-            <button
-              onClick={clearPrice}
-              className="px-3 py-2 border border-bindu-border-grey text-xs rounded-lg hover:border-bindu-navy transition-colors text-bindu-text-muted"
-            >
-              Clear
-            </button>
-          )}
-        </div>
+        <button
+          onClick={handleApplyPrice}
+          className="w-full py-2 bg-bindu-navy text-white text-xs font-bold rounded-lg hover:bg-bindu-orange transition-colors"
+        >
+          Apply Price
+        </button>
       </div>
 
-      {/* Sale toggle */}
-      <div className="space-y-3">
-        <h4 className="font-bold text-xs uppercase tracking-widest text-bindu-text-muted">Offers</h4>
+      {/* Special Offers */}
+      <div className="space-y-2 pt-2 border-t border-bindu-border-grey">
         <button
           onClick={() => navigate({ sale: current.sale === "true" ? "" : "true" })}
-          className={`flex items-center gap-3 w-full text-left text-sm hover:text-bindu-orange transition-colors ${current.sale === "true" ? "text-bindu-navy font-semibold" : "text-bindu-text-muted"}`}
+          className={`flex items-center justify-between w-full py-2 px-3 rounded-lg text-xs font-bold transition-colors ${
+            current.sale === "true"
+              ? "bg-bindu-red text-white"
+              : "bg-bindu-light-grey text-bindu-navy hover:bg-bindu-border-grey/50"
+          }`}
         >
-          <div className={`w-4 h-4 rounded border shrink-0 ${current.sale === "true" ? "bg-bindu-navy border-bindu-navy" : "border-bindu-border-grey"}`} />
-          Sale Items Only
+          <span>🔥 Sale Items Only</span>
+          {current.sale === "true" && <Check className="w-3.5 h-3.5" />}
         </button>
       </div>
     </div>
@@ -217,44 +214,102 @@ export default function ShopFilters({ categories, brands, current }: Props) {
 
   return (
     <>
-      {/* Mobile filter button */}
-      <button
-        onClick={() => setMobileOpen(true)}
-        className="lg:hidden flex items-center gap-2 text-sm font-medium border border-bindu-border-grey px-4 py-2 rounded-full"
-      >
-        <Filter className="w-4 h-4" /> Filters {hasActiveFilters && <span className="w-2 h-2 rounded-full bg-bindu-navy inline-block" />}
-      </button>
+      {/* Mobile Sticky Floating Filter Trigger Pill */}
+      <div className="lg:hidden fixed bottom-20 left-1/2 -translate-x-1/2 z-30">
+        <button
+          onClick={() => setMobileOpen(true)}
+          className="flex items-center gap-2 px-5 py-2.5 bg-bindu-navy text-white font-bold text-xs uppercase tracking-wider rounded-full shadow-xl hover:bg-bindu-orange active:scale-95 transition-all border border-white/20"
+        >
+          <SlidersHorizontal className="w-4 h-4" />
+          <span>Filters</span>
+          {activeFiltersCount > 0 && (
+            <span className="w-5 h-5 rounded-full bg-bindu-orange text-white text-[10px] font-bold flex items-center justify-center font-mono">
+              {activeFiltersCount}
+            </span>
+          )}
+        </button>
+      </div>
 
-      {/* Mobile drawer overlay */}
+      {/* Mobile Filter Bottom Sheet */}
       {mobileOpen && (
-        <div className="lg:hidden fixed inset-0 z-50 flex">
-          <div className="absolute inset-0 bg-black/40" onClick={() => setMobileOpen(false)} />
-          <div className="relative ml-auto w-80 max-w-full bg-white h-full overflow-y-auto p-6 shadow-2xl">
-            <div className="flex items-center justify-between mb-6">
-              <h3 className="font-bold text-lg">Filters</h3>
-              <button onClick={() => setMobileOpen(false)} className="p-2 hover:bg-bindu-light-grey rounded-lg transition-colors">
-                <X className="w-5 h-5" />
+        <div className="lg:hidden fixed inset-0 z-50 flex flex-col justify-end">
+          {/* Backdrop */}
+          <div
+            className="absolute inset-0 bg-black/50 backdrop-blur-xs transition-opacity"
+            onClick={() => setMobileOpen(false)}
+          />
+
+          {/* Bottom Sheet Modal */}
+          <div className="relative bg-bindu-white w-full max-h-[85vh] rounded-t-3xl border-t border-bindu-border-grey shadow-2xl flex flex-col overflow-hidden animate-in slide-in-from-bottom duration-300">
+            {/* Pull Handle */}
+            <div className="pt-3 pb-1 flex justify-center">
+              <div className="w-12 h-1.5 rounded-full bg-bindu-border-grey" />
+            </div>
+
+            {/* Header */}
+            <div className="px-6 py-3 border-b border-bindu-border-grey flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <h3 className="font-heading font-bold text-lg text-bindu-navy">Filters</h3>
+                {activeFiltersCount > 0 && (
+                  <span className="text-xs bg-bindu-orange/10 text-bindu-orange font-bold px-2 py-0.5 rounded-full">
+                    {activeFiltersCount} active
+                  </span>
+                )}
+              </div>
+              <div className="flex items-center gap-3">
+                {hasActiveFilters && (
+                  <button
+                    onClick={clearAll}
+                    className="text-xs text-bindu-red font-bold hover:underline"
+                  >
+                    Clear All
+                  </button>
+                )}
+                <button
+                  onClick={() => setMobileOpen(false)}
+                  className="p-1.5 text-bindu-text-muted hover:text-bindu-navy rounded-full"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+            </div>
+
+            {/* Content */}
+            <div className="flex-1 overflow-y-auto p-6">
+              {filterContent}
+            </div>
+
+            {/* Sticky Bottom Actions */}
+            <div className="p-4 bg-bindu-white border-t border-bindu-border-grey pb-[calc(env(safe-area-inset-bottom,0px)+1rem)]">
+              <button
+                onClick={() => setMobileOpen(false)}
+                className="w-full py-3.5 bg-bindu-navy hover:bg-bindu-orange text-white font-bold text-xs uppercase tracking-widest rounded-xl transition-colors shadow-md"
+              >
+                View Results
               </button>
             </div>
-            {filterContent}
           </div>
         </div>
       )}
 
-      {/* Desktop sidebar */}
+      {/* Desktop Sidebar */}
       <div className="hidden lg:block w-64 shrink-0">
-        <div className="flex items-center justify-between mb-6">
-          <h3 className="font-bold text-sm uppercase tracking-widest">Filters</h3>
-          {hasActiveFilters && (
-            <button
-              onClick={() => { setMinPrice(""); setMaxPrice(""); router.push("/shop") }}
-              className="text-xs text-bindu-text-muted hover:text-red-500 transition-colors flex items-center gap-1"
-            >
-              <X className="w-3 h-3" /> Clear
-            </button>
-          )}
+        <div className="bg-bindu-white border border-bindu-border-grey rounded-2xl p-6 shadow-xs">
+          <div className="flex items-center justify-between mb-6 pb-4 border-b border-bindu-border-grey">
+            <h3 className="font-heading font-bold text-sm uppercase tracking-wider text-bindu-navy">
+              Filters
+            </h3>
+            {hasActiveFilters && (
+              <button
+                onClick={clearAll}
+                className="text-xs text-bindu-text-muted hover:text-bindu-red transition-colors flex items-center gap-1 font-medium"
+              >
+                <X className="w-3 h-3" /> Clear
+              </button>
+            )}
+          </div>
+          {filterContent}
         </div>
-        {filterContent}
       </div>
     </>
   )

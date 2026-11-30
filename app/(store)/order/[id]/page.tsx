@@ -474,7 +474,11 @@ export default async function OrderConfirmationPage({
           <PostPurchaseUpsell orderTotal={Number(order.total)} />
         )}
 
-        <div className="mt-16 text-center border-t border-bindu-border-grey pt-12 flex items-center justify-center gap-8">
+        <div className="mt-16 text-center border-t border-bindu-border-grey pt-12 flex flex-wrap items-center justify-center gap-6 md:gap-8">
+          <Link href={`/track?query=${order.orderNumber}`} className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-widest px-5 py-2.5 bg-bindu-navy text-white hover:bg-bindu-orange transition-colors">
+            <Truck className="w-3.5 h-3.5 text-amber-400" />
+            Track Live Courier Dispatch
+          </Link>
           <Link href={`/order/${order.id}/invoice`} className="inline-block text-xs font-bold uppercase tracking-widest border-b border-bindu-border-grey pb-1 text-bindu-text-muted hover:text-bindu-orange hover:border-bindu-orange transition-colors">
             Download Invoice
           </Link>

@@ -2,12 +2,43 @@ import prisma from "@/lib/prisma"
 import { LoyaltyClient } from "./LoyaltyClient"
 import PageHeader from "@/components/admin/PageHeader"
 
+export const dynamic = "force-dynamic"
+
 export default async function LoyaltyPage() {
-  const users = await prisma.user.findMany({
-    include: {
-      loyaltyPoints: true,
-    },
-  })
+  const [users, settings] = await Promise.all([
+    prisma.user.findMany({
+      include: {
+        loyaltyPoints: true,
+        customerTags: true,
+        orders: {
+          where: { status: { notIn: ["CANCELLED", "RETURNED"] } },
+          select: { total: true },
+        },
+      },
+    }),
+    prisma.setting.findMany({
+      where: {
+        key: {
+          in: [
+            "points_per_taka",
+            "points_redemption_rate",
+            "tier_silver_threshold",
+            "tier_gold_threshold",
+            "tier_silver_multiplier",
+            "tier_gold_multiplier",
+          ],
+        },
+      },
+    }),
+  ])
+
+  const settingsMap = settings.reduce((acc, s) => {
+    acc[s.key] = s.value
+    return acc
+  }, {} as Record<string, string>)
+
+  const silverThreshold = Number(settingsMap["tier_silver_threshold"] || 6000)
+  const goldThreshold = Number(settingsMap["tier_gold_threshold"] || 15000)
 
   const customers = users
     .map((user) => {
@@ -18,38 +49,48 @@ export default async function LoyaltyPage() {
         else redeemed += Math.abs(lp.points)
       })
 
+      const lifetimeSpend = user.orders.reduce((sum, o) => sum + Number(o.total), 0)
+
+      // Check for manual tier override tag
+      const overrideTag = user.customerTags.find((t) => t.tag.startsWith("TIER:"))?.tag.replace("TIER:", "")
+
+      let tier: "MEMBER" | "SILVER" | "GOLD" = "MEMBER"
+      if (overrideTag === "GOLD" || (!overrideTag && lifetimeSpend >= goldThreshold)) {
+        tier = "GOLD"
+      } else if (overrideTag === "SILVER" || (!overrideTag && lifetimeSpend >= silverThreshold)) {
+        tier = "SILVER"
+      }
+
       return {
         id: user.id,
         name: user.name || "N/A",
         email: user.email,
-        currentBalance: earned - redeemed,
+        phone: user.phone || "",
+        currentBalance: Math.max(0, earned - redeemed),
         totalEarned: earned,
         totalRedeemed: redeemed,
+        lifetimeSpend,
+        tier,
+        isOverridden: !!overrideTag,
       }
     })
     .sort((a, b) => b.currentBalance - a.currentBalance)
 
-  const settings = await prisma.setting.findMany({
-    where: {
-      key: {
-        in: ["points_per_taka", "points_redemption_rate"],
-      },
-    },
-  })
-
-  const settingsMap = settings.reduce((acc, s) => {
-    acc[s.key] = s.value
-    return acc
-  }, {} as Record<string, string>)
-
   return (
-    <div className="flex-1 space-y-4">
-      <PageHeader title="Loyalty Program" />
+    <div className="flex-1 space-y-6">
+      <PageHeader
+        title="Bindu Arc VIP Loyalty & Rewards"
+        description="Manage customer tiers (Member, Silver Arc, Gold Flagship), points balances, custom adjustments, and global loyalty multipliers."
+      />
       <LoyaltyClient
-        customers={customers} 
+        customers={customers}
         initialSettings={{
           pointsPerTaka: settingsMap["points_per_taka"] || "1",
           pointsRedemptionRate: settingsMap["points_redemption_rate"] || "10",
+          tierSilverThreshold: settingsMap["tier_silver_threshold"] || "6000",
+          tierGoldThreshold: settingsMap["tier_gold_threshold"] || "15000",
+          tierSilverMultiplier: settingsMap["tier_silver_multiplier"] || "1.5",
+          tierGoldMultiplier: settingsMap["tier_gold_multiplier"] || "2.0",
         }}
       />
     </div>

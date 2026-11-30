@@ -5,6 +5,7 @@ import WishlistSync from "@/components/store/WishlistSync"
 import AbandonedCartTracker from "@/components/store/AbandonedCartTracker";
 import PixelPageView from "@/components/store/PixelPageView";
 import { CompareBar } from "@/components/store/CompareBar";
+import MobileBottomNav from "@/components/store/MobileBottomNav";
 import { Suspense } from "react";
 import prisma from "@/lib/prisma";
 
@@ -80,11 +81,12 @@ export default async function StoreLayout({
       <WishlistSync />
       <AbandonedCartTracker />
       <Suspense fallback={null}><PixelPageView /></Suspense>
-      <main className="flex-1">
+      <main className="flex-1 pb-16 md:pb-0">
         {children}
       </main>
       <PremiumFooter branding={branding} categories={categories} />
       <CompareBar />
+      <MobileBottomNav />
     </div>
   );
 }
