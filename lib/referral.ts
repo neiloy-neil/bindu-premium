@@ -3,6 +3,20 @@ import prisma from "./prisma"
 const REFEREE_CREDIT = 100
 const REFERRER_POINTS = 500
 
+// Attach a newly created account to whoever referred them, when the stored
+// referral cookie value matches another customer's referral code. Call once
+// at account creation; never throws.
+export async function linkReferralIfPresent(newUserId: string, refCookieValue: string | null | undefined): Promise<void> {
+  if (!refCookieValue) return
+  try {
+    const referrer = await prisma.user.findUnique({ where: { referralCode: refCookieValue.toUpperCase() } })
+    if (!referrer || referrer.id === newUserId) return
+    await prisma.user.update({ where: { id: newUserId }, data: { referredByCode: referrer.referralCode } })
+  } catch {
+    // Never let referral attribution break account creation
+  }
+}
+
 export async function processReferral(refereeId: string, referralCode: string, orderId: string): Promise<void> {
   const code = referralCode.trim().toUpperCase()
   if (!code || !orderId || !refereeId) return

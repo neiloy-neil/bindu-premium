@@ -7,7 +7,12 @@ export async function GET(req: NextRequest) {
   if (error) return error
 
   const status = req.nextUrl.searchParams.get("status") || "pending"
-  const where = status === "pending" ? { isApproved: false } : status === "approved" ? { isApproved: true } : {}
+  const where =
+    status === "pending"
+      ? { isApproved: false }
+      : status === "approved"
+      ? { isApproved: true }
+      : {}
 
   const reviews = await prisma.review.findMany({
     where,

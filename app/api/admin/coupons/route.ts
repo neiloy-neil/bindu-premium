@@ -6,7 +6,7 @@ export async function GET(req: Request) {
   const { error } = await requireAdmin()
   if (error) return error
   try {
-    const coupons = await prisma.coupon.findMany({ orderBy: { createdAt: "desc" }, include: { rule: true } })
+    const coupons = await prisma.coupon.findMany({ orderBy: { createdAt: "desc" } })
     return NextResponse.json({ coupons })
   } catch (error: any) {
     return NextResponse.json({ error: error.message }, { status: 500 })

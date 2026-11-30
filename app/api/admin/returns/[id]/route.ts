@@ -3,6 +3,7 @@ import prisma from "@/lib/prisma"
 import { requireAdmin } from "@/lib/auth"
 import { logAudit } from "@/lib/auditLog"
 import { sendReturnUpdate } from "@/lib/email"
+import { clawbackPointsForOrder } from "@/lib/loyalty"
 
 export async function PATCH(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const session = await requireAdmin()
@@ -22,6 +23,11 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     data: { status, adminNote: adminNote || null, refundAmount: refundAmount ? Number(refundAmount) : null },
     include: { order: { include: { user: { select: { email: true, name: true } } } } },
   })
+
+  // Reverse loyalty points earned on a refunded order
+  if (status === "REFUNDED" && current.status !== "REFUNDED") {
+    clawbackPointsForOrder(updated.orderId).catch(() => {})
+  }
 
   // Auto-issue store credit when transitioning into REFUNDED
   if (status === "REFUNDED" && current.status !== "REFUNDED" && current.userId && refundAmount) {

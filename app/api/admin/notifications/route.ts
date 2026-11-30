@@ -1,4 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
+import prisma from "@/lib/prisma"
+import { requireAdmin } from "@/lib/adminAuth"
+import { raiseExchangeReminders } from "@/lib/exchangeReminders"
 import {
   notificationHistory,
   sendNotification,
@@ -6,10 +9,28 @@ import {
   NotificationType
 } from "@/lib/notifications/engine"
 
-// GET: Retrieve recent notification logs & message templates
+// GET: one payload for every admin notification surface
+//  - pendingOrders / lowStock / pendingReturns  → topbar alert counts
+//  - notifications / unreadCount                → notification-center bell (per-admin read state)
+//  - logs / preview                             → SMS & WhatsApp console
 export async function GET(request: NextRequest) {
+  const { session, error } = await requireAdmin()
+  if (error) return error
+
   const { searchParams } = new URL(request.url)
   const type = (searchParams.get("type") as NotificationType) || "ORDER_CONFIRMED"
+
+  await raiseExchangeReminders()
+
+  const [pendingOrders, lowStock, pendingReturns, notifications] = await Promise.all([
+    prisma.order.count({ where: { status: { in: ["PENDING", "CONFIRMED"] } } }),
+    prisma.productVariant.count({ where: { stock: { lte: 5, gt: 0 } } }),
+    prisma.returnRequest.count({ where: { status: "PENDING" } }),
+    prisma.adminNotification.findMany({ orderBy: { createdAt: "desc" }, take: 30 }),
+  ])
+
+  const adminId = session!.user.id
+  const unreadCount = notifications.filter((n) => !n.readBy.includes(adminId)).length
 
   const samplePreview = generateNotificationMessage(type, {
     recipientName: "Navid Chowdhury",
@@ -27,6 +48,19 @@ export async function GET(request: NextRequest) {
 
   return NextResponse.json({
     success: true,
+    pendingOrders,
+    lowStock,
+    pendingReturns,
+    notifications: notifications.map((n) => ({
+      id: n.id,
+      type: n.type,
+      title: n.title,
+      message: n.message,
+      link: n.link,
+      createdAt: n.createdAt,
+      read: n.readBy.includes(adminId),
+    })),
+    unreadCount,
     logs: notificationHistory,
     preview: samplePreview
   })
@@ -34,6 +68,9 @@ export async function GET(request: NextRequest) {
 
 // POST: Trigger transactional or test notification
 export async function POST(request: NextRequest) {
+  const { error } = await requireAdmin()
+  if (error) return error
+
   try {
     const body = await request.json()
     const {

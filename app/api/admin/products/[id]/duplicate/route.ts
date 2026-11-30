@@ -50,6 +50,11 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       metaTitle: product.metaTitle,
       metaDescription: product.metaDescription,
       ogImage: product.ogImage,
+      seoTitle: product.seoTitle,
+      seoDescription: product.seoDescription,
+      seoKeywords: product.seoKeywords,
+      videoUrl: product.videoUrl,
+      sizeChartImage: product.sizeChartImage,
       releaseAt: null,
       variants: {
         create: product.variants.map((v, i) => ({

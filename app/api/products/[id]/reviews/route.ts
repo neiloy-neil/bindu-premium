@@ -40,7 +40,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
       let height: string | null = null
 
       if (cleanComment.startsWith("[FIT:")) {
-        const match = cleanComment.match(/^\[FIT:(SMALL|TRUE_TO_SIZE|LARGE)(?:\|SIZE:([^|\]]+))?(?:\|HEIGHT:([^\]]+))?\]\s*(.*)/s)
+        const match = cleanComment.match(/^\[FIT:(SMALL|TRUE_TO_SIZE|LARGE)(?:\|SIZE:([^|\]]+))?(?:\|HEIGHT:([^\]]+))?\]\s*([\s\S]*)/)
         if (match) {
           fitRating = match[1] as any
           sizeWorn = match[2] || null

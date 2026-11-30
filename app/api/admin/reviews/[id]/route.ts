@@ -8,11 +8,18 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   if (error) return error
 
   const { id } = await params
-  const { action } = await req.json() // "approve" | "reject" | "delete"
+  const { action } = await req.json()
 
   if (action === "delete") {
     await prisma.review.delete({ where: { id } })
-    await logAudit({ actorId: session!.user.id, actorEmail: session!.user.email, actorRole: session!.user.role, action: "review.deleted", entityType: "Review", entityId: id })
+    await logAudit({
+      actorId: session!.user.id,
+      actorEmail: session!.user.email,
+      actorRole: session!.user.role,
+      action: "review.deleted",
+      entityType: "Review",
+      entityId: id,
+    })
     return NextResponse.json({ ok: true })
   }
 
@@ -25,7 +32,14 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     data: { isApproved: action === "approve" },
   })
 
-  await logAudit({ actorId: session!.user.id, actorEmail: session!.user.email, actorRole: session!.user.role, action: `review.${action}d`, entityType: "Review", entityId: id })
+  await logAudit({
+    actorId: session!.user.id,
+    actorEmail: session!.user.email,
+    actorRole: session!.user.role,
+    action: `review.${action}d`,
+    entityType: "Review",
+    entityId: id,
+  })
 
   return NextResponse.json({ review })
 }

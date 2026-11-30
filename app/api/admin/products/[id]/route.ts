@@ -1,7 +1,9 @@
 import { NextResponse, after } from "next/server"
+import { revalidatePath } from "next/cache"
 import prisma from "@/lib/prisma"
 import { requireAdmin } from "@/lib/adminAuth"
-import { sendWishlistSaleAlert } from "@/lib/email"
+import { sendWishlistSaleAlert, sendAdminLowStockAlert } from "@/lib/email"
+import { notifyStockAlerts } from "@/lib/stockAlert"
 
 export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { error } = await requireAdmin()
@@ -29,7 +31,7 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
   try {
     const { id } = await params
     const body = await req.json()
-    const { name, slug, description, price, comparePrice, categoryId, tags, isActive, isFeatured, images, variants, metaTitle, metaDescription, ogImage, releaseAt } = body
+    const { name, slug, description, price, comparePrice, categoryId, tags, isActive, isFeatured, images, variants, metaTitle, metaDescription, ogImage, releaseAt, seoTitle, seoDescription, seoKeywords, videoUrl, sizeChartImage } = body
 
     // Detect sale: comparePrice newly set means product just went on sale
     const prev = await prisma.product.findUnique({
@@ -45,6 +47,8 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
       data: {
         name, slug, description, price, comparePrice, categoryId, tags, isActive, isFeatured,
         metaTitle: metaTitle || null, metaDescription: metaDescription || null, ogImage: ogImage || null,
+        seoTitle: seoTitle || null, seoDescription: seoDescription || null, seoKeywords: seoKeywords || null,
+        videoUrl: videoUrl || null, sizeChartImage: sizeChartImage || null,
         releaseAt: releaseAt ? new Date(releaseAt) : null,
       },
     })
@@ -57,6 +61,7 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
           data: images.map((img: any, i: number) => ({
             productId: id,
             url: img.url,
+            thumbnailUrl: img.thumbnailUrl || null,
             alt: img.alt || "",
             sortOrder: i,
             videoUrl: img.videoUrl || null,
@@ -85,6 +90,22 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
         const match = existingBySku.get(v.sku)
         if (match) {
           await prisma.productVariant.update({ where: { id: match.id }, data })
+
+          // Notify back-in-stock subscribers
+          if (data.stock > 0 && match.stock === 0) {
+            notifyStockAlerts(match.id).catch(() => {})
+          }
+          // Alert admin when stock drops into the low range (1–5)
+          if (data.stock > 0 && data.stock <= 5 && match.stock > 5) {
+            sendAdminLowStockAlert({
+              productName: product.name,
+              sku: match.sku,
+              size: v.size,
+              color: v.color,
+              stock: data.stock,
+              productId: id,
+            }).catch(() => {})
+          }
         } else {
           const typed = v.sku?.trim()
           if (typed) {
@@ -129,6 +150,10 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
         }
       })
     }
+
+    revalidatePath("/")
+    revalidatePath("/shop", "layout")
+    revalidatePath(`/shop/${product.slug}`)
 
     return NextResponse.json(product)
   } catch (error: any) {

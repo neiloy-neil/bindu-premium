@@ -18,6 +18,9 @@ import { rateLimit } from "@/lib/rateLimit"
 import { sendCAPIEvent } from "@/lib/capi"
 import { awardPointsForOrder } from "@/lib/loyalty"
 import { processReferral } from "@/lib/referral"
+import { isBkashConfigured } from "@/lib/bkash"
+import { createAdminNotification } from "@/lib/adminNotifications"
+import { APP_URL } from "@/lib/appUrl"
 
 export async function POST(req: Request) {
   const limited = await rateLimit(req, "checkout")
@@ -29,11 +32,14 @@ export async function POST(req: Request) {
       loyaltyPointsRedeemed, loyaltyDiscount, storeCreditRedeemed, customFields,
       couponId, couponDiscount: clientCouponDiscount, deliveryDate,
       giftCardCode, giftCardDiscount: clientGiftCardDiscount,
-      referralCode, deliverySpeed, expressCharge, createAccount, accountPassword } = body
+      referralCode, deliverySpeed, expressCharge, createAccount, accountPassword,
+      manualTrxId, manualScreenshotUrl, cartSessionId } = body
 
     if (!items?.length || !address || !paymentMethod) {
       return NextResponse.json({ error: "Missing required fields" }, { status: 400 })
     }
+
+    const isManualPayment = !!(manualTrxId || manualScreenshotUrl)
 
     // #5 IDOR guard: if a userId is claimed, verify it matches the authenticated session
     const session = await auth()
@@ -66,6 +72,13 @@ export async function POST(req: Request) {
           })
           verifiedUserId = newUserData.user.id
           sendWelcomeEmail({ to: guestEmail, name: address?.name || "" }).catch(() => {})
+          createAdminNotification({
+            type: "new_customer",
+            title: `New customer: ${address?.name || guestEmail}`,
+            message: `${guestEmail} created an account at checkout`,
+            link: "/admin/customers",
+            entityId: newUserData.user.id,
+          })
         }
       } catch {
         // Non-fatal: proceed as guest if account creation throws
@@ -83,7 +96,9 @@ export async function POST(req: Request) {
       ])
       const globallyEnabled = depositSetting?.value === "true"
       const isHighRisk = risk.riskLevel === "HIGH"
-      if (globallyEnabled || isHighRisk) {
+      // The deposit is collected online via bKash — never demand one unless
+      // bKash credentials are configured (Admin > Settings > Payments).
+      if ((globallyEnabled || isHighRisk) && (await isBkashConfigured())) {
         depositAmount = Math.min(Number(amountSetting?.value || 100), total)
       }
     }
@@ -159,8 +174,10 @@ export async function POST(req: Request) {
 
       // Per-user usage limit check
       let userLimitOk = true
-      if (valid && verifiedUserId && coupon!.rule?.usagePerUser) {
-        const userUses = await prisma.order.count({ where: { couponId: coupon!.id, userId: verifiedUserId } })
+      if (valid && coupon!.rule?.usagePerUser && (verifiedUserId || guestEmail)) {
+        const userUses = await prisma.order.count({
+          where: { couponId: coupon!.id, ...(verifiedUserId ? { userId: verifiedUserId } : { guestEmail }) },
+        })
         if (userUses >= coupon!.rule.usagePerUser) userLimitOk = false
       }
 
@@ -268,12 +285,23 @@ export async function POST(req: Request) {
 
     const serverTotal = Math.max(0, serverSubtotal + effectiveShippingCharge + serverTaxAmount + serverGiftWrapCharge - autoDiscountAmount - serverLoyaltyDiscount - serverCreditDiscount - serverCouponDiscount - serverGiftCardDiscount)
 
+    // Variants whose purchase drops stock from >=5 to <5 — admin gets a low-stock
+    // notification after the transaction commits.
+    const lowStockCrossings: { productId: string; productName: string; size: string; color: string; newStock: number }[] = []
+
     const order = await prisma.$transaction(async (tx) => {
       // Re-check stock inside transaction to prevent race conditions
       for (const item of items) {
-        const variant = await tx.productVariant.findUnique({ where: { id: item.variantId } })
+        const variant = await tx.productVariant.findUnique({
+          where: { id: item.variantId },
+          include: { product: { select: { id: true, name: true } } },
+        })
         if (!variant || variant.stock < item.quantity) {
           throw new Error(`Insufficient stock for item: ${item.name} (${item.size})`)
+        }
+        const newStock = variant.stock - item.quantity
+        if (variant.stock >= 5 && newStock < 5) {
+          lowStockCrossings.push({ productId: variant.product.id, productName: variant.product.name, size: variant.size, color: variant.color, newStock })
         }
         await tx.productVariant.update({
           where: { id: item.variantId },
@@ -302,19 +330,19 @@ export async function POST(req: Request) {
         }
       }
 
-      // #3 Deduct loyalty points inside transaction to prevent double-spend
+      // #3 Loyalty points are a ledger (balance = SUM of rows), so there is no single row to
+      // guard with an atomic update. A transaction-scoped advisory lock serializes concurrent
+      // redemptions by the SAME customer: the second one reads the balance after the first spent it.
+      let pointsUsed = 0
       if (verifiedUserId && serverLoyaltyDiscount > 0) {
-        const redemptionRate = Number((await prisma.setting.findUnique({ where: { key: "points_redemption_rate" } }))?.value || 100)
-        const pointsUsed = serverLoyaltyDiscount * redemptionRate
-        // Re-verify balance inside transaction (atomic check)
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${verifiedUserId}))`
+        const redemptionRate = Number((await tx.setting.findUnique({ where: { key: "points_redemption_rate" } }))?.value || 100)
         const loyaltyAgg = await tx.loyaltyPoint.aggregate({ where: { userId: verifiedUserId }, _sum: { points: true } })
         const currentBalance = Math.max(0, loyaltyAgg._sum.points ?? 0)
-        if (currentBalance < loyaltyPointsRedeemed) {
+        if (serverLoyaltyDiscount > Math.floor(currentBalance / redemptionRate)) {
           throw new Error("Insufficient loyalty points")
         }
-        await tx.loyaltyPoint.create({
-          data: { userId: verifiedUserId, points: -pointsUsed, type: "REDEEMED", description: `Redeemed at checkout`, orderId: undefined },
-        })
+        pointsUsed = serverLoyaltyDiscount * redemptionRate
       }
 
       // #3 Deduct store credit inside transaction to prevent double-spend
@@ -365,6 +393,9 @@ export async function POST(req: Request) {
             ...(customFields || {}),
             ...(referralCode?.trim() ? { _referralCode: referralCode.trim().toUpperCase() } : {}),
             _deliverySpeed: deliverySpeed || "STANDARD",
+            // PaymentStatus has no "pending verification" state, so manual bKash/Nagad
+            // submissions are flagged here for admins to verify against the Payment record.
+            ...(isManualPayment ? { _manualPaymentPendingVerification: true } : {}),
           },
           shippingName: address.name,
           shippingPhone: address.phone,
@@ -385,6 +416,12 @@ export async function POST(req: Request) {
           },
         },
       })
+
+      if (pointsUsed > 0) {
+        await tx.loyaltyPoint.create({
+          data: { userId: verifiedUserId!, points: -pointsUsed, type: "REDEEMED", description: `Redeemed for order ${createdOrder.orderNumber}`, orderId: createdOrder.id },
+        })
+      }
 
       // Auto-assign courier and generate tracking consignment code
       const isDhaka = address.district?.trim().toLowerCase() === "dhaka"
@@ -407,6 +444,39 @@ export async function POST(req: Request) {
 
     await logAudit({ action: "order.created", entityType: "Order", entityId: order.id, after: { orderNumber: order.orderNumber, total: serverTotal, paymentMethod } })
 
+    // Save manual payment evidence (bKash / Nagad transaction id or screenshot)
+    if (isManualPayment) {
+      prisma.payment.create({
+        data: {
+          orderId: order.id,
+          method: paymentMethod,
+          status: "UNPAID",
+          amount: serverTotal,
+          transactionId: manualTrxId || null,
+          screenshotUrl: manualScreenshotUrl || null,
+        },
+      }).catch(() => {})
+    }
+
+    // Admin notification center (fire-and-forget)
+    createAdminNotification({
+      type: "new_order",
+      title: `New order #${order.orderNumber}`,
+      message: `${address.name} placed an order for ৳${serverTotal.toLocaleString("en-BD")}`,
+      link: `/admin/orders/${order.id}`,
+      entityId: order.id,
+    })
+    for (const crossing of lowStockCrossings) {
+      const variantLabel = [crossing.size, crossing.color].filter(Boolean).join(" / ")
+      createAdminNotification({
+        type: "low_stock",
+        title: `Low stock: ${crossing.productName}`,
+        message: `${variantLabel} dropped to ${crossing.newStock} unit${crossing.newStock === 1 ? "" : "s"} left`,
+        link: `/admin/products/${crossing.productId}`,
+        entityId: crossing.productId,
+      })
+    }
+
     // Award loyalty points for this order (fire-and-forget, only for logged-in users)
     if (verifiedUserId && serverSubtotal > 0) {
       awardPointsForOrder(verifiedUserId, order.id, serverSubtotal).catch(() => {})
@@ -424,27 +494,36 @@ export async function POST(req: Request) {
 
     // Record affiliate conversion if referral cookie present
     const cookieStore = await cookies()
+    // ...or if the order used a coupon exclusively linked to an affiliate/reseller.
     const refCode = cookieStore.get("drip_ref")?.value
-    if (refCode) {
-      try {
-        const affiliate = await prisma.affiliate.findUnique({ where: { code: refCode, isActive: true } })
-        if (affiliate) {
-          const commission = affiliate.commissionType === "PERCENTAGE"
-            ? Math.round((serverTotal * Number(affiliate.commissionValue)) / 100)
-            : Number(affiliate.commissionValue)
+    try {
+      let affiliate = refCode
+        ? await prisma.affiliate.findUnique({ where: { code: refCode, isActive: true } })
+        : null
+      if (!affiliate && validatedCouponId) {
+        affiliate = await prisma.affiliate.findFirst({ where: { couponId: validatedCouponId, isActive: true } })
+      }
+      if (affiliate) {
+        const commission = affiliate.commissionType === "PERCENTAGE"
+          ? Math.round((serverTotal * Number(affiliate.commissionValue)) / 100)
+          : Number(affiliate.commissionValue)
+        if (commission > 0) {
           await prisma.$transaction([
             prisma.affiliateConversion.create({
               data: { affiliateId: affiliate.id, orderId: order.id, orderTotal: serverTotal, commission },
             }),
             prisma.affiliate.update({
               where: { id: affiliate.id },
-              data: { totalEarned: { increment: commission } },
+              data: {
+                totalEarned: { increment: commission },
+                walletBalance: { increment: commission },
+              },
             }),
           ])
         }
-      } catch {
-        // non-critical
       }
+    } catch {
+      // non-critical
     }
 
     // Send order confirmation email (fire-and-forget)
@@ -459,7 +538,7 @@ export async function POST(req: Request) {
       event_name: "Purchase",
       event_time: Math.floor(Date.now() / 1000),
       event_id: order.id,
-      event_source_url: `${process.env.NEXT_PUBLIC_SITE_URL || "https://www.bindupremiumbd.com"}/checkout`,
+      event_source_url: `${APP_URL}/order/${order.orderNumber}`,
       user_data: {
         email: toEmail || undefined,
         phone: address.phone || undefined,
@@ -564,7 +643,7 @@ export async function POST(req: Request) {
     }
 
     // Funnel: checkout_complete (fire-and-forget)
-    fetch(`${process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000"}/api/store/funnel`, {
+    fetch(`${APP_URL}/api/store/funnel`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ event: "checkout_complete", orderId: order.id, value: serverTotal, sessionId: "server" }),
@@ -579,7 +658,15 @@ export async function POST(req: Request) {
       userId: userId || null,
     }).catch(() => {})
 
-    // Mark abandoned cart as recovered (fire-and-forget)
+    // Mark abandoned cart as recovered (fire-and-forget). Match on this browser's cart
+    // session so a customer who simply came back and checked out normally isn't counted
+    // as lost revenue, and on email for the ?recover= email-link flow.
+    if (cartSessionId) {
+      prisma.abandonedCart.updateMany({
+        where: { sessionId: cartSessionId, isRecovered: false },
+        data: { isRecovered: true, recoveredAt: new Date(), orderId: order.id },
+      }).catch(() => {})
+    }
     const recoveryEmail = toEmail || guestEmail
     if (recoveryEmail) {
       prisma.abandonedCart.updateMany({
@@ -592,7 +679,11 @@ export async function POST(req: Request) {
     return NextResponse.json({ orderId: order.id, depositAmount, accountCreated })
   } catch (error: any) {
     console.error("Checkout error", error)
-    const isStockError = error.message?.includes("stock") || error.message?.includes("available")
-    return NextResponse.json({ error: error.message }, { status: isStockError ? 400 : 500 })
+    const isClientError =
+      error.message?.includes("stock") ||
+      error.message?.includes("available") ||
+      error.message?.includes("Coupon usage limit") ||
+      error.message?.includes("Insufficient")
+    return NextResponse.json({ error: error.message }, { status: isClientError ? 400 : 500 })
   }
 }

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server"
 import prisma from "@/lib/prisma"
 import { requireAdmin } from "@/lib/adminAuth"
 import { getSteadfastConfig, createConsignment } from "@/lib/steadfast"
+import { calculateCodAmount } from "@/app/api/courier/steadfast/route"
 
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { error } = await requireAdmin()
@@ -21,6 +22,12 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
         shippingDistrict: true,
         total: true,
         paymentStatus: true,
+        paymentMethod: true,
+        depositPaid: true,
+        depositAmount: true,
+        advancePaid: true,
+        advanceCharge: true,
+        orderType: true,
         note: true,
         delivery: true,
       },
@@ -36,20 +43,18 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       .filter(Boolean)
       .join(", ")
 
-    // COD orders pass the full amount; prepaid orders pass 0
-    const cod_amount = order.paymentStatus === "PAID" ? 0 : Number(order.total)
+    // COD orders pass the amount still due; prepaid / partially-prepaid orders pass less (or 0)
+    const cod_amount = calculateCodAmount(order)
 
-    const consignment = await createConsignment(
-      {
-        invoice: order.orderNumber,
-        recipient_name: order.shippingName,
-        recipient_phone: order.shippingPhone,
-        recipient_address: address,
-        cod_amount,
-        note: order.note || undefined,
-      },
-      config
-    )
+    const consignment = await createConsignment({
+      invoice: order.orderNumber,
+      recipient_name: order.shippingName,
+      recipient_phone: order.shippingPhone,
+      recipient_address: address,
+      cod_amount,
+      note: order.note || undefined,
+      exchange: order.orderType === "EXCHANGE",
+    })
 
     const delivery = await prisma.delivery.upsert({
       where: { orderId: id },

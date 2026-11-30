@@ -1,4 +1,4 @@
-import { NextResponse, after } from "next/server"
+import { NextResponse } from "next/server"
 import prisma from "@/lib/prisma"
 import { requireAdmin } from "@/lib/auth"
 import { sendStoreCreditIssued } from "@/lib/email"
@@ -51,13 +51,13 @@ export async function POST(req: Request) {
   if (type === "CREDIT") {
     const user = await prisma.user.findUnique({ where: { id: userId }, select: { email: true, name: true } })
     if (user?.email) {
-      after(() => sendStoreCreditIssued({
-        to: user.email!,
+      sendStoreCreditIssued({
+        to: user.email,
         customerName: user.name || "Customer",
         amount: Math.abs(Number(amount)),
         reason: reason || "Store credit",
         balance: Number(credit.balance),
-      }).catch(() => {}))
+      }).catch(() => {})
     }
   }
 

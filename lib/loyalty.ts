@@ -27,7 +27,7 @@ export async function getCustomerTier(userId: string): Promise<CustomerTierInfo>
   const orderAgg = await prisma.order.aggregate({
     where: {
       userId,
-      status: { notIn: ["CANCELLED", "REFUNDED"] },
+      status: { notIn: ["CANCELLED", "RETURNED"] },
     },
     _sum: { total: true },
   }).catch(() => ({ _sum: { total: 0 } }))
@@ -99,6 +99,10 @@ export async function awardPointsForOrder(
   orderId: string,
   orderTotal: number
 ): Promise<number> {
+  // Idempotent — payment webhooks/callbacks/verify polling can all fire for the same order.
+  const alreadyAwarded = await prisma.loyaltyPoint.findFirst({ where: { orderId, type: "EARNED" } })
+  if (alreadyAwarded) return 0
+
   const [tierInfo, setting] = await Promise.all([
     getCustomerTier(userId),
     prisma.setting.findUnique({ where: { key: "points_per_taka" } }).catch(() => null),
@@ -135,6 +139,78 @@ export function generateReferralCode(userId: string): string {
   const base = userId.replace(/-/g, "").slice(0, 4).toUpperCase()
   const rand = Math.random().toString(36).slice(2, 6).toUpperCase()
   return `${base}${rand}`
+}
+
+export async function getSettings() {
+  const settings = await prisma.setting.findMany({
+    where: { key: { in: ["points_per_taka", "points_redemption_rate"] } },
+  })
+  const map = settings.reduce((acc, s) => {
+    acc[s.key] = s.value
+    return acc
+  }, {} as Record<string, string>)
+
+  // default: 10 points = 1 taka
+  const redemptionRate = map["points_redemption_rate"] ? Number(map["points_redemption_rate"]) : 10
+  return { pointsPerTaka: map["points_per_taka"] ? Number(map["points_per_taka"]) : 1, redemptionRate }
+}
+
+export async function redeemPoints(userId: string, pointsToRedeem: number) {
+  const currentBalance = await getLoyaltyBalance(userId)
+  if (pointsToRedeem > currentBalance) {
+    throw new Error("Insufficient point balance")
+  }
+
+  const { redemptionRate } = await getSettings()
+  const discountValue = pointsToRedeem / redemptionRate
+
+  await prisma.loyaltyPoint.create({
+    data: {
+      userId,
+      points: -pointsToRedeem,
+      type: "REDEEMED",
+      description: "Redeemed for order discount",
+    },
+  })
+
+  return discountValue
+}
+
+// Reverses points earned for this order when it is cancelled or returned.
+// The live LoyaltyPointType enum has no CLAWBACK value, so the reversal is
+// stored as a negative ADJUSTED row tagged with CLAWBACK_DESCRIPTION.
+// Idempotent: safe to call on every CANCELLED/RETURNED transition.
+const CLAWBACK_DESCRIPTION = "Reversed — order cancelled or returned"
+
+export async function clawbackPointsForOrder(orderId: string) {
+  const alreadyClawedBack = await prisma.loyaltyPoint.findFirst({
+    where: { orderId, type: "ADJUSTED", description: CLAWBACK_DESCRIPTION },
+  })
+  if (alreadyClawedBack) return 0
+
+  const earned = await prisma.loyaltyPoint.findMany({
+    where: { orderId, type: "EARNED", points: { gt: 0 } },
+  })
+  const totalEarned = earned.reduce((sum, p) => sum + p.points, 0)
+  if (totalEarned <= 0) return 0
+
+  await prisma.loyaltyPoint.create({
+    data: {
+      userId: earned[0].userId,
+      points: -totalEarned,
+      type: "ADJUSTED",
+      orderId,
+      description: CLAWBACK_DESCRIPTION,
+    },
+  })
+  return totalEarned
+}
+
+export async function getHistory(userId: string) {
+  return prisma.loyaltyPoint.findMany({
+    where: { userId },
+    orderBy: { createdAt: "desc" },
+  })
 }
 
 export const awardPoints = awardPointsForOrder

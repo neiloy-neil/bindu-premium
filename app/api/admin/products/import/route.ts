@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server"
 import prisma from "@/lib/prisma"
+import { revalidatePath } from "next/cache"
 import { requireAdmin } from "@/lib/auth"
 
 // POST /api/admin/products/import
@@ -23,7 +24,8 @@ export async function POST(req: Request) {
       if (!row.name) throw new Error("Missing: name")
       if (!row.price || isNaN(Number(row.price))) throw new Error("Missing or invalid: price")
       if (!row.category) throw new Error("Missing: category")
-      if (!row.sku) throw new Error("Missing: sku")
+      // Auto-generate SKU if not provided
+      if (!row.sku) row.sku = `${(row.slug || row.name).toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${row.size || "OS"}-${row.color || "DEF"}`.toUpperCase()
       if (!row.size) throw new Error("Missing: size")
       if (!row.color) throw new Error("Missing: color")
 
@@ -87,6 +89,12 @@ export async function POST(req: Request) {
       results.push({ row: i + 1, status: "error", message: e.message })
       errors++
     }
+  }
+
+  if (!dryRun && created > 0) {
+    revalidatePath("/")
+    revalidatePath("/shop", "layout")
+    revalidatePath("/sets")
   }
 
   return NextResponse.json({ dryRun, total: rows.length, created, skipped, errors, results })

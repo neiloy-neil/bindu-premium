@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server"
+import { revalidatePath } from "next/cache"
 import prisma from "@/lib/prisma"
 import { requireAdmin } from "@/lib/adminAuth"
 
@@ -38,7 +39,7 @@ export async function POST(req: Request) {
   if (error) return error
   try {
     const body = await req.json()
-    const { name, slug, description, price, comparePrice, categoryId, tags, isActive, isFeatured, images, variants, releaseAt } = body
+    const { name, slug, description, price, comparePrice, categoryId, tags, isActive, isFeatured, images, variants, releaseAt, metaTitle, metaDescription, ogImage, seoTitle, seoDescription, seoKeywords, videoUrl, sizeChartImage } = body
 
     // Resolve SKUs — auto-generate blanks, check explicit ones for uniqueness
     const resolvedSkus: string[] = []
@@ -66,8 +67,16 @@ export async function POST(req: Request) {
         isActive,
         isFeatured,
         releaseAt: releaseAt ? new Date(releaseAt) : null,
+        metaTitle: metaTitle || null,
+        metaDescription: metaDescription || null,
+        ogImage: ogImage || null,
+        seoTitle: seoTitle || null,
+        seoDescription: seoDescription || null,
+        seoKeywords: seoKeywords || null,
+        videoUrl: videoUrl || null,
+        sizeChartImage: sizeChartImage || null,
         images: {
-          create: images.map((img: any, i: number) => ({ url: img.url, alt: img.alt || "", sortOrder: i }))
+          create: images.map((img: any, i: number) => ({ url: img.url, thumbnailUrl: img.thumbnailUrl || null, alt: img.alt || "", sortOrder: i }))
         },
         variants: {
           create: variants.map((v: any, i: number) => ({
@@ -83,8 +92,16 @@ export async function POST(req: Request) {
       }
     })
 
+    revalidatePath("/")
+    revalidatePath("/shop", "layout")
+    revalidatePath(`/shop/${product.slug}`)
+
     return NextResponse.json(product, { status: 201 })
   } catch (error: any) {
+    if (error.code === "P2002") {
+      const field = error.meta?.target?.join(", ") || "field"
+      return NextResponse.json({ error: `Duplicate value on ${field}. Check that the SKU or slug is unique.` }, { status: 409 })
+    }
     return NextResponse.json({ error: error.message }, { status: 500 })
   }
 }

@@ -25,7 +25,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   const { message } = await req.json()
   if (!message?.trim()) return NextResponse.json({ error: "Message required" }, { status: 400 })
   const msg = await prisma.orderMessage.create({
-    data: { orderId: id, fromAdmin: false, message: message.trim() }
+    data: { orderId: id, fromAdmin: false, senderId: session?.user?.id || "GUEST_CUSTOMER", senderRole: "CUSTOMER", message: message.trim() }
   })
   return NextResponse.json(msg)
 }

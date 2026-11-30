@@ -1,9 +1,6 @@
 import { NextRequest, NextResponse } from "next/server"
 import prisma from "@/lib/prisma"
-
-const SSL_VALIDATE = process.env.SSL_MODE === "live"
-  ? "https://securepay.sslcommerz.com/validator/api/validationserverAPI.php"
-  : "https://sandbox.sslcommerz.com/validator/api/validationserverAPI.php"
+import { validateSslPayment } from "@/lib/sslcommerz"
 
 // IPN — server-to-server payment notification (fallback if redirect fails)
 export async function POST(req: NextRequest) {
@@ -17,16 +14,11 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: false })
   }
 
-  const validateRes = await fetch(
-    `${SSL_VALIDATE}?val_id=${val_id}&store_id=${process.env.SSL_STORE_ID}&store_passwd=${process.env.SSL_STORE_PASSWORD}&format=json`
-  )
-  const validation = await validateRes.json()
-  if (validation.status !== "VALID" && validation.status !== "VALIDATED") {
+  const order = await prisma.order.findUnique({ where: { id: orderId } })
+  if (!order || !(await validateSslPayment(val_id, order))) {
     return NextResponse.json({ ok: false })
   }
-
-  const order = await prisma.order.findUnique({ where: { id: orderId } })
-  if (order && order.paymentStatus !== "PAID") {
+  if (order.paymentStatus !== "PAID") {
     await prisma.order.update({
       where: { id: orderId },
       data: {

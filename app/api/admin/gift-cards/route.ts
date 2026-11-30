@@ -1,4 +1,4 @@
-import { NextResponse, after } from "next/server"
+import { NextResponse } from "next/server"
 import prisma from "@/lib/prisma"
 import { requireAdmin } from "@/lib/auth"
 import { sendGiftCardEmail } from "@/lib/email"
@@ -32,7 +32,7 @@ export async function POST(req: Request) {
   })
 
   if (data.sendEmail !== false) {
-    after(() => sendGiftCardEmail({
+    sendGiftCardEmail({
       to: card.recipientEmail,
       recipientName: data.recipientName || card.recipientEmail,
       senderName: card.senderName || "Someone",
@@ -40,7 +40,7 @@ export async function POST(req: Request) {
       amount: Number(card.amount),
       message: card.message,
       expiresAt: card.expiresAt,
-    }).catch(() => {}))
+    }).catch(() => {})
   }
 
   return NextResponse.json(card)

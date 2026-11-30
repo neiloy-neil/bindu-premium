@@ -1,76 +1,183 @@
 import { ImageResponse } from "next/og"
+import { NextRequest } from "next/server"
 
 export const runtime = "edge"
 
-export async function GET() {
+export async function GET(req: NextRequest) {
+  const { searchParams } = req.nextUrl
+  const title = searchParams.get("title") || "Bindu Premium | Premium Menswear"
+  const price = searchParams.get("price")
+  const image = searchParams.get("image")
+  const category = searchParams.get("category") || "Premium Menswear"
+  const storeName = searchParams.get("store") || "Bindu Premium"
+
   return new ImageResponse(
     (
       <div
         style={{
-          width: "100%",
-          height: "100%",
           display: "flex",
-          flexDirection: "column",
-          alignItems: "center",
-          justifyContent: "center",
-          backgroundColor: "#0A0A0A",
+          width: "1200px",
+          height: "630px",
+          backgroundColor: "#071B3B",
+          backgroundImage: "radial-gradient(circle at 10% 20%, rgba(255, 106, 0, 0.15) 0%, transparent 40%), radial-gradient(circle at 90% 80%, rgba(255, 106, 0, 0.1) 0%, transparent 40%)",
+          position: "relative",
+          padding: "50px",
+          boxSizing: "border-box",
           fontFamily: "sans-serif",
+          color: "#ffffff",
+          alignItems: "center",
+          justifyContent: "space-between",
+          border: "4px solid #FF6A00",
         }}
       >
-        {/* X-mark placeholder until real logo exists */}
+        {/* Left Content Side */}
         <div
           style={{
             display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            marginBottom: 40,
+            flexDirection: "column",
+            justifyContent: "space-between",
+            height: "100%",
+            maxWidth: image ? "640px" : "100%",
           }}
         >
-          <svg width="80" height="80" viewBox="0 0 80 80" fill="none">
-            <line x1="12" y1="12" x2="68" y2="68" stroke="#00E5FF" strokeWidth="8" strokeLinecap="round"/>
-            <line x1="68" y1="12" x2="12" y2="68" stroke="#00E5FF" strokeWidth="8" strokeLinecap="round"/>
-          </svg>
+          {/* Top Brand Header */}
+          <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+            <div
+              style={{
+                display: "flex",
+                backgroundColor: "#FF6A00",
+                color: "#071B3B",
+                fontWeight: 900,
+                fontSize: "14px",
+                letterSpacing: "3px",
+                textTransform: "uppercase",
+                padding: "6px 16px",
+                borderRadius: "999px",
+              }}
+            >
+              {storeName}
+            </div>
+            <div
+              style={{
+                display: "flex",
+                color: "#FF6A00",
+                fontSize: "14px",
+                letterSpacing: "2px",
+                textTransform: "uppercase",
+                fontWeight: 600,
+              }}
+            >
+              {`• ${category}`}
+            </div>
+          </div>
+
+          {/* Title & Price */}
+          <div style={{ display: "flex", flexDirection: "column", gap: "16px", margin: "auto 0" }}>
+            <div
+              style={{
+                display: "flex",
+                fontSize: title.length > 35 ? "44px" : "56px",
+                fontWeight: 800,
+                lineHeight: 1.15,
+                color: "#ffffff",
+                letterSpacing: "-0.5px",
+                textShadow: "0 2px 10px rgba(0,0,0,0.5)",
+              }}
+            >
+              {title}
+            </div>
+
+            {price && (
+              <div style={{ display: "flex", alignItems: "baseline", gap: "12px" }}>
+                <div
+                  style={{
+                    display: "flex",
+                    fontSize: "42px",
+                    fontWeight: 900,
+                    color: "#FF8A33",
+                    letterSpacing: "0.5px",
+                  }}
+                >
+                  {`BDT ${price}`}
+                </div>
+                <div
+                  style={{
+                    display: "flex",
+                    fontSize: "16px",
+                    color: "#a1a1aa",
+                    textTransform: "uppercase",
+                    letterSpacing: "1px",
+                  }}
+                >
+                  Inclusive of VAT
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Bottom Value Badges */}
+          <div style={{ display: "flex", gap: "16px" }}>
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                background: "rgba(255, 255, 255, 0.08)",
+                border: "1px solid rgba(255, 106, 0, 0.4)",
+                padding: "8px 18px",
+                borderRadius: "10px",
+                fontSize: "14px",
+                color: "#f4f4f5",
+                fontWeight: 600,
+              }}
+            >
+              Cash on Delivery Across BD
+            </div>
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                background: "rgba(255, 255, 255, 0.08)",
+                border: "1px solid rgba(255, 106, 0, 0.4)",
+                padding: "8px 18px",
+                borderRadius: "10px",
+                fontSize: "14px",
+                color: "#f4f4f5",
+                fontWeight: 600,
+              }}
+            >
+              Fast Home Delivery
+            </div>
+          </div>
         </div>
 
-        <div
-          style={{
-            fontSize: 96,
-            fontWeight: 700,
-            color: "#FFFFFF",
-            letterSpacing: "0.08em",
-            lineHeight: 1,
-          }}
-        >
-          BINDU PREMIUM
-        </div>
-
-        <div
-          style={{
-            fontSize: 28,
-            color: "#00E5FF",
-            letterSpacing: "0.35em",
-            marginTop: 24,
-            fontWeight: 600,
-          }}
-        >
-          WEAR THE ARC
-        </div>
-
-        <div
-          style={{
-            fontSize: 18,
-            color: "#737373",
-            marginTop: 20,
-            letterSpacing: "0.12em",
-          }}
-        >
-          Bangladesh's original fandom streetwear · Zero bootleg
-        </div>
+        {/* Right Product Image Side */}
+        {image ? (
+          <div
+            style={{
+              display: "flex",
+              width: "440px",
+              height: "510px",
+              borderRadius: "20px",
+              overflow: "hidden",
+              border: "2px solid rgba(255, 106, 0, 0.5)",
+              boxShadow: "0 20px 40px rgba(0,0,0,0.8)",
+              position: "relative",
+            }}
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={image}
+              alt={title}
+              style={{
+                width: "100%",
+                height: "100%",
+                objectFit: "cover",
+              }}
+            />
+          </div>
+        ) : null}
       </div>
     ),
-    {
-      width: 1200,
-      height: 630,
-    }
+    { width: 1200, height: 630 }
   )
 }

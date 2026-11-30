@@ -3,10 +3,7 @@ import prisma from "@/lib/prisma"
 import { awardPoints } from "@/lib/loyalty"
 import { processReferral } from "@/lib/referral"
 import { activateGiftCardOrder } from "@/lib/activateGiftCardOrder"
-
-const SSL_VALIDATE = process.env.SSL_MODE === "live"
-  ? "https://securepay.sslcommerz.com/validator/api/validationserverAPI.php"
-  : "https://sandbox.sslcommerz.com/validator/api/validationserverAPI.php"
+import { validateSslPayment } from "@/lib/sslcommerz"
 
 export async function POST(req: NextRequest) {
   const form = await req.formData()
@@ -21,19 +18,13 @@ export async function POST(req: NextRequest) {
     return NextResponse.redirect(`${siteUrl}/checkout?ssl=fail`, 303)
   }
 
-  // Validate with SSLCommerz
-  const validateRes = await fetch(
-    `${SSL_VALIDATE}?val_id=${val_id}&store_id=${process.env.SSL_STORE_ID}&store_passwd=${process.env.SSL_STORE_PASSWORD}&format=json`
-  )
-  const validation = await validateRes.json()
-
-  if (validation.status !== "VALID" && validation.status !== "VALIDATED") {
+  // Validate with SSLCommerz: status, currency, transaction and amount must match this order
+  const order = await prisma.order.findUnique({ where: { id: orderId } })
+  if (!order || !(await validateSslPayment(val_id, order))) {
     return NextResponse.redirect(`${siteUrl}/checkout?ssl=fail`, 303)
   }
 
-  // Mark order paid
-  const order = await prisma.order.findUnique({ where: { id: orderId } })
-  if (order) {
+  {
     await prisma.order.update({
       where: { id: orderId },
       data: {

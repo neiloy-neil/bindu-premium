@@ -1,72 +1,255 @@
 import { NextResponse } from "next/server"
+import { revalidatePath } from "next/cache"
+import crypto from "crypto"
 import prisma from "@/lib/prisma"
-import { getSteadfastConfig, mapSteadfastStatus } from "@/lib/steadfast"
+import type { DeliveryStatus, OrderStatus, PaymentStatus } from "@prisma/client"
+import { sendOrderStatusUpdate } from "@/lib/email"
+
+// Map Steadfast courier status to Bindu internal status
+function mapSteadfastStatus(sfStatus: string): {
+  deliveryStatus: DeliveryStatus
+  orderStatus?: OrderStatus
+  paymentStatus?: PaymentStatus
+  notifyCustomer: boolean
+} {
+  const s = sfStatus.toLowerCase().trim()
+
+  switch (s) {
+    case "delivered":
+    case "delivered_approval_pending":
+      return {
+        deliveryStatus: "DELIVERED",
+        orderStatus: "DELIVERED",
+        paymentStatus: "PAID",
+        notifyCustomer: true,
+      }
+
+    case "partial_delivered":
+    case "partial_delivered_approval_pending":
+      return {
+        deliveryStatus: "DELIVERED",
+        orderStatus: "DELIVERED",
+        paymentStatus: "PAID",
+        notifyCustomer: true,
+      }
+
+    case "in_transit":
+    case "accepted":
+    case "picked_up":
+    case "shipped":
+      return {
+        deliveryStatus: "IN_TRANSIT",
+        orderStatus: "SHIPPED",
+        notifyCustomer: false,
+      }
+
+    case "hold":
+      return {
+        deliveryStatus: "IN_TRANSIT",
+        notifyCustomer: false,
+      }
+
+    case "cancelled":
+    case "cancelled_approval_pending":
+      return {
+        deliveryStatus: "RETURNED",
+        orderStatus: "CANCELLED",
+        notifyCustomer: false,
+      }
+
+    case "returned":
+    case "return_approval_pending":
+    case "return_received":
+      return {
+        deliveryStatus: "RETURNED",
+        orderStatus: "RETURNED",
+        notifyCustomer: true,
+      }
+
+    case "pending":
+    case "in_review":
+    default:
+      return {
+        deliveryStatus: "PENDING",
+        notifyCustomer: false,
+      }
+  }
+}
+
+import { getSteadfastConfig } from "@/lib/steadfast"
 
 export async function POST(req: Request) {
   try {
     const config = await getSteadfastConfig()
+    const token = config.webhookSecret
 
-    // Validate bearer token if configured
-    if (config.webhookToken) {
-      const auth = req.headers.get("Authorization") || ""
-      const token = auth.replace(/^Bearer\s+/i, "")
-      if (token !== config.webhookToken) {
-        return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+    // Per Steadfast's documented webhook spec: the auth token (when set) signs
+    // each request as X-Signature = HMAC-SHA256(raw body, token), hex-encoded.
+    // Must be computed over the raw, unparsed body -- not the re-serialized
+    // JSON, which can differ byte-for-byte from what was actually signed.
+    const rawBody = await req.text()
+
+    if (token) {
+      const bearer = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "")
+      const signature = req.headers.get("x-signature") || ""
+      const expectedSignature = crypto.createHmac("sha256", token).update(rawBody).digest("hex")
+      const sigBuf = Buffer.from(signature)
+      const expBuf = Buffer.from(expectedSignature)
+      const validSignature = sigBuf.length === expBuf.length && crypto.timingSafeEqual(sigBuf, expBuf)
+      const bearerBuf = Buffer.from(bearer)
+      const tokenBuf = Buffer.from(token)
+      const validBearer = bearerBuf.length === tokenBuf.length && crypto.timingSafeEqual(bearerBuf, tokenBuf)
+
+      if (!validSignature && !validBearer) {
+        console.warn("[steadfast-webhook] Rejected: signature/bearer mismatch")
+        return NextResponse.json({ error: "Unauthorized: Invalid signature" }, { status: 401 })
       }
     }
 
-    const body = await req.json()
-    const { notification_type, consignment_id, invoice, status } = body
-
-    if (!notification_type || !consignment_id) {
-      return NextResponse.json({ status: "error", message: "Missing required fields" }, { status: 400 })
+    const payload = JSON.parse(rawBody || "null")
+    if (!payload) {
+      return NextResponse.json({ error: "Empty or invalid JSON body" }, { status: 400 })
     }
 
-    if (notification_type === "delivery_status" && status) {
-      // Find delivery by consignmentId or order by orderNumber (invoice)
-      const delivery = await prisma.delivery.findFirst({
-        where: {
-          OR: [
-            { consignmentId: String(consignment_id) },
-            { order: { orderNumber: invoice } },
-          ],
+    console.log("[steadfast-webhook] Received payload:", JSON.stringify(payload))
+
+    // Steadfast sends several notification_types (tracking_update,
+    // consignment_update, payment_request, etc.) -- only delivery_status maps
+    // to an order/delivery status change here. Acknowledge everything else
+    // with 2xx so Steadfast doesn't retry a payload we were never going to act on.
+    if (payload.notification_type && payload.notification_type !== "delivery_status") {
+      return NextResponse.json({ ok: true, ignored: payload.notification_type })
+    }
+
+    const consignmentId = String(
+      payload.consignment_id || payload.consignmentId || payload.cid || ""
+    ).trim()
+
+    const invoice = String(
+      payload.invoice || payload.order_id || payload.order_number || payload.orderNumber || ""
+    ).trim()
+
+    const sfStatus = String(
+      payload.status || payload.delivery_status || payload.event || ""
+    ).trim()
+
+    const trackingCode = String(
+      payload.tracking_code || payload.trackingCode || payload.tracking_id || ""
+    ).trim()
+
+    if (!consignmentId && !invoice) {
+      return NextResponse.json(
+        { error: "Neither consignment_id nor invoice provided" },
+        { status: 400 }
+      )
+    }
+
+    // Find the order & delivery record
+    const delivery = await prisma.delivery.findFirst({
+      where: {
+        OR: [
+          ...(consignmentId ? [{ consignmentId }] : []),
+          ...(invoice ? [{ order: { orderNumber: invoice } }] : []),
+        ],
+      },
+      include: {
+        order: {
+          include: {
+            user: { select: { email: true, name: true } },
+          },
         },
-        select: { id: true, orderId: true, status: true },
+      },
+    })
+
+    if (!delivery || !delivery.order) {
+      console.warn("[steadfast-webhook] No matching order found for:", { consignmentId, invoice })
+      return NextResponse.json(
+        { ok: true, message: "Order not found or not managed locally" },
+        { status: 200 }
+      )
+    }
+
+    const order = delivery.order
+    const mapped = mapSteadfastStatus(sfStatus)
+
+    // Update Delivery status
+    await prisma.delivery.update({
+      where: { id: delivery.id },
+      data: {
+        status: mapped.deliveryStatus,
+        ...(trackingCode ? { trackingCode } : {}),
+      },
+    })
+
+    // Update Order status if applicable
+    const shouldUpdateOrder = mapped.orderStatus && order.status !== mapped.orderStatus
+    const shouldUpdatePayment = mapped.paymentStatus && order.paymentStatus !== mapped.paymentStatus
+
+    if (shouldUpdateOrder || shouldUpdatePayment) {
+      await prisma.order.update({
+        where: { id: order.id },
+        data: {
+          ...(shouldUpdateOrder ? { status: mapped.orderStatus } : {}),
+          ...(shouldUpdatePayment ? { paymentStatus: mapped.paymentStatus } : {}),
+        },
       })
 
-      if (delivery) {
-        const newStatus = mapSteadfastStatus(status.toLowerCase())
+      // Log status change
+      await prisma.orderStatusLog.create({
+        data: {
+          orderId: order.id,
+          status: (mapped.orderStatus || order.status) as OrderStatus,
+          note: `Auto-updated via Steadfast Courier webhook: ${sfStatus.toUpperCase()}`,
+        },
+      }).catch(() => {})
 
-        if (newStatus !== delivery.status) {
-          await prisma.delivery.update({
-            where: { id: delivery.id },
-            data: { status: newStatus },
-          })
+      // Send customer notification email if status changed to DELIVERED / RETURNED
+      const customerEmail = order.guestEmail || order.user?.email
+      const customerName = order.shippingName || order.user?.name || "there"
 
-          let orderStatus: string | null = null
-          if (newStatus === "DELIVERED") orderStatus = "DELIVERED"
-          else if (newStatus === "RETURNED") orderStatus = "CANCELLED"
-
-          if (orderStatus) {
-            await prisma.order.update({
-              where: { id: delivery.orderId },
-              data: { status: orderStatus as any },
-            })
-            await prisma.orderStatusLog.create({
-              data: {
-                orderId: delivery.orderId,
-                status: orderStatus as any,
-                note: `Steadfast webhook: ${status} (consignment ${consignment_id})`,
-              },
-            })
-          }
-        }
+      if (mapped.notifyCustomer && customerEmail && shouldUpdateOrder) {
+        sendOrderStatusUpdate({
+          to: customerEmail,
+          customerName,
+          orderNumber: order.orderNumber,
+          status: mapped.orderStatus!,
+          note: `Courier update from Steadfast: ${sfStatus.replace(/_/g, " ").toUpperCase()}`,
+        }).catch((err) => console.error("[steadfast-webhook] Email notify failed:", err))
       }
     }
 
-    return NextResponse.json({ status: "success", message: "Webhook received successfully." })
-  } catch (error: any) {
-    console.error("Steadfast webhook error", error)
-    return NextResponse.json({ status: "error", message: error.message }, { status: 500 })
+    // Automatically purge & revalidate all relevant customer and admin views
+    try {
+      revalidatePath(`/order/${order.id}`)
+      revalidatePath(`/admin/orders/${order.id}`)
+      revalidatePath("/admin/orders")
+      revalidatePath("/admin/delivery")
+      revalidatePath("/account/orders")
+      revalidatePath("/track")
+    } catch {}
+
+    return NextResponse.json({
+      ok: true,
+      orderNumber: order.orderNumber,
+      consignmentId: delivery.consignmentId,
+      newDeliveryStatus: mapped.deliveryStatus,
+      newOrderStatus: mapped.orderStatus || order.status,
+    })
+  } catch (err: any) {
+    console.error("[steadfast-webhook] Processing error:", err)
+    return NextResponse.json(
+      { error: err.message || "Failed to process webhook" },
+      { status: 500 }
+    )
   }
+}
+
+// Support GET for webhook health check or verification pings from Steadfast
+export async function GET() {
+  return NextResponse.json({
+    ok: true,
+    service: "Steadfast Courier Webhook Listener",
+    status: "active",
+    endpoint: "/api/webhooks/steadfast",
+  })
 }

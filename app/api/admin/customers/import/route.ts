@@ -40,7 +40,7 @@ export async function POST(req: Request) {
             email,
             name: row.name || null,
             phone: row.phone || null,
-            role: (row.role?.toUpperCase() as any) || "CUSTOMER",
+            role: "CUSTOMER", // never trust a CSV-supplied role
           }
         })
         imported++
@@ -48,7 +48,7 @@ export async function POST(req: Request) {
         errors.push(`${email}: ${e.message}`)
       }
     }
-    return NextResponse.json({ imported, skipped, errors })
+    return NextResponse.json({ imported, skipped, errors: errors.slice(0, 20) })
   } catch (e: any) {
     return NextResponse.json({ error: e.message }, { status: 500 })
   }

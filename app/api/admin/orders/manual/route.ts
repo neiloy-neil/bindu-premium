@@ -61,12 +61,23 @@ export async function POST(req: Request) {
         }
       }
 
+      // Link the order to an existing customer account when the email matches
+      const customerEmail: string | null = address?.email?.trim() || null
+      let matchedUserId: string | null = null
+      if (customerEmail) {
+        const matchedUser = await tx.user.findUnique({ where: { email: customerEmail }, select: { id: true } })
+        if (matchedUser) matchedUserId = matchedUser.id
+      }
+
       const orderCount = await tx.order.count()
       const orderNumber = `ORD-${new Date().getFullYear()}-${String(orderCount + 1).padStart(4, "0")}`
 
       const created = await tx.order.create({
         data: {
           orderNumber,
+          userId: matchedUserId,
+          isGuest: !matchedUserId,
+          guestEmail: customerEmail,
           status: asDraft ? "DRAFT" : "CONFIRMED", // DRAFT for quotes, CONFIRMED for live orders
           paymentStatus: markPaid ? "PAID" : "UNPAID",
           paymentMethod: paymentMethod || "COD",
@@ -100,7 +111,7 @@ export async function POST(req: Request) {
       })
 
       return created
-    })
+    }, { maxWait: 10000, timeout: 30000 })
 
     return NextResponse.json({ orderId: order.id })
   } catch (error: any) {

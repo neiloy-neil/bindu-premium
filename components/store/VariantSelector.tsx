@@ -9,6 +9,7 @@ import { trackAddToCart } from "@/lib/analytics"
 import { Sparkles } from "lucide-react"
 import NotifyMeForm from "@/components/store/NotifyMeForm"
 import SmartFitAdvisor from "@/components/store/SmartFitAdvisor"
+import { DropCountdown } from "@/components/store/DropCountdown"
 
 export default function VariantSelector({
   product,

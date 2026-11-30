@@ -4,6 +4,9 @@ import { requireAdmin } from "@/lib/adminAuth"
 import { sendOrderStatusUpdate, sendShippingDispatched } from "@/lib/email"
 import { sendSms, smsTemplates } from "@/lib/sms"
 import { runWorkflows } from "@/lib/workflowEngine"
+import { processReferral } from "@/lib/referral"
+import { clawbackPointsForOrder } from "@/lib/loyalty"
+import { createAdminNotification } from "@/lib/adminNotifications"
 
 export async function PATCH(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { error } = await requireAdmin()
@@ -45,11 +48,46 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
       }
     }
 
+    // Exchange orders hold the replacement size's stock from creation, so
+    // cancelling one must release it (regular orders never reserved it here).
+    const before = status === "CANCELLED"
+      ? await prisma.order.findUnique({
+          where: { id },
+          select: { status: true, orderType: true, items: { select: { variantId: true, quantity: true } } },
+        })
+      : null
+
     const order = await prisma.order.update({
       where: { id },
       data: updateData,
-      include: { user: { select: { email: true, name: true } } },
+      include: { user: { select: { email: true, name: true, referredByCode: true } } },
     })
+
+    if (before?.orderType === "EXCHANGE" && before.status !== "CANCELLED") {
+      for (const it of before.items) {
+        await prisma.productVariant.update({ where: { id: it.variantId }, data: { stock: { increment: it.quantity } } })
+      }
+    }
+
+    // Admin confirmation is the "genuine order" signal for COD/manual orders;
+    // processReferral is idempotent per order so gateway orders can't double-pay.
+    if (status === "CONFIRMED" && order.userId && order.user?.referredByCode) {
+      processReferral(order.userId, order.user.referredByCode, order.id).catch(() => {})
+    }
+
+    if ((status === "CANCELLED" || status === "RETURNED") && order.userId) {
+      clawbackPointsForOrder(order.id).catch(() => {})
+    }
+
+    if (status === "CANCELLED" || status === "RETURNED") {
+      createAdminNotification({
+        type: status === "CANCELLED" ? "order_cancelled" : "order_returned",
+        title: `Order #${order.orderNumber} ${status === "CANCELLED" ? "cancelled" : "returned"}`,
+        message: `${order.user?.name || order.shippingName || "Customer"}'s order was marked ${status.toLowerCase()}`,
+        link: `/admin/orders/${order.id}`,
+        entityId: order.id,
+      }).catch(() => {})
+    }
 
     if (status) {
       await prisma.orderStatusLog.create({

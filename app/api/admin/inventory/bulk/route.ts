@@ -2,6 +2,8 @@ import { NextResponse } from "next/server"
 import prisma from "@/lib/prisma"
 import { requireAdmin } from "@/lib/adminAuth"
 import { logAudit } from "@/lib/auditLog"
+import { notifyStockAlerts } from "@/lib/stockAlert"
+import { revalidatePath } from "next/cache"
 
 // POST /api/admin/inventory/bulk
 // Body: { rows: [{ variantId: string, stock: number }] }
@@ -36,6 +38,12 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "No valid rows found" }, { status: 400 })
   }
 
+  const before = await prisma.productVariant.findMany({
+    where: { id: { in: rows.map(r => r.variantId) } },
+    select: { id: true, stock: true },
+  })
+  const prevStock = new Map(before.map(v => [v.id, v.stock]))
+
   const results = await Promise.allSettled(
     rows.map(({ variantId, stock }) =>
       prisma.productVariant.update({ where: { id: variantId }, data: { stock } })
@@ -44,6 +52,18 @@ export async function POST(req: Request) {
 
   const succeeded = results.filter(r => r.status === "fulfilled").length
   const failedRows = rows.filter((_, i) => results[i].status === "rejected")
+
+  // Notify back-in-stock subscribers for variants that just came back
+  rows.forEach(({ variantId, stock }, i) => {
+    if (results[i].status === "fulfilled" && stock > 0 && (prevStock.get(variantId) ?? 0) === 0) {
+      notifyStockAlerts(variantId).catch(() => {})
+    }
+  })
+
+  if (succeeded > 0) {
+    revalidatePath("/")
+    revalidatePath("/shop", "layout")
+  }
 
   logAudit({
     action: "inventory.bulk_update",

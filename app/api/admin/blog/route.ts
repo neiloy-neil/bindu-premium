@@ -1,10 +1,9 @@
 import { NextResponse } from "next/server"
 import prisma from "@/lib/prisma"
+import { revalidatePath } from "next/cache"
 import { requireAdmin } from "@/lib/auth"
 
 export async function GET() {
-  const session = await requireAdmin()
-  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
   const posts = await prisma.blogPost.findMany({
     include: { category: true },
     orderBy: { createdAt: "desc" },
@@ -31,5 +30,6 @@ export async function POST(req: Request) {
       publishedAt: data.isPublished ? new Date() : null,
     },
   })
+  revalidatePath("/blog", "layout")
   return NextResponse.json(post)
 }
