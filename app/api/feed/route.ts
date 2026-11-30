@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server"
 import prisma from "@/lib/prisma"
-import { APP_URL } from "@/lib/appUrl"
+import { APP_URL, absoluteUrl } from "@/lib/appUrl"
 
 const SITE_URL = APP_URL
 
@@ -35,7 +35,7 @@ export async function GET() {
       const price = (hasDiscount ? comparePriceNum : sellingPrice).toFixed(2)
       const salePrice = hasDiscount ? sellingPrice.toFixed(2) : null
       const inStock = p.variants.length > 0
-      const image = p.images[0]?.url ?? ""
+      const image = absoluteUrl(p.images[0]?.url, SITE_URL)
       const url = `${SITE_URL}/shop/${p.slug}`
       const description = escapeXml((p.description ?? p.name).replace(/<[^>]*>/g, "").slice(0, 5000))
 

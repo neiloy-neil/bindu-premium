@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server"
 import prisma from "@/lib/prisma"
-import { APP_URL } from "@/lib/appUrl"
+import { APP_URL, absoluteUrl } from "@/lib/appUrl"
 
 function escapeXml(unsafe: string): string {
   return unsafe
@@ -42,8 +42,8 @@ export async function GET() {
       const rawDesc = product.seoDescription || product.description || `${product.name} from Bindu Premium.`
       const description = escapeXml(stripHtml(rawDesc))
       const link = `${siteUrl}/shop/${product.slug}`
-      const mainImage = product.images[0]?.url || ""
-      const extraImages = product.images.slice(1, 10).map((img) => img.url)
+      const mainImage = absoluteUrl(product.images[0]?.url, siteUrl)
+      const extraImages = product.images.slice(1, 10).map((img) => absoluteUrl(img.url, siteUrl))
       const brand = escapeXml(product.brand?.name || "Bindu Premium")
       const categoryName = escapeXml(product.category?.name || "Apparel & Accessories > Clothing")
       

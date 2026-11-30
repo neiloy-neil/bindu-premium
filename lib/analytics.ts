@@ -23,9 +23,11 @@ export function trackViewContent(product: {
     items: [{ item_id: product.id, item_name: product.name, item_category: product.category, price: product.price, quantity: 1 }],
   })
 
+  // No variant is chosen yet, so report the product group; Meta matches it to the catalog's item_group_id.
+  // With a SKU we can match the exact catalog item instead.
   window.fbq?.("track", "ViewContent", {
     content_ids: [product.sku || product.id],
-    content_type: "product",
+    content_type: product.sku ? "product" : "product_group",
     content_name: product.name,
     content_category: product.category || "",
     contents: [{ id: product.sku || product.id, quantity: 1, item_price: product.price }],
@@ -132,6 +134,7 @@ export function trackAddToWishlist(item: { id: string; name: string; price: numb
 
   window.fbq?.("track", "AddToWishlist", {
     content_ids: [item.id],
+    content_type: "product_group",
     content_name: item.name,
     content_category: item.category,
     currency: "BDT",

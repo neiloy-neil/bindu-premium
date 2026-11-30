@@ -6,6 +6,7 @@
 import { NextResponse } from "next/server"
 import prisma from "@/lib/prisma"
 import { unstable_cache } from "next/cache"
+import { absoluteUrl } from "@/lib/appUrl"
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://www.bindupremiumbd.com"
 
@@ -52,12 +53,13 @@ export async function GET() {
   const items: string[] = []
 
   for (const product of products) {
-    const mainImage = product.images[0]?.url
+    // Meta and Google need absolute image URLs; stored paths like /photoshoot/... are site-relative
+    const mainImage = absoluteUrl(product.images[0]?.url, SITE_URL)
     if (!mainImage) continue // image is required by both platforms
 
     const extraImages = product.images
       .slice(1)
-      .map((i: any) => `      <g:additional_image_link>${esc(i.url)}</g:additional_image_link>`)
+      .map((i: any) => `      <g:additional_image_link>${esc(absoluteUrl(i.url, SITE_URL))}</g:additional_image_link>`)
       .join("\n")
 
     const description = esc(stripHtml(product.description)) || esc(product.name)
