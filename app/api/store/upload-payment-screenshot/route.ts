@@ -1,13 +1,9 @@
 import { NextRequest, NextResponse } from "next/server"
-import { createClient } from "@supabase/supabase-js"
-
-const supabase = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.SUPABASE_SERVICE_ROLE_KEY!
-)
+import { createAdminClient } from "@/lib/supabase"
 
 export async function POST(req: NextRequest) {
   try {
+    const supabase = createAdminClient()
     const form = await req.formData()
     const file = form.get("file") as File | null
     if (!file) return NextResponse.json({ error: "No file" }, { status: 400 })
