@@ -41,7 +41,7 @@ export default async function DropsPage() {
   ])
 
   return (
-    <div className="bg-[#0A0A0A] min-h-screen animate-in fade-in duration-500">
+    <div className="bg-bindu-navy min-h-screen animate-in fade-in duration-500">
 
       {/* Header */}
       <div className="border-b border-white/10 py-16 md:py-20">
@@ -171,12 +171,12 @@ export default async function DropsPage() {
                       </p>
                     </div>
                     {isSoldOut && (
-                      <div className="absolute top-3 right-3 bg-[#0A0A0A]/80 border border-white/10 px-2 py-1">
+                      <div className="absolute top-3 right-3 bg-bindu-navy/80 border border-white/10 px-2 py-1">
                         <span className="font-mono text-[9px] tracking-widest uppercase text-white/40">Closed</span>
                       </div>
                     )}
                     {drop.episodes?.[0]?.episode?.isPublished && (
-                      <div className="absolute top-3 left-3 bg-[#0A0A0A]/80 border border-bindu-cyan/30 px-2 py-1">
+                      <div className="absolute top-3 left-3 bg-bindu-navy/80 border border-bindu-cyan/30 px-2 py-1">
                         <span className="font-mono text-[9px] tracking-widest uppercase text-bindu-cyan">
                           Ep.{drop.episodes[0].episode.number}
                         </span>

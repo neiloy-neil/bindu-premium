@@ -68,7 +68,7 @@ export default async function DropHypePage({ params }: { params: Promise<{ slug:
   const episode = drop.episodes[0]?.episode
 
   return (
-    <div className="bg-[#0A0A0A] min-h-screen">
+    <div className="bg-bindu-navy min-h-screen">
 
       {/* ── HERO ── */}
       <section className="relative min-h-[100svh] flex flex-col justify-end overflow-hidden">
@@ -86,7 +86,7 @@ export default async function DropHypePage({ params }: { params: Promise<{ slug:
                 priority
               />
             </div>
-            <div className="absolute inset-0 bg-gradient-to-t from-[#0A0A0A] via-[#0A0A0A]/60 to-[#0A0A0A]/20" />
+            <div className="absolute inset-0 bg-gradient-to-t from-bindu-navy via-bindu-navy/60 to-bindu-navy/20" />
           </>
         )}
 

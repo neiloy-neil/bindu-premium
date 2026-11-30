@@ -21,7 +21,7 @@ export default function ForgotPasswordPage() {
   }
 
   return (
-    <div className="bg-[#0A0A0A] min-h-[80vh] flex items-center justify-center px-4 animate-in fade-in duration-500">
+    <div className="bg-bindu-navy min-h-[80vh] flex items-center justify-center px-4 animate-in fade-in duration-500">
       <div className="w-full max-w-md space-y-8">
         <Link
           href="/login"

@@ -53,7 +53,7 @@ export default function ResetPasswordPage() {
   }
 
   return (
-    <div className="bg-[#0A0A0A] min-h-[80vh] flex items-center justify-center px-4 animate-in fade-in duration-500">
+    <div className="bg-bindu-navy min-h-[80vh] flex items-center justify-center px-4 animate-in fade-in duration-500">
       <div className="w-full max-w-md space-y-8">
         <div>
           <p className="font-mono text-[10px] tracking-[0.35em] uppercase text-bindu-cyan mb-4">Account</p>

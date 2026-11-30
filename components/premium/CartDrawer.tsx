@@ -299,6 +299,7 @@ export default function PremiumCartDrawer({
                         src={bump.product.images?.[0]?.url || "/placeholder.svg"}
                         alt={bump.product.name}
                         fill
+                        sizes="48px"
                         className="object-cover"
                       />
                     </div>

@@ -62,7 +62,7 @@ export function DropNotifyButton({ productId, initialCount, large }: { productId
             type="submit"
             disabled={state === "loading"}
             onClick={(e) => { e.stopPropagation(); submit(e as any) }}
-            className={`bg-bindu-cyan text-[#0A0A0A] font-bold uppercase tracking-wider hover:bg-white transition-colors disabled:opacity-60 whitespace-nowrap ${large ? "h-12 px-6 text-sm" : "h-8 px-3 text-xs"}`}
+            className={`bg-bindu-cyan text-bindu-navy font-bold uppercase tracking-wider hover:bg-white transition-colors disabled:opacity-60 whitespace-nowrap ${large ? "h-12 px-6 text-sm" : "h-8 px-3 text-xs"}`}
           >
             {state === "loading" ? <Loader2 className={`animate-spin ${large ? "w-4 h-4" : "w-3.5 h-3.5"}`} /> : "Notify Me"}
           </button>

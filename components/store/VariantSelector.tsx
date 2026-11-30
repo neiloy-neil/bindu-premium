@@ -57,7 +57,31 @@ export default function VariantSelector({
   // Hide color selector when the only option is a placeholder value like "Default"
   const colors = rawColors.length === 1 && /^default$/i.test(rawColors[0]) ? [] : rawColors
 
-  const [selectedSize, setSelectedSize] = useState<string | null>(sizes[0] || null)
+  // "Piece · Size" variants (e.g. co-ord sets: "Top · M", "Full Set · M") render as two rows
+  const PIECE_SEP = " · "
+  const PIECE_ORDER = ["Full Set", "Top", "Bottom"]
+  const SIZE_ORDER = ["XS", "S", "M", "L", "XL", "XXL", "XXXL"]
+  const grouped = variants.length > 0 && variants.every((v: any) => String(v.size).includes(PIECE_SEP))
+  const splitSize = (s: string): [string, string] => {
+    const i = s.indexOf(PIECE_SEP)
+    return [s.slice(0, i), s.slice(i + PIECE_SEP.length)]
+  }
+  const pieces: string[] = grouped
+    ? Array.from(new Set<string>(variants.map((v: any) => splitSize(v.size)[0]))).sort((a, b) => {
+        const ia = PIECE_ORDER.indexOf(a), ib = PIECE_ORDER.indexOf(b)
+        return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib)
+      })
+    : []
+  const sizeSuffixes: string[] = grouped
+    ? Array.from(new Set<string>(variants.map((v: any) => splitSize(v.size)[1]))).sort((a, b) => {
+        const ia = SIZE_ORDER.indexOf(a), ib = SIZE_ORDER.indexOf(b)
+        return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) || a.localeCompare(b)
+      })
+    : []
+
+  const [selectedSize, setSelectedSize] = useState<string | null>(
+    grouped ? `${pieces[0]}${PIECE_SEP}${sizeSuffixes[0]}` : sizes[0] || null
+  )
   // Use rawColors[0] so the variant lookup still matches even when the color UI is hidden
   const [selectedColor, setSelectedColor] = useState<string | null>(rawColors[0] || null)
 
@@ -199,8 +223,79 @@ export default function VariantSelector({
         </div>
       )}
 
+      {/* Piece + Size (grouped variants) */}
+      {grouped && selectedSize && (() => {
+        const [selPiece, selSuffix] = splitSize(selectedSize)
+        const find = (piece: string, suffix: string) =>
+          variants.find((v: any) => v.size === `${piece}${PIECE_SEP}${suffix}` && v.color === selectedColor)
+        return (
+          <>
+            <div className="space-y-3">
+              <h3 className="text-xs font-bold uppercase tracking-widest text-bindu-navy">Piece</h3>
+              <div className="grid grid-cols-3 gap-3">
+                {pieces.map((piece) => {
+                  const v = find(piece, selSuffix) || variants.find((x: any) => splitSize(x.size)[0] === piece && x.color === selectedColor)
+                  const isActive = selPiece === piece
+                  const price = v ? Number(v.price ?? basePrice) : null
+                  return (
+                    <button
+                      key={piece}
+                      onClick={() => {
+                        const target = find(piece, selSuffix) ? selSuffix : sizeSuffixes.find((s) => find(piece, s)) || selSuffix
+                        setSelectedSize(`${piece}${PIECE_SEP}${target}`)
+                      }}
+                      aria-pressed={isActive}
+                      className={`flex flex-col items-center justify-center border h-16 transition-all duration-300 ${isActive ? "border-bindu-navy bg-bindu-navy text-white" : "border-bindu-border-grey bg-bindu-light-grey text-bindu-navy hover:border-bindu-navy/50"}`}
+                    >
+                      <span className="text-xs font-bold uppercase tracking-wider">{piece}</span>
+                      {price !== null && <span className={`text-[11px] mt-0.5 ${isActive ? "text-white/80" : "text-bindu-text-muted"}`}>৳{price.toLocaleString()}</span>}
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+
+            <div className="space-y-3">
+              <div className="flex items-baseline justify-between flex-wrap gap-2">
+                <h3 className="text-xs font-bold uppercase tracking-widest text-bindu-navy">Size</h3>
+                <div className="flex items-center gap-3">
+                  <SmartFitAdvisor
+                    availableSizes={sizeSuffixes}
+                    productName={product.name}
+                    categoryName={product.category?.name}
+                    onSelectSize={(rs) => setSelectedSize(`${selPiece}${PIECE_SEP}${rs}`)}
+                  />
+                  <span className="text-bindu-border-grey">·</span>
+                  <Link href="/size-guide" target="_blank" className="text-xs text-bindu-text-muted underline underline-offset-4 hover:text-bindu-orange">Size Chart</Link>
+                </div>
+              </div>
+              <div className="grid grid-cols-4 sm:grid-cols-5 gap-3">
+                {sizeSuffixes.map((suffix) => {
+                  const v = find(selPiece, suffix)
+                  const hasStock = !!v && v.stock > 0
+                  const isActive = selSuffix === suffix
+                  return (
+                    <button
+                      key={suffix}
+                      onClick={() => setSelectedSize(`${selPiece}${PIECE_SEP}${suffix}`)}
+                      disabled={!hasStock}
+                      aria-pressed={isActive}
+                      className={`relative flex flex-col items-center justify-center border h-14 transition-all duration-300 ${isActive ? "border-bindu-navy bg-bindu-navy text-white" : "border-bindu-border-grey bg-bindu-light-grey text-bindu-navy hover:border-bindu-navy/50"} ${!hasStock ? "opacity-40 cursor-not-allowed" : ""}`}
+                    >
+                      <span className="text-xs font-medium">{suffix}</span>
+                      {hasStock && v.stock <= 5 && <span className={`text-[10px] mt-0.5 ${isActive ? "text-white/70" : "text-bindu-red"}`}>{v.stock} left</span>}
+                      {!hasStock && <div className="absolute inset-0 w-full h-full border-t border-bindu-border-grey transform rotate-12 pointer-events-none" />}
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+          </>
+        )
+      })()}
+
       {/* Sizes / Attribute 1 */}
-      {sizes.length > 0 && (
+      {!grouped && sizes.length > 0 && (
         <div className="space-y-3">
           <div className="flex items-baseline justify-between flex-wrap gap-2">
             <h3 className="text-xs font-bold uppercase tracking-widest text-bindu-navy">{attr1Label}</h3>

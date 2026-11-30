@@ -1,6 +1,7 @@
 "use client"
 
 import Link from "next/link"
+import Image from "next/image"
 import { ArrowRight } from "lucide-react"
 import { useState } from "react"
 import { useRouter } from "next/navigation"
@@ -64,6 +65,7 @@ export default function LoginPage() {
         <div className="w-full max-w-md space-y-8">
 
           <div>
+            <Image src="/brand/logo.png" alt="Bindu Premium" width={180} height={51} className="mb-8" priority />
             <p className="font-mono text-[10px] tracking-[0.35em] uppercase text-bindu-orange mb-4">Your Account</p>
             <h1 className="text-3xl md:text-4xl font-heading font-bold text-bindu-navy mb-2">Welcome Back</h1>
             <p className="text-sm text-bindu-text-muted">Enter your details to access your Bindu Premium account.</p>

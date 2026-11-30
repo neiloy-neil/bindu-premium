@@ -102,18 +102,18 @@
     --card-foreground: oklch(0.145 0 0);
     --popover: oklch(1 0 0);
     --popover-foreground: oklch(0.145 0 0);
-    --primary: oklch(0.205 0 0);
-    --primary-foreground: oklch(0.985 0 0);
-    --secondary: oklch(0.97 0 0);
-    --secondary-foreground: oklch(0.205 0 0);
-    --muted: oklch(0.97 0 0);
-    --muted-foreground: oklch(0.45 0 0);
+    --primary: #071B3B;
+    --primary-foreground: #FFFFFF;
+    --secondary: #F1F5F9;
+    --secondary-foreground: #071B3B;
+    --muted: #F1F5F9;
+    --muted-foreground: #6B7280;
     --accent: #FF6A00;
-    --accent-foreground: oklch(0.145 0 0);
-    --destructive: oklch(0.577 0.245 27.325);
-    --border: oklch(0.922 0 0);
-    --input: oklch(0.922 0 0);
-    --ring: oklch(0.708 0 0);
+    --accent-foreground: #FFFFFF;
+    --destructive: #E63946;
+    --border: #E5E7EB;
+    --input: #E5E7EB;
+    --ring: #FF6A00;
     --chart-1: oklch(0.87 0 0);
     --chart-2: oklch(0.556 0 0);
     --chart-3: oklch(0.439 0 0);
@@ -172,4 +172,81 @@
   html {
     @apply font-sans;
   }
+  h1, h2, h3, h4, h5, h6 {
+    font-family: var(--font-heading), var(--font-sans), sans-serif;
+  }
+}
+
+/* ── Brand loader + first-load splash ───────────────────────────────────── */
+.bindu-loader {
+  position: fixed;
+  inset: 0;
+  z-index: 9998;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.5rem;
+  background: #FFFFFF;
+}
+.bindu-loader img,
+.bindu-inline-loader img,
+.bindu-splash img {
+  width: min(260px, 62vw);
+  height: auto;
+  animation: bindu-logo-pulse 1.8s ease-in-out infinite;
+}
+.bindu-loader-bar,
+.bindu-splash-bar {
+  position: relative;
+  display: block;
+  width: min(160px, 40vw);
+  height: 3px;
+  border-radius: 999px;
+  background: #E5E7EB;
+  overflow: hidden;
+}
+.bindu-loader-bar::after,
+.bindu-splash-bar::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 45%;
+  border-radius: inherit;
+  background: #FF6A00;
+  animation: bindu-bar-slide 1.2s ease-in-out infinite;
+}
+.bindu-splash {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.5rem;
+  background: #FFFFFF;
+  pointer-events: none;
+  animation: bindu-splash-out 0.4s ease 0.45s forwards;
+}
+@keyframes bindu-splash-out {
+  to { opacity: 0; visibility: hidden; }
+}
+@keyframes bindu-logo-pulse {
+  0%, 100% { opacity: 0.85; transform: scale(0.985); }
+  50% { opacity: 1; transform: scale(1); }
+}
+@keyframes bindu-bar-slide {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(230%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bindu-loader img,
+  .bindu-splash img,
+  .bindu-loader-bar::after,
+  .bindu-splash-bar::after { animation: none; }
+  .bindu-splash { display: none; }
+}
+@media print {
+  .bindu-splash, .bindu-loader { display: none !important; }
 }

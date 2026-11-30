@@ -68,13 +68,13 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
   const tags = post.tags ? post.tags.split(",").map(t => t.trim()).filter(Boolean) : []
 
   return (
-    <div className="bg-[#0A0A0A] min-h-screen animate-in fade-in duration-500">
+    <div className="bg-bindu-navy min-h-screen animate-in fade-in duration-500">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
 
       {post.coverImage && (
         <div className="relative w-full aspect-[21/9] overflow-hidden">
           <Image src={post.coverImage} alt={post.title} fill sizes="100vw" className="object-cover opacity-80" priority />
-          <div className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-[#0A0A0A]" />
+          <div className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-bindu-navy" />
         </div>
       )}
 

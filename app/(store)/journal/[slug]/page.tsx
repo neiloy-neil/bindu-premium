@@ -26,7 +26,7 @@ const DUMMY_ARTICLE = {
     <h3>The Modern Fit</h3>
     <p>Fit is paramount. We eliminated the boxy, oversized cut of the 90s in favor of a modern, tailored silhouette. Higher armholes for mobility, a tapered waist to reduce billowing, and a hem length calibrated perfectly to be worn tucked or untucked.</p>
     
-    <p>This is what we mean by "Wear The Arc". It's not just a tagline; it's a commitment to elevating the essentials through obsessive design.</p>
+    <p>This is what we mean by "Style, Within". It's not just a tagline; it's a commitment to elevating the essentials through obsessive design.</p>
   `,
   relatedProducts: [
     { name: "Signature Pique Polo - Navy", price: 1250, slug: "signature-pique-polo-navy", image: "https://images.unsplash.com/photo-1617137984095-74e4e5e3613f?q=80&w=2070&auto=format&fit=crop" }

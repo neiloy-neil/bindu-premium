@@ -156,7 +156,7 @@ export function Sidebar() {
         className={cn(
           "flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-all",
           activeLink("/admin") && pathname === "/admin"
-            ? "bg-amber-500 text-slate-900 shadow-sm"
+            ? "bg-bindu-orange text-slate-900 shadow-sm"
             : "text-slate-400 hover:bg-white/8 hover:text-white"
         )}
       >
@@ -172,7 +172,7 @@ export function Sidebar() {
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Search menu…"
-          className="w-full rounded-md bg-white/8 border border-white/10 pl-8 pr-3 py-1.5 text-xs text-slate-300 placeholder:text-slate-500 focus:outline-none focus:ring-1 focus:ring-amber-500/50 focus:bg-white/12 transition-all"
+          className="w-full rounded-md bg-white/8 border border-white/10 pl-8 pr-3 py-1.5 text-xs text-slate-300 placeholder:text-slate-500 focus:outline-none focus:ring-1 focus:ring-bindu-orange/50 focus:bg-white/12 transition-all"
         />
       </div>
 
@@ -190,7 +190,7 @@ export function Sidebar() {
               className={cn(
                 "flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-all",
                 activeLink(item.href)
-                  ? "bg-amber-500 text-slate-900 font-medium shadow-sm"
+                  ? "bg-bindu-orange text-slate-900 font-medium shadow-sm"
                   : "text-slate-400 hover:bg-white/8 hover:text-white"
               )}
             >
@@ -216,7 +216,7 @@ export function Sidebar() {
                 className={cn(
                   "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-all",
                   activeLink(item.href)
-                    ? "bg-amber-500 text-slate-900 shadow-sm"
+                    ? "bg-bindu-orange text-slate-900 shadow-sm"
                     : "text-slate-400 hover:bg-white/8 hover:text-white"
                 )}
               >
@@ -239,7 +239,7 @@ export function Sidebar() {
                     className={cn(
                       "w-full flex items-center gap-3 rounded-lg px-3 py-2 text-xs font-semibold uppercase tracking-wider transition-all",
                       hasActive
-                        ? "text-amber-400"
+                        ? "text-bindu-orange"
                         : "text-slate-500 hover:text-slate-300"
                     )}
                   >
@@ -263,7 +263,7 @@ export function Sidebar() {
                             className={cn(
                               "flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-sm transition-all",
                               isActive
-                                ? "bg-amber-500/15 text-amber-400 font-medium border-l-2 border-amber-500 -ml-[13px] pl-[14px]"
+                                ? "bg-bindu-orange/15 text-bindu-orange font-medium border-l-2 border-bindu-orange -ml-[13px] pl-[14px]"
                                 : "text-slate-400 hover:bg-white/8 hover:text-white"
                             )}
                           >

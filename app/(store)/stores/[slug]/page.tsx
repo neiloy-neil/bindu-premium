@@ -1,153 +1,90 @@
-import Image from "next/image"
 import Link from "next/link"
 import { notFound } from "next/navigation"
-import { MapPin, Phone, Clock, ArrowLeft, Navigation } from "lucide-react"
+import { ArrowLeft, ArrowRight, MapPin, Navigation } from "lucide-react"
+import { OUTLETS, getOutlet, mapsUrl } from "@/lib/outlets"
 
-export const metadata = {
-  title: "Store Details | Bindu Premium",
-  description: "Details, hours, and directions for our flagship stores.",
+export const dynamicParams = false
+
+export function generateStaticParams() {
+  return OUTLETS.map((o) => ({ slug: o.slug }))
 }
 
-const DUMMY_STORE = {
-  name: "Bindu Flagship Banani",
-  slug: "banani",
-  address: "House 12, Road 11, Block F, Banani, Dhaka 1213",
-  phone: "+880 1700 000001",
-  hours: [
-    { days: "Saturday - Thursday", time: "10:00 AM - 10:00 PM" },
-    { days: "Friday", time: "2:00 PM - 10:00 PM" }
-  ],
-  image: "https://images.unsplash.com/photo-1556905055-8f358a7a47b2?q=80&w=2940&auto=format&fit=crop",
-  type: "Flagship",
-  services: [
-    "Personal Styling",
-    "In-Store Alterations",
-    "Click & Collect",
-    "Gift Wrapping"
-  ],
-  description: "Located in the heart of Banani's premium retail district, our flagship store offers the complete Bindu Premium experience. Featuring our full range of menswear, a dedicated fitting lounge, and complimentary styling services."
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
+  const outlet = getOutlet((await params).slug)
+  if (!outlet) return { title: "Outlet not found | Bindu Premium" }
+  return {
+    title: `${outlet.name}, ${outlet.city} | Bindu Premium`,
+    description: `Visit Bindu Premium at ${outlet.address}.`,
+  }
 }
 
 export default async function StoreDetailPage({ params }: { params: Promise<{ slug: string }> }) {
-  const { slug } = await params
-  
-  if (!slug) notFound()
+  const outlet = getOutlet((await params).slug)
+  if (!outlet) notFound()
 
-  // In a real app, fetch from CMS/DB based on slug
-  const store = DUMMY_STORE
+  const sameCity = OUTLETS.filter((o) => o.city === outlet.city && o.slug !== outlet.slug)
 
   return (
-    <div className="bg-bindu-white min-h-screen pb-32">
-      
-      {/* Back Link */}
-      <div className="absolute top-24 left-4 md:left-8 z-20">
-        <Link href="/stores" className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-white hover:text-bindu-orange transition-colors drop-shadow-md">
-          <ArrowLeft className="w-4 h-4" /> All Stores
-        </Link>
-      </div>
-
-      {/* Hero Image */}
-      <section className="relative w-full h-[60vh] min-h-[500px] flex items-end mb-16">
-        <div className="absolute inset-0 z-0">
-          <Image
-            src={store.image}
-            alt={store.name}
-            fill
-            className="object-cover brightness-[0.7]"
-            priority
-          />
-        </div>
-        <div className="relative z-10 w-full bg-gradient-to-t from-black/80 to-transparent p-8 md:p-16">
-          <div className="max-w-7xl mx-auto">
-            <span className="text-xs font-bold uppercase tracking-[0.2em] text-bindu-orange mb-4 block">
-              {store.type}
-            </span>
-            <h1 className="text-4xl md:text-6xl font-heading font-bold text-white uppercase tracking-tight">
-              {store.name}
-            </h1>
-          </div>
+    <div className="bg-bindu-light-grey min-h-screen pb-24">
+      <section className="bg-bindu-navy text-bindu-white">
+        <div className="max-w-4xl mx-auto px-4 py-16 md:py-24">
+          <Link
+            href="/stores"
+            className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-bindu-white/80 hover:text-bindu-orange transition-colors"
+          >
+            <ArrowLeft className="w-4 h-4" aria-hidden="true" /> All Outlets
+          </Link>
+          <p className="mt-8 text-[11px] font-bold uppercase tracking-[0.3em] text-bindu-orange">
+            {outlet.city} · {outlet.kind === "wholesale" ? "Wholesale" : "Retail"}
+          </p>
+          <h1 className="mt-3 text-4xl md:text-5xl font-heading font-bold uppercase tracking-tight">{outlet.name}</h1>
+          {outlet.detail && outlet.kind === "retail" && (
+            <p className="mt-2 text-sm font-bold uppercase tracking-widest text-bindu-white/70">{outlet.detail}</p>
+          )}
         </div>
       </section>
 
-      {/* Content Grid */}
-      <section className="max-w-7xl mx-auto px-4">
-        <div className="flex flex-col lg:flex-row gap-16">
-          
-          {/* Main Info */}
-          <div className="w-full lg:w-2/3 space-y-16">
+      <section className="max-w-4xl mx-auto px-4 -mt-8">
+        <div className="bg-white border border-bindu-border-grey p-8 md:p-10 shadow-sm">
+          <div className="flex items-start gap-4">
+            <MapPin className="w-6 h-6 text-bindu-orange mt-1 shrink-0" aria-hidden="true" />
             <div>
-              <h2 className="text-sm font-bold uppercase tracking-widest text-bindu-orange mb-6 border-b border-bindu-border-grey pb-4">
-                About The Store
-              </h2>
-              <p className="text-bindu-text-muted text-lg leading-relaxed">
-                {store.description}
-              </p>
-            </div>
-
-            <div>
-              <h2 className="text-sm font-bold uppercase tracking-widest text-bindu-orange mb-6 border-b border-bindu-border-grey pb-4">
-                Services Available
-              </h2>
-              <ul className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {store.services.map((service, index) => (
-                  <li key={index} className="flex items-center gap-3 text-bindu-navy font-medium">
-                    <span className="w-1.5 h-1.5 bg-bindu-orange rounded-full"></span>
-                    {service}
-                  </li>
-                ))}
-              </ul>
+              <h2 className="text-xs font-bold uppercase tracking-widest text-bindu-navy mb-2">Address</h2>
+              <p className="text-lg text-bindu-text-dark leading-relaxed">{outlet.address}</p>
+              <p className="text-sm text-bindu-text-muted mt-1">Bangladesh</p>
             </div>
           </div>
-
-          {/* Sidebar */}
-          <div className="w-full lg:w-1/3">
-            <div className="bg-bindu-light-grey border border-bindu-border-grey p-8 space-y-8 sticky top-24">
-              
-              <div>
-                <h3 className="text-xs font-bold uppercase tracking-[0.2em] text-bindu-text-muted mb-4 flex items-center gap-2">
-                  <MapPin className="w-4 h-4 text-bindu-orange" /> Address
-                </h3>
-                <p className="text-bindu-navy font-medium leading-relaxed">
-                  {store.address}
-                </p>
-                <button className="mt-4 flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-bindu-navy hover:text-bindu-orange transition-colors">
-                  <Navigation className="w-4 h-4" /> Get Directions
-                </button>
-              </div>
-
-              <div className="h-px bg-bindu-border-grey" />
-
-              <div>
-                <h3 className="text-xs font-bold uppercase tracking-[0.2em] text-bindu-text-muted mb-4 flex items-center gap-2">
-                  <Clock className="w-4 h-4 text-bindu-orange" /> Opening Hours
-                </h3>
-                <div className="space-y-2">
-                  {store.hours.map((h, i) => (
-                    <div key={i} className="flex justify-between text-sm">
-                      <span className="text-bindu-text-muted">{h.days}</span>
-                      <span className="font-medium text-bindu-navy">{h.time}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              <div className="h-px bg-bindu-border-grey" />
-
-              <div>
-                <h3 className="text-xs font-bold uppercase tracking-[0.2em] text-bindu-text-muted mb-4 flex items-center gap-2">
-                  <Phone className="w-4 h-4 text-bindu-orange" /> Contact
-                </h3>
-                <p className="text-bindu-navy font-medium">
-                  {store.phone}
-                </p>
-              </div>
-
-            </div>
-          </div>
-
+          <a
+            href={mapsUrl(outlet)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-8 inline-flex items-center gap-2 bg-bindu-orange text-bindu-white px-8 py-4 text-xs font-bold uppercase tracking-widest hover:bg-bindu-navy transition-colors"
+          >
+            <Navigation className="w-4 h-4" aria-hidden="true" /> Get Directions
+          </a>
         </div>
-      </section>
 
+        {sameCity.length > 0 && (
+          <div className="mt-12">
+            <h2 className="text-xs font-bold uppercase tracking-widest text-bindu-navy mb-4">Also in {outlet.city}</h2>
+            <div className="grid sm:grid-cols-2 gap-4">
+              {sameCity.map((o) => (
+                <Link
+                  key={o.slug}
+                  href={`/stores/${o.slug}`}
+                  className="group bg-white border border-bindu-border-grey p-5 hover:border-bindu-navy transition-colors flex items-center justify-between gap-4"
+                >
+                  <span>
+                    <span className="block font-heading font-bold text-bindu-navy uppercase tracking-tight">{o.name}</span>
+                    <span className="block text-xs text-bindu-text-muted mt-1">{o.address}</span>
+                  </span>
+                  <ArrowRight className="w-4 h-4 text-bindu-orange shrink-0 group-hover:translate-x-1 transition-transform" aria-hidden="true" />
+                </Link>
+              ))}
+            </div>
+          </div>
+        )}
+      </section>
     </div>
   )
 }

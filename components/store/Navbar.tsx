@@ -31,7 +31,7 @@ function useCountdown(endsAt: string) {
 export default function Navbar({
   freeShippingThreshold = null,
   storeName = "Bindu Premium",
-  storeTagline = "Wear The Arc",
+  storeTagline = "Style, Within. Premium Menswear.",
   categories = [],
   activeFlashSale = null,
 }: {

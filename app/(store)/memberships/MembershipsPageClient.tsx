@@ -66,7 +66,7 @@ export default function MembershipsPageClient({ plans, activeSub }: { plans: Pla
   }
 
   return (
-    <div className="bg-[#0A0A0A] min-h-screen animate-in fade-in duration-500">
+    <div className="bg-bindu-navy min-h-screen animate-in fade-in duration-500">
 
       {/* Hero */}
       <div className="border-b border-white/10 py-20 md:py-28 relative overflow-hidden">

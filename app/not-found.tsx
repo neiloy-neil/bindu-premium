@@ -1,9 +1,11 @@
 import Link from "next/link"
+import Image from "next/image"
 import { Button } from "@/components/premium/Button"
 
 export default function NotFound() {
   return (
     <div className="min-h-screen flex flex-col items-center justify-center bg-bindu-light-grey p-4 text-center">
+      <Image src="/brand/logo.png" alt="Bindu Premium" width={200} height={57} className="mb-8" priority />
       <h1 className="text-9xl font-heading font-black text-bindu-navy/10 select-none">404</h1>
       
       <div className="space-y-4 -mt-10 relative z-10 bg-bindu-light-grey p-6 max-w-md w-full">

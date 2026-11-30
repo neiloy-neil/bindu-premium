@@ -35,7 +35,7 @@ export default function ComparePage() {
 
   if (items.length === 0) {
     return (
-      <div className="bg-[#0A0A0A] min-h-screen flex flex-col items-center justify-center px-4 text-center animate-in fade-in duration-500">
+      <div className="bg-bindu-navy min-h-screen flex flex-col items-center justify-center px-4 text-center animate-in fade-in duration-500">
         <div className="w-20 h-20 border border-white/10 flex items-center justify-center mb-8">
           <GitCompareArrows className="w-8 h-8 text-white/20" />
         </div>
@@ -55,7 +55,7 @@ export default function ComparePage() {
   }
 
   return (
-    <div className="bg-[#0A0A0A] min-h-screen animate-in fade-in duration-500">
+    <div className="bg-bindu-navy min-h-screen animate-in fade-in duration-500">
 
       {/* Header */}
       <div className="border-b border-white/10 py-12">
@@ -97,7 +97,7 @@ export default function ComparePage() {
 
             {/* Product cards */}
             <div className="grid gap-px bg-white/5 mb-px" style={{ gridTemplateColumns: `160px repeat(${items.length}, 1fr)` }}>
-              <div className="bg-[#0A0A0A] p-4 flex items-end">
+              <div className="bg-bindu-navy p-4 flex items-end">
                 <p className="font-mono text-[9px] uppercase tracking-widest text-white/20">Product</p>
               </div>
               {items.map(item => (
@@ -127,7 +127,7 @@ export default function ComparePage() {
                 className="grid gap-px bg-white/5 mb-px"
                 style={{ gridTemplateColumns: `160px repeat(${items.length}, 1fr)` }}
               >
-                <div className={`p-4 flex items-center ${ri % 2 === 0 ? "bg-[#0D0D0D]" : "bg-[#0A0A0A]"}`}>
+                <div className={`p-4 flex items-center ${ri % 2 === 0 ? "bg-[#0D0D0D]" : "bg-bindu-navy"}`}>
                   <p className="font-mono text-[10px] uppercase tracking-widest text-white/30">{row.label}</p>
                 </div>
                 {items.map(item => (
@@ -146,7 +146,7 @@ export default function ComparePage() {
               className="grid gap-px bg-white/5"
               style={{ gridTemplateColumns: `160px repeat(${items.length}, 1fr)` }}
             >
-              <div className="bg-[#0A0A0A] p-4" />
+              <div className="bg-bindu-navy p-4" />
               {items.map(item => (
                 <div key={item.id} className="bg-[#111] p-4 flex flex-col gap-2 items-center">
                   <Link

@@ -13,7 +13,11 @@ for (const line of env.split('\n')) {
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL
 const SERVICE_KEY  = process.env.SUPABASE_SERVICE_ROLE_KEY
 const EMAIL        = 'bindupremium.bd@gmail.com'
-const PASSWORD     = 'Admin@1234'
+const PASSWORD     = process.env.ADMIN_PASSWORD
+if (!PASSWORD || PASSWORD.length < 12) {
+  console.error('Set ADMIN_PASSWORD (at least 12 characters) in your shell before running this script.')
+  process.exit(1)
+}
 const NAME         = 'Bindu Premium Admin'
 
 async function setAppMetadata(userId) {
@@ -90,5 +94,4 @@ await db.end()
 
 console.log(`\n✅ Admin account ready`)
 console.log(`   Email   : ${EMAIL}`)
-console.log(`   Password: ${PASSWORD}`)
 console.log(`   Role    : ADMIN (DB + Supabase app_metadata)`)

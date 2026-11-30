@@ -11,8 +11,10 @@ export interface HotspotItem {
   id: string
   name: string
   slug: string
-  price: number
+  /** When null/undefined the item is shown in catalogue mode: it links to `href` instead of adding to the bag. */
+  price?: number | null
   comparePrice?: number | null
+  href?: string
   image: string
   category: string
   x: number // percentage (0-100)
@@ -27,6 +29,7 @@ export interface StyledLook {
   capsule: string
   image: string
   description: string
+  href?: string
   items: HotspotItem[]
 }
 
@@ -58,14 +61,19 @@ export default function ShopTheLook({
     setSelectedSizes((prev) => ({ ...prev, [itemId]: size }))
   }
 
+  const hasPricing = currentLook.items.every((i) => typeof i.price === "number")
+  const itemHref = (item: HotspotItem) => item.href ?? `/shop/${item.slug}`
+  const lookHref = currentLook.href ?? itemHref(currentLook.items[0])
+
   // Calculate bundle pricing
-  const totalOriginalPrice = currentLook.items.reduce((acc, i) => acc + i.price, 0)
+  const totalOriginalPrice = currentLook.items.reduce((acc, i) => acc + (i.price ?? 0), 0)
   const bundleDiscountPct = 10
   const totalDiscountedPrice = Math.round(totalOriginalPrice * (1 - bundleDiscountPct / 100))
   const totalSavings = totalOriginalPrice - totalDiscountedPrice
 
   // Add individual pinned item to bag
   const handleAddSingleItem = (item: HotspotItem) => {
+    if (typeof item.price !== "number") return
     const chosenSize = selectedSizes[item.id] || item.sizes[0] || "M"
     addItem({
       id: `${item.id}-${chosenSize}`,
@@ -85,9 +93,10 @@ export default function ShopTheLook({
 
   // Add full outfit bundle with 10% discount
   const handleAddCompleteLook = () => {
+    if (!hasPricing) return
     currentLook.items.forEach((item) => {
       const chosenSize = selectedSizes[item.id] || item.sizes[0] || "M"
-      const discountedItemPrice = Math.round(item.price * (1 - bundleDiscountPct / 100))
+      const discountedItemPrice = Math.round((item.price as number) * (1 - bundleDiscountPct / 100))
       addItem({
         id: `${item.id}-${chosenSize}-bundle`,
         variantId: `${item.id}-${chosenSize}-bundle`,
@@ -144,7 +153,7 @@ export default function ShopTheLook({
             alt={currentLook.title}
             fill
             sizes="(max-width: 1024px) 100vw, 60vw"
-            className="object-cover transition-transform duration-1000 ease-out"
+            className="object-cover object-top transition-transform duration-1000 ease-out"
           />
           <div className="absolute inset-0 bg-gradient-to-t from-bindu-navy/40 via-transparent to-transparent opacity-60 pointer-events-none" />
 
@@ -187,21 +196,32 @@ export default function ShopTheLook({
                   <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-3 w-56 bg-bindu-white/95 backdrop-blur-md border border-bindu-border-grey rounded-2xl p-3 shadow-2xl z-30 animate-in zoom-in-95 duration-200 text-left">
                     <div className="flex gap-2.5">
                       <div className="relative w-12 h-14 bg-bindu-light-grey rounded-lg overflow-hidden shrink-0 border border-bindu-border-grey">
-                        <Image src={item.image} alt={item.name} fill className="object-cover" />
+                        <Image src={item.image} alt={item.name} fill sizes="48px" className="object-cover object-top" />
                       </div>
                       <div className="min-w-0 flex-1">
                         <p className="text-[11px] font-bold text-bindu-navy line-clamp-1">
                           {item.name}
                         </p>
-                        <p className="font-mono text-xs font-bold text-bindu-orange mt-0.5">
-                          ৳{item.price.toLocaleString()}
-                        </p>
-                        <button
-                          onClick={() => handleAddSingleItem(item)}
-                          className="mt-1.5 w-full py-1 bg-bindu-navy hover:bg-bindu-orange text-white text-[10px] font-bold uppercase tracking-wider rounded-md transition-colors"
-                        >
-                          + Add Item
-                        </button>
+                        {typeof item.price === "number" ? (
+                          <>
+                            <p className="font-mono text-xs font-bold text-bindu-orange mt-0.5">
+                              ৳{item.price.toLocaleString()}
+                            </p>
+                            <button
+                              onClick={() => handleAddSingleItem(item)}
+                              className="mt-1.5 w-full py-1 bg-bindu-navy hover:bg-bindu-orange text-white text-[10px] font-bold uppercase tracking-wider rounded-md transition-colors"
+                            >
+                              + Add Item
+                            </button>
+                          </>
+                        ) : (
+                          <Link
+                            href={itemHref(item)}
+                            className="mt-1.5 block w-full py-1 text-center bg-bindu-navy hover:bg-bindu-orange text-white text-[10px] font-bold uppercase tracking-wider rounded-md transition-colors"
+                          >
+                            Shop {item.category}
+                          </Link>
+                        )}
                       </div>
                     </div>
                   </div>
@@ -246,7 +266,7 @@ export default function ShopTheLook({
                   >
                     {/* Item Number & Image */}
                     <div className="relative w-16 h-20 bg-bindu-light-grey rounded-xl overflow-hidden shrink-0 border border-bindu-border-grey">
-                      <Image src={item.image} alt={item.name} fill className="object-cover" />
+                      <Image src={item.image} alt={item.name} fill sizes="64px" className="object-cover object-top" />
                       <span className="absolute top-1 left-1 w-4 h-4 rounded-full bg-bindu-navy text-white text-[9px] font-bold flex items-center justify-center font-mono">
                         {idx + 1}
                       </span>
@@ -257,21 +277,31 @@ export default function ShopTheLook({
                       <div>
                         <div className="flex items-start justify-between gap-2">
                           <Link
-                            href={`/shop/${item.slug}`}
+                            href={itemHref(item)}
                             className="font-heading font-bold text-xs md:text-sm text-bindu-navy hover:text-bindu-orange transition-colors truncate"
                           >
                             {item.name}
                           </Link>
-                          <span className="font-mono font-bold text-xs text-bindu-navy shrink-0">
-                            ৳{item.price.toLocaleString()}
-                          </span>
+                          {typeof item.price === "number" && (
+                            <span className="font-mono font-bold text-xs text-bindu-navy shrink-0">
+                              ৳{item.price.toLocaleString()}
+                            </span>
+                          )}
                         </div>
                         <p className="text-[10px] text-bindu-text-muted uppercase tracking-wider mt-0.5">
                           {item.category}
                         </p>
                       </div>
 
-                      {/* Size Picker for this item */}
+                      {typeof item.price !== "number" ? (
+                        <Link
+                          href={itemHref(item)}
+                          className="mt-2 text-[11px] font-bold text-bindu-navy hover:text-bindu-orange transition-colors uppercase tracking-wider"
+                        >
+                          Shop {item.category} →
+                        </Link>
+                      ) : (
+                      /* Size Picker for this item */
                       <div className="flex items-center justify-between gap-2 mt-2">
                         <div className="flex items-center gap-1.5">
                           <span className="text-[10px] font-bold text-bindu-text-muted uppercase">
@@ -302,6 +332,7 @@ export default function ShopTheLook({
                           <ShoppingBag className="w-3.5 h-3.5" /> +
                         </button>
                       </div>
+                      )}
                     </div>
                   </div>
                 )
@@ -309,7 +340,24 @@ export default function ShopTheLook({
             </div>
           </div>
 
+          {/* Catalogue mode: no prices yet, send shoppers to the category */}
+          {!hasPricing && (
+            <div className="bg-bindu-light-grey/80 border border-bindu-border-grey rounded-2xl p-5 space-y-3">
+              <p className="text-[11px] text-bindu-text-muted leading-relaxed">
+                Part of the Winter Collection 26/27. Browse the full range to see sizes and availability.
+              </p>
+              <Link
+                href={lookHref}
+                className="w-full py-4 bg-bindu-orange hover:bg-bindu-navy text-white font-bold text-xs uppercase tracking-widest rounded-xl transition-all duration-300 shadow-md hover:shadow-lg flex items-center justify-center gap-2"
+              >
+                <ShoppingBag className="w-4 h-4" />
+                <span>Shop This Look</span>
+              </Link>
+            </div>
+          )}
+
           {/* Bundle Summary & 1-Click CTA */}
+          {hasPricing && (
           <div className="bg-bindu-light-grey/80 border border-bindu-border-grey rounded-2xl p-5 space-y-4">
             <div className="flex items-center justify-between">
               <div>
@@ -342,6 +390,7 @@ export default function ShopTheLook({
               <span>Add Complete Look ({currentLook.items.length} Items)</span>
             </button>
           </div>
+          )}
         </div>
       </div>
     </div>

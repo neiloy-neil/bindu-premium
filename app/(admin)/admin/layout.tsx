@@ -1,5 +1,6 @@
 import { auth } from "@/lib/auth"
 import { redirect } from "next/navigation"
+import Image from "next/image"
 import { Sidebar } from "@/components/admin/Sidebar"
 import AdminTopbar from "@/components/admin/AdminTopbar"
 
@@ -13,18 +14,13 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   }
 
   return (
-    <div className="flex h-screen w-full overflow-hidden bg-slate-50">
+    <div className="flex h-screen w-full overflow-hidden bg-bindu-light-grey">
       {/* Sidebar — fixed height, only nav scrolls inside */}
-      <aside className="hidden md:flex w-[240px] lg:w-[260px] shrink-0 flex-col bg-slate-900 text-white overflow-hidden">
+      <aside className="hidden md:flex w-[240px] lg:w-[260px] shrink-0 flex-col bg-bindu-navy text-white overflow-hidden">
         {/* Logo */}
         <div className="flex h-[60px] shrink-0 items-center gap-3 px-5 border-b border-white/10">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-amber-500 text-slate-900 text-sm font-black">
-            D
-          </div>
-          <div className="leading-tight">
-            <div className="text-sm font-bold tracking-wider text-white">Bindu Premium</div>
-            <div className="text-[10px] text-slate-400 font-medium tracking-widest uppercase">Admin Panel</div>
-          </div>
+          <Image src="/brand/logo-white.png" alt="Bindu Premium" width={112} height={32} className="h-8 w-auto" priority />
+          <div className="text-[10px] text-slate-400 font-medium tracking-widest uppercase border-l border-white/20 pl-3">Admin</div>
         </div>
 
         {/* Nav — scrolls independently */}

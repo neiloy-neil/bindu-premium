@@ -150,7 +150,7 @@ export default function PremiumProductCard({
           ) : null}
         </div>
 
-        <Link href={`/shop/${product.slug}`} className="block w-full h-full">
+        <Link href={`/shop/${product.slug}`} className="relative block w-full h-full">
           <Image
             src={thumbnail}
             alt={product.name}
@@ -275,7 +275,7 @@ export default function PremiumProductCard({
           <div className="flex flex-col gap-4 py-2">
             <div className="flex items-center gap-3 bg-bindu-light-grey p-3 rounded-xl border border-bindu-border-grey">
               <div className="w-14 h-16 relative bg-white rounded overflow-hidden shrink-0 border border-bindu-border-grey">
-                <Image src={thumbnail} alt={product.name} fill className="object-cover" />
+                <Image src={thumbnail} alt={product.name} fill sizes="56px" className="object-cover" />
               </div>
               <div className="min-w-0 flex-1">
                 <h4 className="font-heading font-bold text-sm text-bindu-navy truncate">

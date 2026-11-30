@@ -22,7 +22,8 @@ export function ArticleCard({ title, slug, excerpt, date, category, image, featu
               src={image}
               alt={title}
               fill
-              className="object-cover group-hover:scale-105 transition-transform duration-1000"
+              sizes="(max-width: 768px) 100vw, 60vw"
+              className="object-cover object-top group-hover:scale-105 transition-transform duration-1000"
             />
           </div>
           <div className="w-full md:w-2/5 space-y-6 pr-4">
@@ -54,7 +55,8 @@ export function ArticleCard({ title, slug, excerpt, date, category, image, featu
           src={image}
           alt={title}
           fill
-          className="object-cover group-hover:scale-105 transition-transform duration-1000"
+          sizes="(max-width: 768px) 100vw, 33vw"
+          className="object-cover object-top group-hover:scale-105 transition-transform duration-1000"
         />
       </div>
       <div className="space-y-4">

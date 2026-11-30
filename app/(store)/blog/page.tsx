@@ -31,7 +31,7 @@ export default async function BlogPage({ searchParams }: { searchParams: Promise
   const totalPages = Math.max(1, Math.ceil(total / PER_PAGE))
 
   return (
-    <div className="bg-[#0A0A0A] min-h-screen animate-in fade-in duration-500">
+    <div className="bg-bindu-navy min-h-screen animate-in fade-in duration-500">
 
       {/* Header */}
       <div className="border-b border-white/10 py-16 md:py-20">
@@ -63,7 +63,7 @@ export default async function BlogPage({ searchParams }: { searchParams: Promise
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-px bg-white/5">
           {posts.map(post => (
-            <Link href={`/blog/${post.slug}`} key={post.id} className="group bg-[#0A0A0A]">
+            <Link href={`/blog/${post.slug}`} key={post.id} className="group bg-bindu-navy">
               <article className="bg-[#111] border border-white/5 hover:border-white/20 transition-all duration-300 h-full flex flex-col">
                 {post.coverImage && (
                   <div className="aspect-[16/9] overflow-hidden relative">

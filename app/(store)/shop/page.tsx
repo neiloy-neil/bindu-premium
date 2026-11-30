@@ -60,7 +60,7 @@ export async function generateMetadata({
   const categorySlug = params.categoryId || params.category || ""
   
   let title = "Shop All | Bindu Premium"
-  let description = "Browse our full collection of premium graphic tees, panjabis, and anime streetwear."
+  let description = "Browse the full Bindu Premium collection: panjabi, polo, t-shirts, shirts and winter outerwear."
   
   if (categorySlug) {
     const { categories } = await getCachedSidebar()

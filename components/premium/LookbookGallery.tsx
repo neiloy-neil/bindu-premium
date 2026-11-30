@@ -123,6 +123,7 @@ export function LookbookGallery({ images }: LookbookGalleryProps) {
                 src={images[selectedIndex].url}
                 alt={images[selectedIndex].alt}
                 fill
+                sizes="(max-width: 768px) 100vw, 66vw"
                 className="object-contain"
                 priority
               />

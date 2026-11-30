@@ -13,7 +13,7 @@ export async function renderContentPage(slug: string, fallbackTitle: string) {
 
 export default function ContentPage({ title, content }: { title: string; content: string | null }) {
   return (
-    <div className="bg-[#0A0A0A] min-h-screen animate-in fade-in duration-500">
+    <div className="bg-bindu-navy min-h-screen animate-in fade-in duration-500">
       <div className="border-b border-white/10 py-16 md:py-20">
         <div className="container mx-auto px-4 max-w-3xl">
           <h1 className="font-heading font-black text-white uppercase leading-none tracking-tight" style={{ fontSize: "clamp(2.5rem, 6vw, 4.5rem)" }}>{title}</h1>

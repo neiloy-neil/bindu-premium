@@ -9,6 +9,7 @@ import { SpeedInsights } from "@vercel/speed-insights/next";
 import prisma from "@/lib/prisma";
 import NextTopLoader from "nextjs-toploader";
 import Script from "next/script";
+import Image from "next/image";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-sans" });
 const montserrat = Montserrat({ subsets: ["latin"], variable: "--font-heading" });
@@ -17,12 +18,12 @@ const poppins = Poppins({ weight: ["400", "500", "600", "700"], subsets: ["latin
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://www.bindupremium.com"
 
 export const viewport: Viewport = {
-  themeColor: "#0A0A0A",
+  themeColor: "#071B3B",
 }
 
 export async function generateMetadata(): Promise<Metadata> {
-  let siteTitle = "Bindu Premium | The New Standard"
-  let siteDescription = "A Bangladeshi premium fashion brand. Export quality fabrics, precise fits, and uncompromising attention to detail."
+  let siteTitle = "Bindu Premium | Style, Within. Premium Menswear."
+  let siteDescription = "Style, Within. Bindu Premium is a Bangladeshi premium menswear brand: panjabi, polo, t-shirts, shirts and winter outerwear in export-quality fabrics with precise fits."
   let storeName = "Bindu Premium"
 
   try {
@@ -42,7 +43,7 @@ export async function generateMetadata(): Promise<Metadata> {
       template: `%s | ${storeName}`,
     },
     description: siteDescription,
-    keywords: ["premium clothing BD", "polos Bangladesh", "fashion brand Dhaka", "Bindu Premium", "buy premium t-shirt online BD"],
+    keywords: ["Bindu Premium", "premium menswear Bangladesh", "panjabi Bangladesh", "polo shirt BD", "winter jackets Dhaka", "fashion brand Dhaka"],
     authors: [{ name: storeName }],
     creator: storeName,
     openGraph: {
@@ -52,7 +53,7 @@ export async function generateMetadata(): Promise<Metadata> {
       siteName: storeName,
       title: siteTitle,
       description: siteDescription,
-      images: [{ url: "/api/og", width: 1200, height: 630, alt: `${storeName} — Premium Look. Better Fits.` }],
+      images: [{ url: "/api/og", width: 1200, height: 630, alt: `${storeName} — Style, Within.` }],
     },
     twitter: {
       card: "summary_large_image",
@@ -70,7 +71,8 @@ export async function generateMetadata(): Promise<Metadata> {
     },
     appleWebApp: {
       capable: true,
-      statusBarStyle: "black-translucent",
+      statusBarStyle: "default",
+      title: storeName,
     },
   };
 }
@@ -97,6 +99,10 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
             style={{ display: "none", visibility: "hidden" }}
           />
         </noscript>
+        <div className="bindu-splash" aria-hidden="true">
+          <Image src="/brand/logo.webp" alt="" width={260} height={74} priority />
+          <span className="bindu-splash-bar" />
+        </div>
         <NextTopLoader color="#FF6A00" height={3} showSpinner={false} shadow="0 0 10px #FF6A00,0 0 5px #FF6A00" />
         <Analytics />
         <VercelAnalytics />

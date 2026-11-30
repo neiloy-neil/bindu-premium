@@ -1,17 +1,18 @@
 ﻿import { MetadataRoute } from 'next'
+
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: 'Bindu Premium — Wear The Arc',
+    name: 'Bindu Premium',
     short_name: 'Bindu Premium',
-    description: 'Bangladesh\'s original fandom streetwear label — anime, gaming, pop-culture. 100% original artwork, zero bootleg.',
+    description: 'Style, Within. Premium menswear from Bangladesh: panjabi, polo, t-shirts, shirts and winter outerwear.',
     start_url: '/',
     display: 'standalone',
-    background_color: '#0A0A0A',
-    theme_color: '#0A0A0A',
+    background_color: '#FFFFFF',
+    theme_color: '#071B3B',
     icons: [
-      { src: '/icon-192', sizes: '192x192', type: 'image/png' },
-      { src: '/icon-512', sizes: '512x512', type: 'image/png' },
-      { src: '/icon-512', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+      { src: '/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+      { src: '/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+      { src: '/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
     ],
   }
 }

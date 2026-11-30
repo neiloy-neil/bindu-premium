@@ -1,0 +1,853 @@
+{
+  "generatedAt": "2026-11-30T06:24:37.739Z",
+  "categories": {
+    "hero": {
+      "label": "Hero",
+      "items": [
+        {
+          "file": "/photoshoot/hero/blazer-green-1.webp",
+          "key": "Blazer-Green",
+          "name": "Blazer Green",
+          "isGroup": false,
+          "width": 1760,
+          "height": 2400
+        },
+        {
+          "file": "/photoshoot/hero/blazer-blue-254.webp",
+          "key": "Blazer-Blue",
+          "name": "Blazer Blue",
+          "isGroup": false,
+          "width": 1760,
+          "height": 2400
+        },
+        {
+          "file": "/photoshoot/hero/blazer-black-242.webp",
+          "key": "Blazer-Black",
+          "name": "Blazer Black",
+          "isGroup": false,
+          "width": 1760,
+          "height": 2400
+        },
+        {
+          "file": "/photoshoot/hero/jacket-leather-43.webp",
+          "key": "Jacket-Leather",
+          "name": "Jacket Leather",
+          "isGroup": false,
+          "width": 1800,
+          "height": 2400
+        },
+        {
+          "file": "/photoshoot/hero/puffer-white-101.webp",
+          "key": "Puffer-White",
+          "name": "Puffer White",
+          "isGroup": false,
+          "width": 1800,
+          "height": 2400
+        },
+        {
+          "file": "/photoshoot/hero/hoodie-maroon-156.webp",
+          "key": "Hoodie-Maroon",
+          "name": "Hoodie Maroon",
+          "isGroup": false,
+          "width": 1800,
+          "height": 2400
+        },
+        {
+          "file": "/photoshoot/hero/hoodie-navy-camel-171.webp",
+          "key": "Hoodie-Navy-Camel",
+          "name": "Hoodie Navy Camel",
+          "isGroup": false,
+          "width": 1800,
+          "height": 2400
+        },
+        {
+          "file": "/photoshoot/hero/tracksuit-camel-128.webp",
+          "key": "Tracksuit-Camel",
+          "name": "Tracksuit Camel",
+          "isGroup": false,
+          "width": 1800,
+          "height": 2400
+        },
+        {
+          "file": "/photoshoot/hero/sweater-split-186.webp",
+          "key": "Sweater-Split",
+          "name": "Sweater Split",
+          "isGroup": false,
+          "width": 1800,
+          "height": 2400
+        },
+        {
+          "file": "/photoshoot/hero/group-blazers-248.webp",
+          "key": "Group-Blazers",
+          "name": "Group Blazers",
+          "isGroup": true,
+          "width": 1760,
+          "height": 2400
+        },
+        {
+          "file": "/photoshoot/hero/group-puffers-116.webp",
+          "key": "Group-Puffers",
+          "name": "Group Puffers",
+          "isGroup": true,
+          "width": 1800,
+          "height": 2400
+        },
+        {
+          "file": "/photoshoot/hero/group-hoodies-162.webp",
+          "key": "Group-Hoodies",
+          "name": "Group Hoodies",
+          "isGroup": true,
+          "width": 1800,
+          "height": 2400
+        }
+      ]
+    },
+    "blazers": {
+      "label": "Blazers",
+      "items": [
+        {
+          "file": "/photoshoot/blazers/green-tweed-1.webp",
+          "key": "Green-Tweed",
+          "name": "Green Tweed",
+          "isGroup": false,
+          "width": 1173,
+          "height": 1600
+        },
+        {
+          "file": "/photoshoot/blazers/green-tweed-257.webp",
+          "key": "Green-Tweed",
+          "name": "Green Tweed",
+          "isGroup": false,
+          "width": 1173,
+          "height": 1600
+        },
+        {
+          "file": "/photoshoot/blazers/green-tweed-256.webp",
+          "key": "Green-Tweed",
+          "name": "Green Tweed",
+          "isGroup": false,
+          "width": 1173,
+          "height": 1600
+        },
+        {
+          "file": "/photoshoot/blazers/brown-216.webp",
+          "key": "Brown",
+          "name": "Brown",
+          "isGroup": false,
+          "width": 1200,
+          "height": 1600
+        },
+        {
+          "file": "/photoshoot/blazers/brown-218.webp",
+          "key": "Brown",
+          "name": "Brown",
+          "isGroup": false,
+          "width": 1200,
+          "height": 1600
+        },
+        {
+          "file": "/photoshoot/blazers/brown-220.webp",
+          "key": "Brown",
+          "name": "Brown",
+          "isGroup": false,
+          "width": 1200,
+          "height": 1600
+        },
+        {
+          "file": "/photoshoot/blazers/black-223.webp",
+          "key": "Black",
+          "name": "Black",
+          "isGroup": false,
+          "width": 1200,
+          "height": 1600
+        },
+        {
+          "file": "/photoshoot/blazers/black-224.webp",
+          "key": "Black",
+          "name": "Black",
+          "isGroup": false,
+          "width": 1200,
+          "height": 1600
+        },
+        {
+          "file": "/photoshoot/blazers/black-226.webp",
+          "key": "Black",
+          "name": "Black",
+          "isGroup": false,
+          "width": 1200,
+          "height": 1600
+        },
+        {
+          "file": "/photoshoot/blazers/black-242.webp",
+          "key": "Black",
+          "name": "Black",
+          "isGroup": false,
+          "width": 1173,
+          "height": 1600
+        },
+        {
+          "file": "/photoshoot/blazers/check-251.webp",
+          "key": "Check",
+          "name": "Check",
+          "isGroup": false,
+          "width": 1173,
+          "height": 1600
+        },
+        {
+          "file": "/photoshoot/blazers/check-252.webp",
+          "key": "Check",
+          "name": "Check",
+          "isGroup": false,
+          "width": 1173,
+          "height": 1600
+        },
+        {
+          "file": "/photoshoot/blazers/royal-blue-254.webp",
+          "key": "Royal-Blue",
+          "name": "Royal Blue",
+          "isGroup": false,
+          "width": 1173,
+          "height": 1600
+        },
+        {
+          "file": "/photoshoot/blazers/royal-blue-253.webp",
+          "key": "Royal-Blue",
+          "name": "Royal Blue",
+          "isGroup": false,
+          "width": 1173,
+          "height": 1600
+        },
+        {
+          "file": "/photoshoot/blazers/group-3-238.webp",
+          "key": "Group-3",
+          "name": "Group 3",
+          "isGroup": true,
+          "width": 1200,
+          "height": 1600
+        },
+        {
+          "file": "/photoshoot/blazers/group-3-248.webp",
+          "key": "Group-3",
+          "name": "Group 3",
+          "isGroup": true,
+          "width": 1173,
+          "height": 1600
+        }
+      ]
+    },
+    "jackets": {
+      "label": "Jackets",
+      "items": [
+        {
+          "file": "/photoshoot/jackets/brown-leather-43.webp",
+          "key": "Brown-Leather",
+          "name": "Brown Leather",
+          "isGroup": false,
+          "width": 1200,
+          "height": 1600
+        },
+        {
+          "file": "/photoshoot/jackets/brown-leather-42.webp",
+          "key": "Brown-Leather",
+          "name": "Brown Leather",
+          "isGroup": false,
+          "width": 1200,
+          "height": 1600
+        },
+        {
+          "file": "/photoshoot/jackets/brown-leather-44.webp",
+          "key": "Brown-Leather",
+          "name": "Brown Leather",
+          "isGroup": false,
+          "width": 1200,
+          "height": 1600
+        },
+        {
+          "file": "/photoshoot/jackets/brown-suede-9.webp",
+          "key": "Brown-Suede",
+          "name": "Brown Suede",
+          "isGroup": false,
+          "width": 1200,
+          "height": 1600
+        },
+        {
+          "file": "/photoshoot/jackets/grey-corduroy-shacket-45.webp",
+          "key": "Grey-Corduroy-Shacket",
+          "name": "Grey Corduroy Shacket",
+          "isGroup": false,
+          "width": 1200,
+          "height": 1600
+        },
+        {
+          "file": "/photoshoot/jackets/grey-corduroy-shacket-47.webp",
+          "key": "Grey-Corduroy-Shacket",
+          "name": "Grey Corduroy Shacket",
+          "isGroup": false,
+          "width": 1200,
+          "height": 1600
+        },
+        {
+          "file": "/photoshoot/jackets/black-sherpa-collar-40.webp",
+          "key": "Black-Sherpa-Collar",
+          "name": "Black Sherpa Collar",
+          "isGroup": false,
+          "width": 1200,
+          "height": 1600
+        },
+        {
+          "file": "/photoshoot/jackets/black-sherpa-collar-41.webp",
+          "key": "Black-Sherpa-Collar",
+          "name": "Black Sherpa Collar",
+          "isGroup": false,
+          "width": 1200,
+          "height": 1600
+        },
+        {
+          "file": "/photoshoot/jackets/black-denim-77.webp",
+          "key": "Black-Denim",
+          "name": "Black Denim",
+          "isGroup": false,
+          "width": 1200,
+          "height": 1600
+        },
+        {
+          "file": "/photoshoot/jackets/black-denim-74.webp",
+          "key": "Black-Denim",
+          "name": "Black Denim",
+          "isGroup": false,
+          "width": 1200,
+          "height": 1600
+        },
+        {
+          "file": "/photoshoot/jackets/olive-bomber-83.webp",
+          "key": "Olive-Bomber",
+          "name": "Olive Bomber",
+          "isGroup": false,
+          "width": 1200,
+          "height": 1600
+        },
+        {
+          "file": "/photoshoot/jackets/olive-bomber-79.webp",
+          "key": "Olive-Bomber",
+          "name": "Olive Bomber",
+          "isGroup": false,
+          "width": 1200,
+          "height": 1600
+        },
+        {
+          "file": "/photoshoot/jackets/group-3-35.webp",
+          "key": "Group-3",
+          "name": "Group 3",
+          "isGroup": true,
+          "width": 1600,
+          "height": 1200
+        },
+        {
+          "file": "/photoshoot/jackets/group-3-70.webp",
+          "key": "Group-3",
+          "name": "Group 3",
+          "isGroup": true,
+          "width": 1200,
+          "height": 1600
+        },
+        {
+          "file": "/photoshoot/jackets/group-3-85.webp",
+          "key": "Group-3",
+          "name": "Group 3",
+          "isGroup": true,
+          "width": 1200,
+          "height": 1600
+        },
+        {
+          "file": "/photoshoot/jackets/group-2-leather-88.webp",
+          "key": "Group-2-Leather",
+          "name": "Group 2 Leather",
+          "isGroup": true,
+          "width": 1200,
+          "height": 1600
+        }
+      ]
+    },
+    "puffers": {
+      "label": "Puffers & Vests",
+      "items": [
+        {
+          "file": "/photoshoot/puffers/white-puffer-101.webp",
+          "key": "White-Puffer",
+          "name": "White Puffer",
+          "isGroup": false,
+          "width": 1200,
+          "height": 1600
+        },
+        {
+          "file": "/photoshoot/puffers/white-puffer-99.webp",
+          "key": "White-Puffer",
+          "name": "White Puffer",
+          "isGroup": false,
+          "width": 1200,
+          "height": 1600
+        },
+        {
+          "file": "/photoshoot/puffers/black-and-white-puffer-103.webp",
+          "key": "Black-and-White-Puffer",
+          "name": "Black and White Puffer",
+          "isGroup": false,
+          "width": 1200,
+          "height": 1600
+        },
+        {
+          "file": "/photoshoot/puffers/two-tone-puffer-110.webp",
+          "key": "Two-Tone-Puffer",
+          "name": "Two Tone Puffer",
+          "isGroup": false,
+          "width": 1200,
+          "height": 1600
+        },
+        {
+          "file": "/photoshoot/puffers/brown-hooded-vest-91.webp",
+          "key": "Brown-Hooded-Vest",
+          "name": "Brown Hooded Vest",
+          "isGroup": false,
+          "width": 1200,
+          "height": 1600
+        },
+        {
+          "file": "/photoshoot/puffers/brown-hooded-vest-95.webp",
+          "key": "Brown-Hooded-Vest",
+          "name": "Brown Hooded Vest",
+          "isGroup": false,
+          "width": 1200,
+          "height": 1600
+        },
+        {
+          "file": "/photoshoot/puffers/navy-vest-210.webp",
+          "key": "Navy-Vest",
+          "name": "Navy Vest",
+          "isGroup": false,
+          "width": 1200,
+          "height": 1600
+        },
+        {
+          "file": "/photoshoot/puffers/navy-vest-211.webp",
+          "key": "Navy-Vest",
+          "name": "Navy Vest",
+          "isGroup": false,
+          "width": 1200,
+          "height": 1600
+        },
+        {
+          "file": "/photoshoot/puffers/grey-vest-213.webp",
+          "key": "Grey-Vest",
+          "name": "Grey Vest",
+          "isGroup": false,
+          "width": 1200,
+          "height": 1600
+        },
+        {
+          "file": "/photoshoot/puffers/group-3-116.webp",
+          "key": "Group-3",
+          "name": "Group 3",
+          "isGroup": true,
+          "width": 1200,
+          "height": 1600
+        },
+        {
+          "file": "/photoshoot/puffers/group-3-121.webp",
+          "key": "Group-3",
+          "name": "Group 3",
+          "isGroup": true,
+          "width": 1200,
+          "height": 1600
+        }
+      ]
+    },
+    "sweatshirts": {
+      "label": "Sweatshirts",
+      "items": [
+        {
+          "file": "/photoshoot/sweatshirts/charcoal-3.webp",
+          "key": "Charcoal",
+          "name": "Charcoal",
+          "isGroup": false,
+          "width": 1200,
+          "height": 1600
+        },
+        {
+          "file": "/photoshoot/sweatshirts/white-5.webp",
+          "key": "White",
+          "name": "White",
+          "isGroup": false,
+          "width": 1200,
+          "height": 1600
+        },
+        {
+          "file": "/photoshoot/sweatshirts/white-8.webp",
+          "key": "White",
+          "name": "White",
+          "isGroup": false,
+          "width": 1200,
+          "height": 1600
+        },
+        {
+          "file": "/photoshoot/sweatshirts/off-white-textured-13.webp",
+          "key": "Off-White-Textured",
+          "name": "Off White Textured",
+          "isGroup": false,
+          "width": 1200,
+          "height": 1600
+        },
+        {
+          "file": "/photoshoot/sweatshirts/newtr-raglan-16.webp",
+          "key": "NEWTR-Raglan",
+          "name": "NEWTR Raglan",
+          "isGroup": false,
+          "width": 1200,
+          "height": 1600
+        },
+        {
+          "file": "/photoshoot/sweatshirts/newtr-raglan-17.webp",
+          "key": "NEWTR-Raglan",
+          "name": "NEWTR Raglan",
+          "isGroup": false,
+          "width": 1200,
+          "height": 1600
+        },
+        {
+          "file": "/photoshoot/sweatshirts/black-panel-24.webp",
+          "key": "Black-Panel",
+          "name": "Black Panel",
+          "isGroup": false,
+          "width": 1200,
+          "height": 1600
+        },
+        {
+          "file": "/photoshoot/sweatshirts/brown-print-33.webp",
+          "key": "Brown-Print",
+          "name": "Brown Print",
+          "isGroup": false,
+          "width": 1200,
+          "height": 1600
+        },
+        {
+          "file": "/photoshoot/sweatshirts/brown-print-34.webp",
+          "key": "Brown-Print",
+          "name": "Brown Print",
+          "isGroup": false,
+          "width": 1200,
+          "height": 1600
+        },
+        {
+          "file": "/photoshoot/sweatshirts/white-print-50.webp",
+          "key": "White-Print",
+          "name": "White Print",
+          "isGroup": false,
+          "width": 1200,
+          "height": 1600
+        },
+        {
+          "file": "/photoshoot/sweatshirts/white-print-52.webp",
+          "key": "White-Print",
+          "name": "White Print",
+          "isGroup": false,
+          "width": 1200,
+          "height": 1600
+        },
+        {
+          "file": "/photoshoot/sweatshirts/brown-quilted-64.webp",
+          "key": "Brown-Quilted",
+          "name": "Brown Quilted",
+          "isGroup": false,
+          "width": 1200,
+          "height": 1600
+        },
+        {
+          "file": "/photoshoot/sweatshirts/brown-quilted-67.webp",
+          "key": "Brown-Quilted",
+          "name": "Brown Quilted",
+          "isGroup": false,
+          "width": 1200,
+          "height": 1600
+        },
+        {
+          "file": "/photoshoot/sweatshirts/group-2-21.webp",
+          "key": "Group-2",
+          "name": "Group 2",
+          "isGroup": true,
+          "width": 1200,
+          "height": 1600
+        },
+        {
+          "file": "/photoshoot/sweatshirts/group-2-28.webp",
+          "key": "Group-2",
+          "name": "Group 2",
+          "isGroup": true,
+          "width": 1200,
+          "height": 1600
+        },
+        {
+          "file": "/photoshoot/sweatshirts/group-2-59.webp",
+          "key": "Group-2",
+          "name": "Group 2",
+          "isGroup": true,
+          "width": 1200,
+          "height": 1600
+        }
+      ]
+    },
+    "tracksuits-co-ords": {
+      "label": "Tracksuits & Co-ords",
+      "items": [
+        {
+          "file": "/photoshoot/tracksuits-co-ords/camel-128.webp",
+          "key": "Camel",
+          "name": "Camel",
+          "isGroup": false,
+          "width": 1200,
+          "height": 1600
+        },
+        {
+          "file": "/photoshoot/tracksuits-co-ords/camel-127.webp",
+          "key": "Camel",
+          "name": "Camel",
+          "isGroup": false,
+          "width": 1200,
+          "height": 1600
+        },
+        {
+          "file": "/photoshoot/tracksuits-co-ords/black-125.webp",
+          "key": "Black",
+          "name": "Black",
+          "isGroup": false,
+          "width": 1200,
+          "height": 1600
+        },
+        {
+          "file": "/photoshoot/tracksuits-co-ords/black-123.webp",
+          "key": "Black",
+          "name": "Black",
+          "isGroup": false,
+          "width": 1200,
+          "height": 1600
+        },
+        {
+          "file": "/photoshoot/tracksuits-co-ords/white-141.webp",
+          "key": "White",
+          "name": "White",
+          "isGroup": false,
+          "width": 1200,
+          "height": 1600
+        },
+        {
+          "file": "/photoshoot/tracksuits-co-ords/white-139.webp",
+          "key": "White",
+          "name": "White",
+          "isGroup": false,
+          "width": 1200,
+          "height": 1600
+        },
+        {
+          "file": "/photoshoot/tracksuits-co-ords/group-3-134.webp",
+          "key": "Group-3",
+          "name": "Group 3",
+          "isGroup": true,
+          "width": 1200,
+          "height": 1600
+        },
+        {
+          "file": "/photoshoot/tracksuits-co-ords/group-3-135.webp",
+          "key": "Group-3",
+          "name": "Group 3",
+          "isGroup": true,
+          "width": 1200,
+          "height": 1600
+        }
+      ]
+    },
+    "hoodies": {
+      "label": "Hoodies",
+      "items": [
+        {
+          "file": "/photoshoot/hoodies/brown-144.webp",
+          "key": "Brown",
+          "name": "Brown",
+          "isGroup": false,
+          "width": 1200,
+          "height": 1600
+        },
+        {
+          "file": "/photoshoot/hoodies/brown-146.webp",
+          "key": "Brown",
+          "name": "Brown",
+          "isGroup": false,
+          "width": 1200,
+          "height": 1600
+        },
+        {
+          "file": "/photoshoot/hoodies/olive-150.webp",
+          "key": "Olive",
+          "name": "Olive",
+          "isGroup": false,
+          "width": 1200,
+          "height": 1600
+        },
+        {
+          "file": "/photoshoot/hoodies/olive-152.webp",
+          "key": "Olive",
+          "name": "Olive",
+          "isGroup": false,
+          "width": 1200,
+          "height": 1600
+        },
+        {
+          "file": "/photoshoot/hoodies/maroon-bison-156.webp",
+          "key": "Maroon-Bison",
+          "name": "Maroon Bison",
+          "isGroup": false,
+          "width": 1200,
+          "height": 1600
+        },
+        {
+          "file": "/photoshoot/hoodies/maroon-bison-155.webp",
+          "key": "Maroon-Bison",
+          "name": "Maroon Bison",
+          "isGroup": false,
+          "width": 1200,
+          "height": 1600
+        },
+        {
+          "file": "/photoshoot/hoodies/black-respect-168.webp",
+          "key": "Black-Respect",
+          "name": "Black Respect",
+          "isGroup": false,
+          "width": 1200,
+          "height": 1600
+        },
+        {
+          "file": "/photoshoot/hoodies/black-respect-169.webp",
+          "key": "Black-Respect",
+          "name": "Black Respect",
+          "isGroup": false,
+          "width": 1200,
+          "height": 1600
+        },
+        {
+          "file": "/photoshoot/hoodies/navy-camel-country-171.webp",
+          "key": "Navy-Camel-Country",
+          "name": "Navy Camel Country",
+          "isGroup": false,
+          "width": 1200,
+          "height": 1600
+        },
+        {
+          "file": "/photoshoot/hoodies/navy-camel-country-170.webp",
+          "key": "Navy-Camel-Country",
+          "name": "Navy Camel Country",
+          "isGroup": false,
+          "width": 1200,
+          "height": 1600
+        },
+        {
+          "file": "/photoshoot/hoodies/navy-green-raglan-179.webp",
+          "key": "Navy-Green-Raglan",
+          "name": "Navy Green Raglan",
+          "isGroup": false,
+          "width": 1200,
+          "height": 1600
+        },
+        {
+          "file": "/photoshoot/hoodies/navy-green-raglan-176.webp",
+          "key": "Navy-Green-Raglan",
+          "name": "Navy Green Raglan",
+          "isGroup": false,
+          "width": 1200,
+          "height": 1600
+        },
+        {
+          "file": "/photoshoot/hoodies/group-3-162.webp",
+          "key": "Group-3",
+          "name": "Group 3",
+          "isGroup": true,
+          "width": 1200,
+          "height": 1600
+        },
+        {
+          "file": "/photoshoot/hoodies/group-3-181.webp",
+          "key": "Group-3",
+          "name": "Group 3",
+          "isGroup": true,
+          "width": 1200,
+          "height": 1600
+        }
+      ]
+    },
+    "sweaters": {
+      "label": "Sweaters",
+      "items": [
+        {
+          "file": "/photoshoot/sweaters/brown-white-split-186.webp",
+          "key": "Brown-White-Split",
+          "name": "Brown White Split",
+          "isGroup": false,
+          "width": 1200,
+          "height": 1600
+        },
+        {
+          "file": "/photoshoot/sweaters/brown-white-split-185.webp",
+          "key": "Brown-White-Split",
+          "name": "Brown White Split",
+          "isGroup": false,
+          "width": 1200,
+          "height": 1600
+        },
+        {
+          "file": "/photoshoot/sweaters/grey-stripe-189.webp",
+          "key": "Grey-Stripe",
+          "name": "Grey Stripe",
+          "isGroup": false,
+          "width": 1200,
+          "height": 1600
+        },
+        {
+          "file": "/photoshoot/sweaters/grey-stripe-188.webp",
+          "key": "Grey-Stripe",
+          "name": "Grey Stripe",
+          "isGroup": false,
+          "width": 1200,
+          "height": 1600
+        },
+        {
+          "file": "/photoshoot/sweaters/black-stripe-192.webp",
+          "key": "Black-Stripe",
+          "name": "Black Stripe",
+          "isGroup": false,
+          "width": 1200,
+          "height": 1600
+        },
+        {
+          "file": "/photoshoot/sweaters/black-stripe-193.webp",
+          "key": "Black-Stripe",
+          "name": "Black Stripe",
+          "isGroup": false,
+          "width": 1200,
+          "height": 1600
+        },
+        {
+          "file": "/photoshoot/sweaters/group-3-198.webp",
+          "key": "Group-3",
+          "name": "Group 3",
+          "isGroup": true,
+          "width": 1200,
+          "height": 1600
+        },
+        {
+          "file": "/photoshoot/sweaters/group-3-207.webp",
+          "key": "Group-3",
+          "name": "Group 3",
+          "isGroup": true,
+          "width": 1200,
+          "height": 1600
+        }
+      ]
+    }
+  }
+}

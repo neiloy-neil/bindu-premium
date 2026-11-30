@@ -1,6 +1,5 @@
 import PremiumHeader from "@/components/premium/Header";
 import PremiumFooter from "@/components/premium/Footer";
-import PageTransitionOverlay from "@/components/store/PageTransitionOverlay";
 import WishlistSync from "@/components/store/WishlistSync"
 import AbandonedCartTracker from "@/components/store/AbandonedCartTracker";
 import PixelPageView from "@/components/store/PixelPageView";
@@ -45,7 +44,7 @@ export default async function StoreLayout({
 
   const branding = {
     storeName: "Bindu Premium",
-    storeTagline: "Wear The Arc",
+    storeTagline: "Style, Within. Premium Menswear.",
     storeDescription:
       settingsMap.store_description ||
       "Bangladesh's premier premium fashion brand. Export quality menswear crafted for comfort, confidence, and style.",
@@ -65,7 +64,6 @@ export default async function StoreLayout({
         ::-webkit-scrollbar-thumb:hover { background: #FF6A00; }
         * { scrollbar-width: thin; scrollbar-color: #071B3B #F8F9FA; }
       `}</style>
-      <PageTransitionOverlay />
       <PremiumHeader
         freeShippingThreshold={freeShippingThreshold}
         storeName={branding.storeName}

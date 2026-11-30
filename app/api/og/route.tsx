@@ -5,7 +5,7 @@ export const runtime = "edge"
 
 export async function GET(req: NextRequest) {
   const { searchParams } = req.nextUrl
-  const title = searchParams.get("title") || "Bindu Premium | Premium Menswear"
+  const title = searchParams.get("title") || "Style, Within. Premium Menswear."
   const price = searchParams.get("price")
   const image = searchParams.get("image")
   const category = searchParams.get("category") || "Premium Menswear"
@@ -41,22 +41,15 @@ export async function GET(req: NextRequest) {
           }}
         >
           {/* Top Brand Header */}
-          <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
-            <div
-              style={{
-                display: "flex",
-                backgroundColor: "#FF6A00",
-                color: "#071B3B",
-                fontWeight: 900,
-                fontSize: "14px",
-                letterSpacing: "3px",
-                textTransform: "uppercase",
-                padding: "6px 16px",
-                borderRadius: "999px",
-              }}
-            >
-              {storeName}
-            </div>
+          <div style={{ display: "flex", alignItems: "center", gap: "20px" }}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={`${req.nextUrl.origin}/brand/logo-white.png`}
+              alt={storeName}
+              width={210}
+              height={60}
+              style={{ width: "210px", height: "60px", objectFit: "contain" }}
+            />
             <div
               style={{
                 display: "flex",

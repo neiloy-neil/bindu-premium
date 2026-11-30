@@ -2,10 +2,24 @@ import prisma from "@/lib/prisma";
 import Link from "next/link";
 import Image from "next/image";
 import PremiumProductCard from "@/components/premium/ProductCard";
-import ShopTheLook, { StyledLook } from "@/components/premium/ShopTheLook";
+import ShopTheLook from "@/components/premium/ShopTheLook";
 import HeroCarousel from "@/components/premium/HeroCarousel";
 import CategoryBentoGrid from "@/components/premium/CategoryBentoGrid";
 import { serialize } from "@/lib/utils";
+import { WINTER_GROUP_SHOTS } from "@/components/premium/winterData";
+import { WINTER_CAPSULES } from "@/components/premium/winterLooks";
+
+const HOME_LOOKS = [
+  WINTER_CAPSULES.tailoring.looks[0],
+  WINTER_CAPSULES.outerwear.looks[0],
+  WINTER_CAPSULES.casual.looks[0],
+];
+
+const JOURNAL_ARTICLES = [
+  { title: "How To Wear A Winter Blazer", category: "Men's Style", date: "Nov 2026", img: "/photoshoot/blazers/royal-blue-253.webp" },
+  { title: "Leather, Bomber Or Puffer?", category: "Style Guide", date: "Nov 2026", img: "/photoshoot/jackets/olive-bomber-83.webp" },
+  { title: "Layering For Dhaka Winters", category: "Culture", date: "Nov 2026", img: "/photoshoot/puffers/navy-vest-211.webp" },
+];
 
 export const revalidate = 60;
 
@@ -58,22 +72,44 @@ export default async function PremiumHomepage() {
       <CategoryBentoGrid />
 
 
-      {/* ── SECTION 4: FEATURED COLLECTION (The Eid Edit) ────────────────────────── */}
-      <section className="py-24 md:py-32 bg-bindu-navy text-bindu-white relative overflow-hidden group">
-        <Image
-          src="/collection_eid.jpg"
-          alt="The Eid Edit"
-          fill
-          sizes="100vw"
-          className="object-cover object-top opacity-50 group-hover:scale-105 transition-transform duration-[20s] ease-linear"
-        />
-        <div className="absolute inset-0 bg-bindu-navy/40"></div>
-        <div className="relative z-10 container mx-auto px-4 text-center">
-           <h2 className="font-heading text-5xl md:text-7xl font-bold uppercase tracking-tight mb-4 drop-shadow-md">THE EID EDIT</h2>
-           <p className="text-bindu-white/90 text-sm md:text-base max-w-md mx-auto mb-10 drop-shadow-sm">A modern expression of Bangladeshi tradition.</p>
-           <Link href="/collections/eid" className="inline-block bg-bindu-white text-bindu-navy text-xs font-bold uppercase tracking-widest px-10 py-4 hover:bg-bindu-orange hover:text-bindu-white transition-colors shadow-lg">
-             Explore Collection
-           </Link>
+      {/* ── SECTION 4: FEATURED COLLECTION (The Winter Edit) ─────────────────────── */}
+      <section className="py-20 md:py-28 bg-bindu-navy text-bindu-white relative overflow-hidden">
+        <div className="container mx-auto px-4 lg:px-8 grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-16 items-center">
+          <div className="space-y-6 text-center lg:text-left">
+            <span className="text-[11px] font-bold uppercase tracking-widest text-bindu-orange block">New Season Is Here</span>
+            <h2 className="font-heading text-5xl md:text-7xl font-bold uppercase tracking-tight leading-[0.95]">THE WINTER EDIT</h2>
+            <p className="text-bindu-white/85 text-sm md:text-base max-w-md mx-auto lg:mx-0 leading-relaxed">
+              Blazers, jackets, puffers, hoodies, sweatshirts, co-ords and sweaters. Everything you need for the cold season, in one edit.
+            </p>
+            <div className="flex flex-wrap justify-center lg:justify-start gap-3 pt-2">
+              <Link href="/winter" className="inline-block bg-bindu-orange text-bindu-white text-xs font-bold uppercase tracking-widest px-10 py-4 hover:bg-bindu-white hover:text-bindu-navy transition-colors shadow-lg">
+                Shop Winter
+              </Link>
+              <Link href="/lookbook" className="inline-block border border-white/40 text-bindu-white text-xs font-bold uppercase tracking-widest px-10 py-4 hover:bg-white/10 transition-colors">
+                View Lookbook
+              </Link>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-3 gap-3 md:gap-4">
+            {WINTER_GROUP_SHOTS.map((shot, i) => (
+              <Link
+                key={shot.slug}
+                href={`/category/${shot.slug}`}
+                className={`relative aspect-[3/4] overflow-hidden group ${i === 1 ? "mt-6 md:mt-10" : ""}`}
+              >
+                <Image
+                  src={shot.src}
+                  alt={shot.alt}
+                  fill
+                  sizes="(max-width: 1024px) 33vw, 20vw"
+                  className="object-cover group-hover:scale-105 transition-transform duration-700 ease-out"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-bindu-navy/80 via-transparent to-transparent" />
+                <span className="absolute bottom-3 left-3 text-[10px] md:text-xs font-bold uppercase tracking-widest text-white">{shot.label}</span>
+              </Link>
+            ))}
+          </div>
         </div>
       </section>
 
@@ -125,10 +161,11 @@ export default async function PremiumHomepage() {
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
              <div className="lg:col-span-2 relative aspect-[4/3] w-full bg-bindu-light-grey overflow-hidden group">
                <Image
-                 src="/fabric-macro.jpg"
-                 alt="Fabric Macro Detail"
+                 src="/photoshoot/sweaters/grey-stripe-188.webp"
+                 alt="Close view of a striped Bindu knit sweater"
                  fill
                  sizes="(max-width: 1024px) 100vw, 66vw"
+                 style={{ objectPosition: "50% 52%" }}
                  className="object-cover group-hover:scale-105 transition-transform duration-[15s]"
                />
              </div>
@@ -140,7 +177,7 @@ export default async function PremiumHomepage() {
                 <div className="space-y-6">
                   <div>
                     <h3 className="text-sm font-bold uppercase tracking-widest text-bindu-navy mb-2">Fabric</h3>
-                    <p className="text-bindu-text-muted text-sm leading-relaxed">Sourcing only the finest combed organic cotton and premium blends for maximum breathability and drape.</p>
+                    <p className="text-bindu-text-muted text-sm leading-relaxed">Winter weights in tweed, knit and leather, chosen for warmth, drape and a clean finish.</p>
                   </div>
                   <div>
                     <h3 className="text-sm font-bold uppercase tracking-widest text-bindu-navy mb-2">Detail</h3>
@@ -167,7 +204,7 @@ export default async function PremiumHomepage() {
             Shop The Look
           </h2>
           <p className="text-xs md:text-sm text-bindu-text-muted max-w-lg mx-auto mb-4">
-            Tap the interactive hotspot pins to explore individual garments or add the complete outfit with a 10% bundle discount.
+            Tap the pins to explore each piece from the Winter Collection 26/27.
           </p>
           <Link
             href="/lookbook"
@@ -179,72 +216,7 @@ export default async function PremiumHomepage() {
 
         <div className="container mx-auto px-4 lg:px-8 max-w-6xl">
           <ShopTheLook
-            looks={[
-              {
-                id: "hp-look-1",
-                title: "The Royal Midnight Ensemble",
-                subtitle: "Signature Navy Jacquard with Crisp White Pyjama",
-                capsule: "Heritage Capsule",
-                image: "https://images.unsplash.com/photo-1503342217505-b0a15ec3261c?q=80&w=1600&auto=format&fit=crop",
-                description: "A tailored midnight navy panjabi paired with tailored white cotton trousers, delivering unmatched festive refinement.",
-                items: [
-                  {
-                    id: "prod-panjabi-01",
-                    name: "Minimalist Jacquard Panjabi (Navy)",
-                    slug: "minimalist-panjabi",
-                    price: 2450,
-                    image: "https://images.unsplash.com/photo-1503342217505-b0a15ec3261c?q=80&w=800&auto=format&fit=crop",
-                    category: "Panjabi",
-                    x: 50,
-                    y: 38,
-                    sizes: ["M", "L", "XL", "XXL"],
-                  },
-                  {
-                    id: "prod-trouser-01",
-                    name: "Tailored Cotton Pajama (White)",
-                    slug: "tailored-cotton-pajama",
-                    price: 1150,
-                    image: "https://images.unsplash.com/photo-1552374196-1ab2a1c593e8?q=80&w=800&auto=format&fit=crop",
-                    category: "Bottoms",
-                    x: 50,
-                    y: 78,
-                    sizes: ["M", "L", "XL"],
-                  },
-                ],
-              },
-              {
-                id: "hp-look-2",
-                title: "Monochrome Executive Polo Set",
-                subtitle: "Black Pique Polo with Slim Fit Chinos",
-                capsule: "Everyday Standard",
-                image: "https://images.unsplash.com/photo-1552374196-1ab2a1c593e8?q=80&w=1600&auto=format&fit=crop",
-                description: "Versatile, breathable, and sharp. Transition seamlessly from high-stakes meetings to casual dinners.",
-                items: [
-                  {
-                    id: "prod-polo-01",
-                    name: "Signature 200 GSM Pique Polo (Onyx)",
-                    slug: "signature-pique-polo",
-                    price: 1250,
-                    image: "https://images.unsplash.com/photo-1552374196-1ab2a1c593e8?q=80&w=800&auto=format&fit=crop",
-                    category: "Polo",
-                    x: 48,
-                    y: 35,
-                    sizes: ["M", "L", "XL", "XXL"],
-                  },
-                  {
-                    id: "prod-chino-01",
-                    name: "Stretch Flex Chino (Charcoal)",
-                    slug: "stretch-flex-chino",
-                    price: 1850,
-                    image: "https://images.unsplash.com/photo-1503341338985-c0477be52513?q=80&w=800&auto=format&fit=crop",
-                    category: "Bottoms",
-                    x: 52,
-                    y: 75,
-                    sizes: ["30", "32", "34", "36"],
-                  },
-                ],
-              },
-            ]}
+            looks={HOME_LOOKS}
           />
         </div>
       </section>
@@ -266,9 +238,9 @@ export default async function PremiumHomepage() {
               </Link>
             </div>
             <div className="w-full lg:w-1/2 flex justify-center lg:justify-end relative z-10">
-              <div className="relative w-full max-w-sm aspect-[1.586/1] rounded-xl bg-gradient-to-br from-gray-800 to-black p-1 shadow-2xl overflow-hidden border border-gray-700">
+              <div className="relative w-full max-w-sm aspect-[1.586/1] rounded-xl bg-gradient-to-br from-bindu-navy to-bindu-navy/70 p-1 shadow-2xl overflow-hidden border border-white/15">
                  <div className="absolute inset-0 bg-[url('/noise.png')] opacity-20 mix-blend-overlay"></div>
-                 <div className="h-full w-full bg-gradient-to-br from-gray-900 to-black rounded-lg p-6 flex flex-col justify-between relative z-10">
+                 <div className="h-full w-full bg-gradient-to-br from-bindu-navy to-bindu-navy/80 rounded-lg p-6 flex flex-col justify-between relative z-10">
                     <div className="flex justify-between items-start">
                        <span className="font-heading text-lg font-bold uppercase tracking-[0.2em] text-white/90">Bindu</span>
                        <span className="text-[10px] text-white/50 uppercase tracking-widest">Premium</span>
@@ -289,7 +261,7 @@ export default async function PremiumHomepage() {
         <div className="container mx-auto px-4 lg:px-8">
            <div className="flex flex-col lg:flex-row gap-8">
               <div className="w-full lg:w-1/2 relative aspect-video bg-bindu-light-grey overflow-hidden group">
-                 <Image src="/store-dhaka.jpg" alt="Bindu Store" fill className="object-cover group-hover:scale-105 transition-transform duration-[20s]" />
+                 <Image src="/photoshoot/jackets/group-3-35.webp" alt="Bindu winter jackets styled by three models" fill sizes="(max-width: 1024px) 100vw, 50vw" className="object-cover group-hover:scale-105 transition-transform duration-[20s]" />
               </div>
               <div className="w-full lg:w-1/2 flex flex-col justify-center px-4 lg:px-12 space-y-6">
                  <h2 className="font-heading text-4xl md:text-5xl font-bold text-bindu-navy uppercase tracking-tight">VISIT BINDU</h2>
@@ -316,14 +288,10 @@ export default async function PremiumHomepage() {
             </Link>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-            {[
-              { title: "The Modern Panjabi", category: "Men's Style", date: "Aug 12, 2026", img: "/journal-1.jpg" },
-              { title: "Crafting the Perfect Polo", category: "Fabric", date: "Jul 28, 2026", img: "/journal-2.jpg" },
-              { title: "Dhaka: A Style Evolution", category: "Culture", date: "Jul 15, 2026", img: "/journal-3.jpg" },
-            ].map((article, i) => (
+            {JOURNAL_ARTICLES.map((article, i) => (
               <Link href="/journal" key={i} className="group block">
                 <div className="relative aspect-[4/3] mb-6 overflow-hidden bg-bindu-white">
-                  <Image src={article.img} alt={article.title} fill className="object-cover group-hover:scale-105 transition-transform duration-[15s]" />
+                  <Image src={article.img} alt={article.title} fill sizes="(max-width: 768px) 100vw, 33vw" style={{ objectPosition: "50% 25%" }} className="object-cover group-hover:scale-105 transition-transform duration-[15s]" />
                 </div>
                 <div className="flex items-center gap-4 text-[10px] font-bold uppercase tracking-widest text-bindu-text-muted mb-3">
                   <span>{article.category}</span>

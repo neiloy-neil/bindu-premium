@@ -54,7 +54,7 @@ export default async function EpisodePage({ params }: { params: Promise<{ slug: 
   }))
 
   return (
-    <article className="bg-[#0A0A0A] min-h-screen">
+    <article className="bg-bindu-navy min-h-screen">
 
       {/* ── HERO ──────────────────────────────────────────────────────── */}
       <section className="relative w-full h-screen min-h-[600px] overflow-hidden flex items-end">
@@ -77,8 +77,8 @@ export default async function EpisodePage({ params }: { params: Promise<{ slug: 
         )}
 
         {/* Gradient overlays */}
-        <div className="absolute inset-0 bg-gradient-to-t from-[#0A0A0A] via-[#0A0A0A]/30 to-transparent" />
-        <div className="absolute inset-0 bg-gradient-to-r from-[#0A0A0A]/50 via-transparent to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-t from-bindu-navy via-bindu-navy/30 to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-r from-bindu-navy/50 via-transparent to-transparent" />
 
         {/* Watermark */}
         <div
@@ -174,8 +174,8 @@ export default async function EpisodePage({ params }: { params: Promise<{ slug: 
                     className="absolute inset-0"
                     style={{
                       background: isEven
-                        ? "linear-gradient(to right, transparent 60%, #0A0A0A)"
-                        : "linear-gradient(to left, transparent 60%, #0A0A0A)",
+                        ? "linear-gradient(to right, transparent 60%, #071B3B)"
+                        : "linear-gradient(to left, transparent 60%, #071B3B)",
                     }}
                   />
                   {/* Product index */}
@@ -183,7 +183,7 @@ export default async function EpisodePage({ params }: { params: Promise<{ slug: 
                     {String(i + 1).padStart(2, "0")} / {String(items.length).padStart(2, "0")}
                   </div>
                   {isSoldOut && (
-                    <div className="absolute bottom-6 left-6 bg-[#0A0A0A]/80 border border-white/10 px-3 py-1.5">
+                    <div className="absolute bottom-6 left-6 bg-bindu-navy/80 border border-white/10 px-3 py-1.5">
                       <span className="font-mono text-[9px] tracking-widest uppercase text-white/40">Sold Out</span>
                     </div>
                   )}

@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import Image from "next/image";
+import { RETAIL_CITIES } from "@/lib/outlets";
 
 type Branding = {
   storeName: string
@@ -35,12 +36,12 @@ export default function PremiumFooter({
           {/* Column 1: Brand / Newsletter */}
           <div className="space-y-8 lg:col-span-2">
             <div>
-               <Image 
-                 src="/Bindu-premium-logo-in-White-BG.png" 
-                 alt="Bindu Premium Logo" 
-                 width={160} 
-                 height={45} 
-                 className="object-contain mb-4 bg-white p-1 rounded-sm"
+               <Image
+                 src="/brand/logo-white.png"
+                 alt="Bindu Premium"
+                 width={200}
+                 height={57}
+                 className="object-contain mb-4"
                />
                <p className="text-[11px] uppercase tracking-widest text-bindu-border-grey/80">Style, Within. Premium Menswear.</p>
             </div>
@@ -100,8 +101,26 @@ export default function PremiumFooter({
           </div>
         </div>
 
+        {/* Outlets */}
+        <div className="mt-16 pt-8 border-t border-white/10">
+          <h3 className="font-heading font-bold text-[11px] tracking-widest text-bindu-border-grey uppercase mb-4">Visit Our Outlets</h3>
+          <ul className="flex flex-wrap gap-x-6 gap-y-3 text-xs font-medium tracking-wide">
+            <li>
+              <Link href="/stores" className="hover:text-bindu-orange transition-colors text-bindu-white">Dhaka (Wholesale)</Link>
+            </li>
+            {RETAIL_CITIES.map((city) => (
+              <li key={city}>
+                <Link href="/stores" className="hover:text-bindu-orange transition-colors text-bindu-white">{city}</Link>
+              </li>
+            ))}
+            <li>
+              <Link href="/stores" className="text-bindu-orange hover:text-bindu-white transition-colors font-bold uppercase tracking-widest text-[10px]">All locations →</Link>
+            </li>
+          </ul>
+        </div>
+
         {/* Bottom Bar */}
-        <div className="mt-20 pt-8 border-t border-white/10 flex flex-col md:flex-row items-center justify-between gap-6">
+        <div className="mt-12 pt-8 border-t border-white/10 flex flex-col md:flex-row items-center justify-between gap-6">
           <div className="text-[10px] uppercase tracking-widest text-bindu-border-grey/60 font-medium">
             &copy; {new Date().getFullYear()} {storeName}. All Rights Reserved.
           </div>

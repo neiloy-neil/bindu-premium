@@ -3,6 +3,7 @@
 import { useEffect } from "react"
 import { Button } from "@/components/premium/Button"
 import { AlertCircle } from "lucide-react"
+import Image from "next/image"
 
 export default function GlobalError({
   error,
@@ -19,6 +20,7 @@ export default function GlobalError({
   return (
     <div className="min-h-screen flex items-center justify-center bg-bindu-light-grey p-4 text-center">
       <div className="max-w-md w-full bg-white p-8 border border-bindu-border-grey space-y-6 shadow-sm">
+        <Image src="/brand/logo.png" alt="Bindu Premium" width={160} height={46} className="mx-auto" />
         <div className="w-16 h-16 bg-bindu-error/10 flex items-center justify-center mx-auto">
           <AlertCircle className="w-8 h-8 text-bindu-error" />
         </div>

@@ -68,19 +68,21 @@ export default function ContactPage() {
 
             <div className="pt-8 border-t border-bindu-border-grey">
               <h2 className="text-2xl font-heading font-bold text-bindu-navy uppercase tracking-tight mb-6">
-                Corporate HQ
+                Visit Us
               </h2>
               <div className="flex items-start gap-4">
                 <MapPin className="w-6 h-6 text-bindu-navy mt-1" />
                 <div>
                   <p className="text-bindu-text-muted leading-relaxed">
-                    Bindu Premium HQ<br />
-                    House 12, Road 11, Block F<br />
-                    Banani, Dhaka 1213<br />
-                    Bangladesh
+                    Wholesale showrooms<br />
+                    Aziz Super Market, Shahbag<br />
+                    Dhaka, Bangladesh
+                  </p>
+                  <p className="text-bindu-text-muted leading-relaxed mt-3">
+                    Retail outlets in Sylhet, Cox&apos;s Bazar, Jessore, Noakhali, Barisal and Teknaf.
                   </p>
                   <Link href="/stores" className="inline-block mt-4 text-xs font-bold uppercase tracking-widest text-bindu-navy hover:text-bindu-orange transition-colors">
-                    View Retail Stores
+                    View All Outlets
                   </Link>
                 </div>
               </div>
