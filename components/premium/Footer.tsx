@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import Image from "next/image";
-import { RETAIL_CITIES } from "@/lib/outlets";
+import { RETAIL_DISTRICTS } from "@/lib/outlets";
 
 type Branding = {
   storeName: string
@@ -108,9 +108,9 @@ export default function PremiumFooter({
             <li>
               <Link href="/stores" className="hover:text-bindu-orange transition-colors text-bindu-white">Dhaka (Wholesale)</Link>
             </li>
-            {RETAIL_CITIES.map((city) => (
-              <li key={city}>
-                <Link href="/stores" className="hover:text-bindu-orange transition-colors text-bindu-white">{city}</Link>
+            {RETAIL_DISTRICTS.map((district) => (
+              <li key={district}>
+                <Link href="/stores" className="hover:text-bindu-orange transition-colors text-bindu-white">{district}</Link>
               </li>
             ))}
             <li>

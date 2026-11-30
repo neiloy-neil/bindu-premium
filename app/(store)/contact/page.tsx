@@ -74,12 +74,12 @@ export default function ContactPage() {
                 <MapPin className="w-6 h-6 text-bindu-navy mt-1" />
                 <div>
                   <p className="text-bindu-text-muted leading-relaxed">
-                    Wholesale showrooms<br />
+                    Wholesale outlets in Dhaka<br />
                     Aziz Super Market, Shahbag<br />
-                    Dhaka, Bangladesh
+                    City Plaza, Fulbaria
                   </p>
                   <p className="text-bindu-text-muted leading-relaxed mt-3">
-                    Retail outlets in Sylhet, Cox&apos;s Bazar, Jessore, Noakhali, Barisal and Teknaf.
+                    Retail outlets in Sylhet, Cox&apos;s Bazar (including Teknaf), Jessore, Noakhali, Barishal and Narayanganj (Mograpara, Sonargaon).
                   </p>
                   <Link href="/stores" className="inline-block mt-4 text-xs font-bold uppercase tracking-widest text-bindu-navy hover:text-bindu-orange transition-colors">
                     View All Outlets

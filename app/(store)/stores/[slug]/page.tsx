@@ -1,7 +1,7 @@
 import Link from "next/link"
 import { notFound } from "next/navigation"
-import { ArrowLeft, ArrowRight, MapPin, Navigation } from "lucide-react"
-import { OUTLETS, getOutlet, mapsUrl } from "@/lib/outlets"
+import { ArrowLeft, ArrowRight, MapPin, Navigation, Phone } from "lucide-react"
+import { OUTLETS, getOutlet, mapsUrl, telHref } from "@/lib/outlets"
 
 export const dynamicParams = false
 
@@ -13,8 +13,8 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const outlet = getOutlet((await params).slug)
   if (!outlet) return { title: "Outlet not found | Bindu Premium" }
   return {
-    title: `${outlet.name}, ${outlet.city} | Bindu Premium`,
-    description: `Visit Bindu Premium at ${outlet.address}.`,
+    title: `${outlet.name}, ${outlet.district} | Bindu Premium`,
+    description: `Visit Bindu Premium in ${outlet.district} at ${outlet.address}.`,
   }
 }
 
@@ -22,7 +22,7 @@ export default async function StoreDetailPage({ params }: { params: Promise<{ sl
   const outlet = getOutlet((await params).slug)
   if (!outlet) notFound()
 
-  const sameCity = OUTLETS.filter((o) => o.city === outlet.city && o.slug !== outlet.slug)
+  const sameDistrict = OUTLETS.filter((o) => o.district === outlet.district && o.slug !== outlet.slug)
 
   return (
     <div className="bg-bindu-light-grey min-h-screen pb-24">
@@ -34,18 +34,21 @@ export default async function StoreDetailPage({ params }: { params: Promise<{ sl
           >
             <ArrowLeft className="w-4 h-4" aria-hidden="true" /> All Outlets
           </Link>
-          <p className="mt-8 text-[11px] font-bold uppercase tracking-[0.3em] text-bindu-orange">
-            {outlet.city} · {outlet.kind === "wholesale" ? "Wholesale" : "Retail"}
+
+          <p className="mt-8 text-[11px] font-bold uppercase tracking-[0.3em] text-bindu-white/60">
+            {outlet.kind === "wholesale" ? "Wholesale" : "Retail"} outlet · District
           </p>
-          <h1 className="mt-3 text-4xl md:text-5xl font-heading font-bold uppercase tracking-tight">{outlet.name}</h1>
-          {outlet.detail && outlet.kind === "retail" && (
-            <p className="mt-2 text-sm font-bold uppercase tracking-widest text-bindu-white/70">{outlet.detail}</p>
-          )}
+          <p className="mt-2 inline-flex items-center gap-3 text-4xl md:text-6xl font-heading font-bold uppercase tracking-tight text-bindu-orange">
+            <MapPin className="w-8 h-8 md:w-12 md:h-12" aria-hidden="true" />
+            {outlet.district}
+          </p>
+          <h1 className="mt-4 text-2xl md:text-3xl font-heading font-bold uppercase tracking-tight">{outlet.name}</h1>
+          {outlet.area && <p className="mt-1 text-sm font-bold uppercase tracking-widest text-bindu-white/70">{outlet.area}</p>}
         </div>
       </section>
 
       <section className="max-w-4xl mx-auto px-4 -mt-8">
-        <div className="bg-white border border-bindu-border-grey p-8 md:p-10 shadow-sm">
+        <div className="bg-white border border-bindu-border-grey p-8 md:p-10 shadow-sm space-y-8">
           <div className="flex items-start gap-4">
             <MapPin className="w-6 h-6 text-bindu-orange mt-1 shrink-0" aria-hidden="true" />
             <div>
@@ -54,21 +57,52 @@ export default async function StoreDetailPage({ params }: { params: Promise<{ sl
               <p className="text-sm text-bindu-text-muted mt-1">Bangladesh</p>
             </div>
           </div>
-          <a
-            href={mapsUrl(outlet)}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="mt-8 inline-flex items-center gap-2 bg-bindu-orange text-bindu-white px-8 py-4 text-xs font-bold uppercase tracking-widest hover:bg-bindu-navy transition-colors"
-          >
-            <Navigation className="w-4 h-4" aria-hidden="true" /> Get Directions
-          </a>
+
+          {outlet.phones.length > 0 && (
+            <div className="flex items-start gap-4">
+              <Phone className="w-6 h-6 text-bindu-orange mt-1 shrink-0" aria-hidden="true" />
+              <div>
+                <h2 className="text-xs font-bold uppercase tracking-widest text-bindu-navy mb-2">Contact</h2>
+                <ul className="space-y-1">
+                  {outlet.phones.map((p) => (
+                    <li key={p}>
+                      <a href={telHref(p)} className="text-lg font-semibold text-bindu-navy hover:text-bindu-orange transition-colors">
+                        {p}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+          )}
+
+          <div className="flex flex-wrap gap-3 pt-2">
+            <a
+              href={mapsUrl(outlet)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-2 bg-bindu-orange text-bindu-white px-8 py-4 text-xs font-bold uppercase tracking-widest hover:bg-bindu-navy transition-colors"
+            >
+              <Navigation className="w-4 h-4" aria-hidden="true" /> Get Directions
+            </a>
+            {outlet.phones[0] && (
+              <a
+                href={telHref(outlet.phones[0])}
+                className="inline-flex items-center gap-2 border border-bindu-navy text-bindu-navy px-8 py-4 text-xs font-bold uppercase tracking-widest hover:bg-bindu-navy hover:text-bindu-white transition-colors"
+              >
+                <Phone className="w-4 h-4" aria-hidden="true" /> Call Now
+              </a>
+            )}
+          </div>
         </div>
 
-        {sameCity.length > 0 && (
+        {sameDistrict.length > 0 && (
           <div className="mt-12">
-            <h2 className="text-xs font-bold uppercase tracking-widest text-bindu-navy mb-4">Also in {outlet.city}</h2>
+            <h2 className="text-xs font-bold uppercase tracking-widest text-bindu-navy mb-4">
+              Also in <span className="text-bindu-orange">{outlet.district}</span> district
+            </h2>
             <div className="grid sm:grid-cols-2 gap-4">
-              {sameCity.map((o) => (
+              {sameDistrict.map((o) => (
                 <Link
                   key={o.slug}
                   href={`/stores/${o.slug}`}

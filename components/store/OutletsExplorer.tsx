@@ -2,8 +2,8 @@
 
 import Link from "next/link"
 import { useMemo, useState } from "react"
-import { ArrowRight, MapPin, Navigation, Search } from "lucide-react"
-import { mapsUrl, type Outlet } from "@/lib/outlets"
+import { ArrowRight, MapPin, Navigation, Phone, Search } from "lucide-react"
+import { mapsUrl, telHref, type Outlet } from "@/lib/outlets"
 
 type Tab = "retail" | "wholesale"
 
@@ -11,19 +11,35 @@ function OutletCard({ outlet }: { outlet: Outlet }) {
   return (
     <article className="group relative flex flex-col bg-white border border-bindu-border-grey p-6 hover:border-bindu-navy transition-colors">
       <span className="absolute left-0 top-0 h-full w-1 bg-bindu-orange scale-y-0 origin-top group-hover:scale-y-100 transition-transform" aria-hidden="true" />
-      <div className="flex items-center justify-between gap-3 mb-3">
-        <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-bindu-orange">{outlet.city}</span>
+
+      <div className="flex items-center justify-between gap-3 mb-4">
+        <span className="inline-flex items-center gap-1.5 bg-bindu-orange text-bindu-white px-3 py-1 text-[11px] font-bold uppercase tracking-widest">
+          <MapPin className="w-3.5 h-3.5" aria-hidden="true" />
+          {outlet.district}
+        </span>
         {outlet.detail && (
           <span className="text-[10px] font-bold uppercase tracking-widest text-bindu-navy bg-bindu-light-grey border border-bindu-border-grey px-2 py-0.5">
             {outlet.detail}
           </span>
         )}
       </div>
+
       <h3 className="text-lg font-heading font-bold text-bindu-navy uppercase tracking-tight">{outlet.name}</h3>
-      <p className="mt-3 flex items-start gap-3 text-sm text-bindu-text-muted leading-relaxed">
-        <MapPin className="w-4 h-4 text-bindu-navy mt-0.5 shrink-0" aria-hidden="true" />
-        <span>{outlet.address}</span>
-      </p>
+      {outlet.area && <p className="mt-1 text-[11px] font-bold uppercase tracking-widest text-bindu-text-muted">{outlet.area}</p>}
+
+      <p className="mt-4 text-sm text-bindu-text-muted leading-relaxed">{outlet.address}</p>
+
+      {outlet.phones.length > 0 && (
+        <p className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1">
+          {outlet.phones.map((p) => (
+            <a key={p} href={telHref(p)} className="inline-flex items-center gap-2 text-sm font-semibold text-bindu-navy hover:text-bindu-orange transition-colors">
+              <Phone className="w-4 h-4 text-bindu-orange" aria-hidden="true" />
+              {p}
+            </a>
+          ))}
+        </p>
+      )}
+
       <div className="mt-6 pt-4 border-t border-bindu-border-grey flex items-center justify-between gap-4">
         <a
           href={mapsUrl(outlet)}
@@ -47,14 +63,14 @@ function OutletCard({ outlet }: { outlet: Outlet }) {
 export default function OutletsExplorer({
   retail,
   wholesale,
-  cities,
+  districts,
 }: {
   retail: Outlet[]
   wholesale: Outlet[]
-  cities: string[]
+  districts: string[]
 }) {
   const [tab, setTab] = useState<Tab>("retail")
-  const [city, setCity] = useState<string>("All")
+  const [district, setDistrict] = useState<string>("All")
   const [query, setQuery] = useState("")
 
   const list = tab === "retail" ? retail : wholesale
@@ -62,11 +78,18 @@ export default function OutletsExplorer({
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase()
     return list.filter((o) => {
-      if (tab === "retail" && city !== "All" && o.city !== city) return false
+      if (tab === "retail" && district !== "All" && o.district !== district) return false
       if (!q) return true
-      return `${o.name} ${o.city} ${o.address}`.toLowerCase().includes(q)
+      return `${o.name} ${o.district} ${o.area ?? ""} ${o.address} ${o.phones.join(" ")}`.toLowerCase().includes(q)
     })
-  }, [list, tab, city, query])
+  }, [list, tab, district, query])
+
+  const groups = useMemo(() => {
+    const order = Array.from(new Set(list.map((o) => o.district)))
+    return order
+      .map((d) => ({ district: d, items: filtered.filter((o) => o.district === d) }))
+      .filter((g) => g.items.length > 0)
+  }, [list, filtered])
 
   return (
     <div>
@@ -78,7 +101,7 @@ export default function OutletsExplorer({
             aria-selected={tab === t}
             onClick={() => {
               setTab(t)
-              setCity("All")
+              setDistrict("All")
             }}
             className={`px-5 py-3 text-xs font-bold uppercase tracking-widest border transition-colors ${
               tab === t
@@ -91,7 +114,7 @@ export default function OutletsExplorer({
         ))}
       </div>
 
-      <div className="bg-white border border-bindu-border-grey p-4 md:p-6 mb-8 space-y-4">
+      <div className="bg-white border border-bindu-border-grey p-4 md:p-6 mb-10 space-y-4">
         <label className="relative block">
           <span className="sr-only">Search outlets</span>
           <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-bindu-text-muted w-5 h-5" aria-hidden="true" />
@@ -99,39 +122,59 @@ export default function OutletsExplorer({
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search by city, area or landmark..."
+            placeholder="Search by district, area, landmark or phone number..."
             className="w-full bg-bindu-light-grey h-12 pl-12 pr-4 outline-none text-bindu-navy placeholder:text-bindu-text-muted focus:ring-2 focus:ring-bindu-orange/40"
           />
         </label>
 
         {tab === "retail" && (
-          <div className="flex flex-wrap gap-2" role="group" aria-label="Filter by city">
-            {["All", ...cities].map((c) => (
-              <button
-                key={c}
-                onClick={() => setCity(c)}
-                aria-pressed={city === c}
-                className={`px-4 py-2 text-[11px] font-bold uppercase tracking-widest border transition-colors ${
-                  city === c
-                    ? "bg-bindu-orange text-bindu-white border-bindu-orange"
-                    : "bg-white text-bindu-navy border-bindu-border-grey hover:border-bindu-orange hover:text-bindu-orange"
-                }`}
-              >
-                {c}
-              </button>
-            ))}
+          <div>
+            <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-bindu-text-muted mb-2">District</p>
+            <div className="flex flex-wrap gap-2" role="group" aria-label="Filter by district">
+              {["All", ...districts].map((d) => (
+                <button
+                  key={d}
+                  onClick={() => setDistrict(d)}
+                  aria-pressed={district === d}
+                  className={`px-4 py-2 text-[11px] font-bold uppercase tracking-widest border transition-colors ${
+                    district === d
+                      ? "bg-bindu-orange text-bindu-white border-bindu-orange"
+                      : "bg-white text-bindu-navy border-bindu-border-grey hover:border-bindu-orange hover:text-bindu-orange"
+                  }`}
+                >
+                  {d}
+                </button>
+              ))}
+            </div>
           </div>
         )}
       </div>
 
-      <p className="text-xs font-bold uppercase tracking-widest text-bindu-text-muted mb-4" aria-live="polite">
+      <p className="sr-only" aria-live="polite">
         {filtered.length} {filtered.length === 1 ? "location" : "locations"}
       </p>
 
-      {filtered.length > 0 ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
-          {filtered.map((o) => (
-            <OutletCard key={o.slug} outlet={o} />
+      {groups.length > 0 ? (
+        <div className="space-y-14">
+          {groups.map((g) => (
+            <section key={g.district} aria-labelledby={`district-${g.district}`}>
+              <div className="flex items-end justify-between gap-4 mb-6 pb-3 border-b-2 border-bindu-navy">
+                <div>
+                  <p className="text-[11px] font-bold uppercase tracking-[0.3em] text-bindu-orange">District</p>
+                  <h2 id={`district-${g.district}`} className="text-3xl md:text-4xl font-heading font-bold uppercase tracking-tight text-bindu-navy">
+                    {g.district}
+                  </h2>
+                </div>
+                <span className="text-xs font-bold uppercase tracking-widest text-bindu-text-muted">
+                  {g.items.length} {g.items.length === 1 ? "location" : "locations"}
+                </span>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+                {g.items.map((o) => (
+                  <OutletCard key={o.slug} outlet={o} />
+                ))}
+              </div>
+            </section>
           ))}
         </div>
       ) : (
@@ -140,7 +183,7 @@ export default function OutletsExplorer({
           <button
             onClick={() => {
               setQuery("")
-              setCity("All")
+              setDistrict("All")
             }}
             className="text-xs font-bold uppercase tracking-widest text-bindu-orange hover:text-bindu-navy transition-colors"
           >
