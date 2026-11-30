@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import prisma from "@/lib/prisma"
 import { requireAdmin } from "@/lib/auth"
+import { getSteadfastConfig } from "@/lib/steadfast"
 
 export async function GET(req: NextRequest) {
   const session = await requireAdmin()
@@ -30,11 +31,12 @@ export async function POST(req: NextRequest) {
   let apiResponse: any = null
 
   if (body.courier === "STEADFAST") {
-    const apiKey = process.env.STEADFAST_API_KEY
-    const secretKey = process.env.STEADFAST_SECRET_KEY
+    const cfg = await getSteadfastConfig()
+    const apiKey = cfg.apiKey
+    const secretKey = cfg.secretKey
     if (apiKey && secretKey) {
       try {
-        const res = await fetch("https://portal.steadfast.com.bd/api/v1/create_order", {
+        const res = await fetch(`${cfg.baseUrl}/create_order`, {
           method: "POST",
           headers: {
             "Api-Key": apiKey,

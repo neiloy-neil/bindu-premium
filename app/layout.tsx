@@ -77,6 +77,8 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
+const GTM_ID = "GTM-5T4DD22M";
+
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en" className={cn("font-sans", inter.variable, montserrat.variable, poppins.variable)}>
@@ -88,13 +90,13 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
 new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
 j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
-})(window,document,'script','dataLayer','GTM-KQH2N6TS');`,
+})(window,document,'script','dataLayer','${GTM_ID}');`,
         }}
       />
       <body className="antialiased text-bindu-text-dark bg-bindu-light-grey selection:bg-bindu-orange/30">
         <noscript>
           <iframe
-            src="https://www.googletagmanager.com/ns.html?id=GTM-KQH2N6TS"
+            src={`https://www.googletagmanager.com/ns.html?id=${GTM_ID}`}
             height="0" width="0"
             style={{ display: "none", visibility: "hidden" }}
           />

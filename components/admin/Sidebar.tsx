@@ -11,6 +11,7 @@ import {
   ShoppingBasket, Upload, CreditCard, Workflow, Wallet, Award, TrendingUp,
   Sliders, ChevronRight, Crown, Calendar, Warehouse, Download, LineChart, PieChart,
   Search, ChevronDown, Mail, MessageSquare, HelpCircle, Filter, Sparkles,
+  FileEdit, BellRing, ShieldAlert, Store, Repeat, MailCheck, Image as ImageIcon,
 } from "lucide-react"
 
 type NavItem = { href: string; icon: any; label: string }
@@ -38,6 +39,7 @@ const navGroups: NavGroup[] = [
       { href: "/admin/inventory",         icon: Package,     label: "Inventory" },
       { href: "/admin/products/import",   icon: Upload,      label: "Import CSV" },
       { href: "/admin/smart-collections", icon: Sparkles,    label: "Collections" },
+      { href: "/admin/fbt",               icon: Link2,       label: "Frequently Bought Together" },
     ],
   },
   {
@@ -48,6 +50,8 @@ const navGroups: NavGroup[] = [
       { href: "/admin/dispatch",        icon: Truck,          label: "Steadfast Dispatch" },
       { href: "/admin/notifications",   icon: MessageSquare,  label: "SMS & WhatsApp Engine" },
       { href: "/admin/orders/new",      icon: PlusCircle,     label: "New Order" },
+      { href: "/admin/draft-orders",    icon: FileEdit,       label: "Draft Orders" },
+      { href: "/admin/stock-alerts",    icon: BellRing,       label: "Stock Alerts" },
       { href: "/admin/returns",         icon: RotateCcw,      label: "Returns & RMA" },
       { href: "/admin/reviews",         icon: MessageSquare,  label: "Reviews" },
       { href: "/admin/qa",              icon: HelpCircle,     label: "Q&A" },
@@ -67,6 +71,10 @@ const navGroups: NavGroup[] = [
       { href: "/admin/loyalty",      icon: Gift,    label: "Loyalty Points" },
       { href: "/admin/memberships",  icon: Crown,   label: "Memberships" },
       { href: "/admin/affiliates",   icon: Link2,   label: "Affiliates" },
+      { href: "/admin/resellers",    icon: Store,   label: "Resellers" },
+      { href: "/admin/payouts",      icon: Wallet,  label: "Payouts" },
+      { href: "/admin/subscriptions", icon: Repeat, label: "Subscriptions" },
+      { href: "/admin/fraud-checker", icon: ShieldAlert, label: "Fraud Checker" },
     ],
   },
   {
@@ -81,6 +89,8 @@ const navGroups: NavGroup[] = [
       { href: "/admin/order-bumps",    icon: ChevronRight, label: "Order Bumps" },
       { href: "/admin/workflows",      icon: Workflow,     label: "Workflows" },
       { href: "/admin/campaigns",      icon: Mail,         label: "Campaigns" },
+      { href: "/admin/email-studio",   icon: MailCheck,    label: "Email Studio" },
+      { href: "/admin/subscribers",    icon: Users,        label: "Subscribers" },
     ],
   },
   {
@@ -90,6 +100,7 @@ const navGroups: NavGroup[] = [
       { href: "/admin/shipping-zones", icon: MapPin,    label: "Shipping Zones" },
       { href: "/admin/delivery",       icon: Truck,     label: "Delivery Methods" },
       { href: "/admin/locations",      icon: Warehouse, label: "Locations" },
+      { href: "/admin/shipping-labels", icon: Tag,      label: "Shipping Labels" },
     ],
   },
   {
@@ -97,6 +108,7 @@ const navGroups: NavGroup[] = [
     icon: Globe,
     items: [
       { href: "/admin/lookbook", icon: Layers,        label: "Lookbook Curator" },
+      { href: "/admin/banners",  icon: ImageIcon,     label: "Banners" },
       { href: "/admin/episodes", icon: Sparkles,      label: "Episodes" },
       { href: "/admin/blog",     icon: Globe,         label: "Blog" },
       { href: "/admin/pages",    icon: FileText,      label: "Pages" },
@@ -107,6 +119,7 @@ const navGroups: NavGroup[] = [
     label: "Analytics",
     icon: BarChart,
     items: [
+      { href: "/admin/analytics",          icon: LayoutDashboard, label: "Overview" },
       { href: "/admin/reports",            icon: BarChart,  label: "Reports" },
       { href: "/admin/analytics/products", icon: LineChart, label: "Product Analytics" },
       { href: "/admin/analytics/cohorts",  icon: PieChart,  label: "Cohort & LTV" },

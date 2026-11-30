@@ -75,8 +75,9 @@ export interface PayoutRecord {
 }
 
 /**
- * Resolves Steadfast / Packzy credentials dynamically from database Settings first,
- * with fallback to environment variables.
+ * Resolves Steadfast / Packzy credentials from the database Settings (Admin → Settings).
+ * Environment variables are intentionally not used, so a stale env value can never override
+ * what is saved in Settings. Without a saved base URL, the Packzy default is used.
  */
 export async function getSteadfastConfig(): Promise<SteadfastConfig> {
   try {
@@ -93,10 +94,10 @@ export async function getSteadfastConfig(): Promise<SteadfastConfig> {
       return acc
     }, {} as Record<string, string>)
 
-    const apiKey = map["steadfast_api_key"] || process.env.STEADFAST_API_KEY || ""
-    const secretKey = map["steadfast_secret_key"] || process.env.STEADFAST_SECRET_KEY || ""
-    const baseUrl = map["steadfast_base_url"] || process.env.STEADFAST_BASE_URL || DEFAULT_PACKZY_BASE_URL
-    const webhookSecret = map["steadfast_webhook_secret"] || map["steadfast_webhook_token"] || process.env.STEADFAST_WEBHOOK_SECRET || process.env.STEADFAST_WEBHOOK_TOKEN || ""
+    const apiKey = map["steadfast_api_key"] || ""
+    const secretKey = map["steadfast_secret_key"] || ""
+    const baseUrl = map["steadfast_base_url"] || DEFAULT_PACKZY_BASE_URL
+    const webhookSecret = map["steadfast_webhook_secret"] || map["steadfast_webhook_token"] || ""
 
     return {
       baseUrl: baseUrl.replace(/\/+$/, ""),
@@ -107,10 +108,10 @@ export async function getSteadfastConfig(): Promise<SteadfastConfig> {
     }
   } catch {
     return {
-      baseUrl: (process.env.STEADFAST_BASE_URL || DEFAULT_PACKZY_BASE_URL).replace(/\/+$/, ""),
-      apiKey: (process.env.STEADFAST_API_KEY || "").trim(),
-      secretKey: (process.env.STEADFAST_SECRET_KEY || "").trim(),
-      webhookSecret: (process.env.STEADFAST_WEBHOOK_SECRET || "").trim(),
+      baseUrl: DEFAULT_PACKZY_BASE_URL,
+      apiKey: "",
+      secretKey: "",
+      webhookSecret: "",
     }
   }
 }
