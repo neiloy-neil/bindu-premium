@@ -1,13 +1,11 @@
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { Badge } from "@/components/ui/badge"
-import { PlusCircle, Edit, Download, Upload } from "lucide-react"
+import { PlusCircle, Download, Upload } from "lucide-react"
 import Link from "next/link"
 import prisma from "@/lib/prisma"
 import ProductsFilters from "./ProductsFilters"
+import ProductsTable, { type ProductRow } from "./ProductsTable"
 import AdminPagination from "@/components/admin/AdminPagination"
-import { DuplicateButton } from "./DuplicateButton"
 import PageHeader from "@/components/admin/PageHeader"
 import { FilterTabs } from "@/components/admin/FilterTabs"
 
@@ -76,54 +74,17 @@ export default async function ProductsPage({
       <Card>
         <CardContent className="p-0">
           <ProductsFilters currentSearch={search} />
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Name</TableHead>
-                <TableHead>Category</TableHead>
-                <TableHead>Price</TableHead>
-                <TableHead>Stock (Variants)</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead className="text-right">Action</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {products.length === 0 && (
-                <TableRow>
-                  <TableCell colSpan={6} className="text-center py-6 text-muted-foreground">
-                    No products found.
-                  </TableCell>
-                </TableRow>
-              )}
-              {products.map((product: any) => {
-                const totalStock = product.variants.reduce((acc: number, curr: any) => acc + curr.stock, 0)
-                return (
-                  <TableRow key={product.id}>
-                    <TableCell className="font-medium">{product.name}</TableCell>
-                    <TableCell>{product.category?.name || "Uncategorized"}</TableCell>
-                    <TableCell>৳{Number(product.price).toLocaleString()}</TableCell>
-                    <TableCell>
-                      {totalStock}{" "}
-                      <span className="text-xs text-muted-foreground">({product.variants.length} variants)</span>
-                    </TableCell>
-                    <TableCell>
-                      <Badge variant={product.isActive ? "default" : "secondary"}>
-                        {product.isActive ? "Active" : "Inactive"}
-                      </Badge>
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <DuplicateButton productId={product.id} />
-                      <Link href={`/admin/products/${product.id}`}>
-                        <Button variant="ghost" size="icon">
-                          <Edit className="h-4 w-4" />
-                        </Button>
-                      </Link>
-                    </TableCell>
-                  </TableRow>
-                )
-              })}
-            </TableBody>
-          </Table>
+          <ProductsTable
+            products={products.map((product: any): ProductRow => ({
+              id: product.id,
+              name: product.name,
+              categoryName: product.category?.name || "Uncategorized",
+              price: Number(product.price),
+              totalStock: product.variants.reduce((acc: number, curr: any) => acc + curr.stock, 0),
+              variantCount: product.variants.length,
+              isActive: product.isActive,
+            }))}
+          />
           <AdminPagination page={page} totalPages={totalPages} basePath="/admin/products" />
         </CardContent>
       </Card>
