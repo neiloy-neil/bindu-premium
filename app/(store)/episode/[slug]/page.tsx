@@ -1,3 +1,4 @@
+import { APP_URL } from "@/lib/appUrl"
 import prisma from "@/lib/prisma"
 import { notFound } from "next/navigation"
 import Image from "next/image"
@@ -6,7 +7,7 @@ import { serialize } from "@/lib/utils"
 import type { Metadata } from "next"
 import EpisodeAddToCart from "@/components/store/EpisodeAddToCart"
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://www.bindupremiumbd.com"
+const SITE_URL = APP_URL
 
 export const revalidate = 60
 

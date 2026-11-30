@@ -1,3 +1,4 @@
+import { APP_URL } from "@/lib/appUrl"
 import prisma from "@/lib/prisma"
 import { serialize } from "@/lib/utils"
 import { notFound } from "next/navigation"
@@ -26,7 +27,7 @@ import ViewingCounter from "@/components/store/ViewingCounter"
 import FabricInspector from "@/components/store/FabricInspector"
 import CompleteTheLookPDP from "@/components/store/CompleteTheLookPDP"
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://www.bindupremiumbd.com"
+const SITE_URL = APP_URL
 
 // Cross-request cache (Next.js Data Cache, 60s TTL)
 const _fetchProduct = unstable_cache(

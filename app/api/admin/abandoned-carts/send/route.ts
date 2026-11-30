@@ -1,3 +1,4 @@
+import { APP_URL } from "@/lib/appUrl"
 import { NextResponse } from "next/server"
 import prisma from "@/lib/prisma"
 import { requireAdmin } from "@/lib/adminAuth"
@@ -41,7 +42,7 @@ export async function POST(req: Request) {
 
     await ensureComebackCoupon()
 
-    const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://www.bindupremiumbd.com"
+    const siteUrl = APP_URL
     const cartTotal = items.reduce((s: number, i: any) => s + i.price * i.quantity, 0)
 
     await sendAbandonedCartEmail({

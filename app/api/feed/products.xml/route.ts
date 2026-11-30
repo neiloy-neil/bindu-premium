@@ -1,14 +1,15 @@
 ﻿// Google Merchant Center + Facebook Catalog feed — one URL works for both.
-// Submit https://www.bindupremiumbd.com/api/feed/products.xml to:
+// Submit https://www.bindupremium.com/api/feed/products.xml to:
 //   • Google Merchant Center → Products → Feeds → File upload (or scheduled fetch)
 //   • Facebook Business Manager → Catalog → Data Sources → Data Feed
 
+import { APP_URL } from "@/lib/appUrl"
 import { NextResponse } from "next/server"
 import prisma from "@/lib/prisma"
 import { unstable_cache } from "next/cache"
 import { absoluteUrl } from "@/lib/appUrl"
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://www.bindupremiumbd.com"
+const SITE_URL = APP_URL
 
 function stripHtml(html: string | null | undefined): string {
   return (html ?? "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim().slice(0, 5000)

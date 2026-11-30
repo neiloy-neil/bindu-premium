@@ -1,7 +1,6 @@
 "use client"
 import { useEffect } from "react"
 import { useRecentlyViewed, RecentProduct } from "@/hooks/useRecentlyViewed"
-import { trackViewContent } from "@/lib/analytics"
 
 export function RecentlyViewedTracker({ product }: { product: RecentProduct }) {
   const { addItem } = useRecentlyViewed()
@@ -13,7 +12,7 @@ export function RecentlyViewedTracker({ product }: { product: RecentProduct }) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ event: "product_view", productId: product.id, value: product.price }),
     }).catch(() => {})
-    trackViewContent({ id: product.id, name: product.name, price: product.price })
+    // ViewContent for the pixel is fired by ViewContentTracker; firing it here too double-counted views
   }, [product.id])
   return null
 }

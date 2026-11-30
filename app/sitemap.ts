@@ -1,8 +1,9 @@
+import { APP_URL } from "@/lib/appUrl"
 import { MetadataRoute } from "next"
 import prisma from "@/lib/prisma"
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://www.bindupremiumbd.com"
+  const siteUrl = APP_URL
 
   const [products, categories, blogPosts, episodes, brands, collections, bundles, pages, drops] = await Promise.all([
     prisma.product.findMany({ where: { isActive: true }, select: { slug: true, updatedAt: true } }).catch(() => []),

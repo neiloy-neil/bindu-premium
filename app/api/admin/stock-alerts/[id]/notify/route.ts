@@ -1,9 +1,10 @@
+import { APP_URL } from "@/lib/appUrl"
 import { NextResponse } from "next/server"
 import prisma from "@/lib/prisma"
 import { requireAdmin } from "@/lib/adminAuth"
 import { sendBackInStockAlert } from "@/lib/email"
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://www.bindupremiumbd.com"
+const SITE_URL = APP_URL
 
 export async function POST(_req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { error } = await requireAdmin()

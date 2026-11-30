@@ -1,4 +1,5 @@
 ﻿import { NextRequest, NextResponse } from "next/server"
+import { APP_URL } from "@/lib/appUrl"
 import prisma from "@/lib/prisma"
 
 const SSL_API = process.env.SSL_MODE === "live"
@@ -15,7 +16,7 @@ export async function POST(req: NextRequest) {
   })
   if (!order) return NextResponse.json({ error: "Order not found" }, { status: 404 })
 
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://www.bindupremiumbd.com"
+  const siteUrl = APP_URL
 
   const params = new URLSearchParams({
     store_id: process.env.SSL_STORE_ID || "",

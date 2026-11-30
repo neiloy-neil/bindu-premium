@@ -1,4 +1,5 @@
 "use client"
+import { fbqSafe } from "@/lib/analytics"
 
 import { usePathname, useSearchParams } from "next/navigation"
 import { useEffect } from "react"
@@ -13,7 +14,7 @@ export default function PixelPageView() {
     const url = pathname + (searchParams.toString() ? `?${searchParams.toString()}` : "")
 
     // Re-fire Meta Pixel PageView on every client-side navigation
-    window.fbq?.("track", "PageView")
+    fbqSafe("track", "PageView")
 
     // Update GA4 page_path so single-page navigation is tracked
     // GA4_ID is read from the global gtag config already set by Analytics component

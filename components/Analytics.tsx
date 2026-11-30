@@ -32,6 +32,8 @@ export default async function Analytics() {
             function gtag(){dataLayer.push(arguments);}
             gtag('js', new Date());
             gtag('config', '${GA4_ID}', { page_path: window.location.pathname });
+            (window.__gtagPending || []).forEach(function (a) { gtag.apply(null, a); });
+            window.__gtagPending = [];
           `}</Script>
         </>
       )}
@@ -46,6 +48,8 @@ export default async function Analytics() {
             t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,
             document,'script','https://connect.facebook.net/en_US/fbevents.js');
             fbq('init', '${PIXEL_ID}');
+            (window.__fbqPending || []).forEach(function (a) { fbq.apply(null, a); });
+            window.__fbqPending = [];
           `}</Script>
           <noscript>
             <img height="1" width="1" style={{ display: "none" }}

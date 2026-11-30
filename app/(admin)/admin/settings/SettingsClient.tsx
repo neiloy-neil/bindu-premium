@@ -300,7 +300,7 @@ export function SettingsClient({
                   <Field label="Store URL" hint="Used in email links — must match your live domain">
                     <div className="relative">
                       <Globe className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground pointer-events-none" />
-                      <Input value={storeUrl} onChange={(e) => setStoreUrl(e.target.value)} placeholder="https://www.bindupremiumbd.com" className="pl-9" />
+                      <Input value={storeUrl} onChange={(e) => setStoreUrl(e.target.value)} placeholder="https://www.bindupremium.com" className="pl-9" />
                     </div>
                   </Field>
                   <Field label="Tagline">
@@ -466,7 +466,7 @@ export function SettingsClient({
 
                   <Section title="Steadfast Webhook" icon={Webhook} description="Set this URL in your Steadfast dashboard → Webhook Integration.">
                     <Field label="Callback URL">
-                      <CodeBlock value="https://bindupremiumbd.com/api/webhooks/steadfast" />
+                      <CodeBlock value="https://www.bindupremium.com/api/webhooks/steadfast" />
                     </Field>
                     <Field label="Auth Token (Bearer)">
                       <Input value={steadfastWebhookToken} onChange={(e) => setSteadfastWebhookToken(e.target.value)} placeholder="A secret token you also enter in Steadfast" />
@@ -557,7 +557,7 @@ export function SettingsClient({
 
                 <Section title="Product Feeds" icon={ExternalLink} description="Submit to Google Merchant Center and Facebook Catalog Manager to list products for free.">
                   <Field label="Feed URL">
-                    <CodeBlock value={(storeUrl || "https://www.bindupremiumbd.com") + "/api/feed/products.xml"} onCopy={() => {
+                    <CodeBlock value={(storeUrl || "https://www.bindupremium.com") + "/api/feed/products.xml"} onCopy={() => {
                       navigator.clipboard.writeText((storeUrl || window.location.origin) + "/api/feed/products.xml")
                       toast.success("Feed URL copied")
                     }} />

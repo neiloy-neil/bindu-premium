@@ -1,7 +1,8 @@
+import { APP_URL } from "@/lib/appUrl"
 import { MetadataRoute } from 'next'
 
 export default function robots(): MetadataRoute.Robots {
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://bindupremium.com'
+  const siteUrl = APP_URL
 
   return {
     rules: {

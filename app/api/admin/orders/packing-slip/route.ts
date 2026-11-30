@@ -1,4 +1,5 @@
 ﻿import { NextRequest, NextResponse } from "next/server"
+import { APP_URL } from "@/lib/appUrl"
 import prisma from "@/lib/prisma"
 import { requireAdmin } from "@/lib/adminAuth"
 
@@ -19,7 +20,7 @@ export async function GET(req: NextRequest) {
   const settings = await prisma.setting.findMany({ where: { key: { in: ["store_name"] } } })
   const map = Object.fromEntries(settings.map(s => [s.key, s.value]))
   const storeName = map.store_name || "Bindu Premium"
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://www.bindupremiumbd.com"
+  const siteUrl = APP_URL
 
   const slipsHtml = orders.map(order => {
     const d = new Date(order.createdAt)

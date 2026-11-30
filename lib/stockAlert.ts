@@ -1,3 +1,4 @@
+import { APP_URL } from "@/lib/appUrl"
 import prisma from "@/lib/prisma"
 import { sendBackInStockAlert } from "@/lib/email"
 
@@ -9,7 +10,7 @@ export async function notifyStockAlerts(variantId: string) {
   })
   if (alerts.length === 0) return
 
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://www.bindupremiumbd.com"
+  const siteUrl = APP_URL
   const variant = alerts[0].variant
   const product = variant.product
   const variantLabel = [variant.size, variant.color].filter(Boolean).join(" / ")

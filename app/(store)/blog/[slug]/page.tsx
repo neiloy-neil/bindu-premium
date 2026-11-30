@@ -1,3 +1,4 @@
+import { APP_URL } from "@/lib/appUrl"
 import prisma from "@/lib/prisma"
 import { notFound } from "next/navigation"
 import Image from "next/image"
@@ -7,7 +8,7 @@ import { serialize } from "@/lib/utils"
 import type { Metadata } from "next"
 import { ChevronLeft, ChevronRight } from "lucide-react"
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://bindupremium.com"
+const SITE_URL = APP_URL
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params

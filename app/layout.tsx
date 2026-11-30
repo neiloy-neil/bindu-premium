@@ -1,3 +1,4 @@
+import { APP_URL } from "@/lib/appUrl"
 import type { Metadata, Viewport } from "next";
 import { Inter, Montserrat, Poppins } from "next/font/google";
 import "./globals.css";
@@ -15,7 +16,7 @@ const inter = Inter({ subsets: ["latin"], variable: "--font-sans" });
 const montserrat = Montserrat({ subsets: ["latin"], variable: "--font-heading" });
 const poppins = Poppins({ weight: ["400", "500", "600", "700"], subsets: ["latin"], variable: "--font-mono" });
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://www.bindupremium.com"
+const SITE_URL = APP_URL
 
 export const viewport: Viewport = {
   themeColor: "#071B3B",

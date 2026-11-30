@@ -1,3 +1,4 @@
+import { APP_URL } from "@/lib/appUrl"
 import ShopPage, { generateMetadata as shopGenerateMetadata } from "../../shop/page"
 import type { Metadata } from "next"
 import Image from "next/image"
@@ -15,7 +16,7 @@ export async function generateMetadata({
   const metadata = await shopGenerateMetadata({ searchParams: Promise.resolve({ ...sp, category: slug }) })
   
   // Update the canonical URL for the clean path
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://www.bindupremiumbd.com"
+  const siteUrl = APP_URL
   if (metadata.alternates) {
     metadata.alternates.canonical = `${siteUrl}/category/${slug}`
   }

@@ -1,3 +1,4 @@
+import { APP_URL } from "@/lib/appUrl"
 // WhatsApp notification helper
 // Uses wa.me deep-links (works without API key) or WhatsApp Business Cloud API
 // Set WHATSAPP_API_TOKEN + WHATSAPP_PHONE_NUMBER_ID in .env to use the Cloud API.
@@ -24,7 +25,7 @@ export function buildWhatsAppMessage(params: {
 }): string {
   const { customerName, orderNumber, status, trackingNumber, note } = params
   const emoji = STATUS_EMOJI[status] ?? "📋"
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://www.bindupremiumbd.com"
+  const siteUrl = APP_URL
 
   let msg = `${emoji} *Bindu Premium Order Update*\n\nHi ${customerName},\n\nYour order *#${orderNumber}* status is now: *${status}*`
 

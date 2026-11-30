@@ -13,7 +13,7 @@ export default async function AffiliatesPage() {
   })
   return (
     <div className="space-y-4 max-w-5xl mx-auto">
-      <PageHeader title="Affiliates & Referrals" description="Manage affiliates. Share links like bindupremiumbd.com?ref=CODE" />
+      <PageHeader title="Affiliates & Referrals" description="Manage affiliates. Share links like bindupremium.com?ref=CODE" />
       <AffiliatesClient data={JSON.parse(JSON.stringify(affiliates))} />
     </div>
   )

@@ -1,3 +1,4 @@
+import { APP_URL } from "@/lib/appUrl"
 import prisma from "@/lib/prisma"
 import Image from "next/image"
 import Link from "next/link"
@@ -8,7 +9,7 @@ import type { Metadata } from "next"
 
 export const revalidate = 60
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://www.bindupremiumbd.com"
+const SITE_URL = APP_URL
 
 async function getDrop(slug: string) {
   return prisma.product.findFirst({

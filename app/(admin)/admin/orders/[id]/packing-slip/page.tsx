@@ -1,4 +1,5 @@
 ﻿import prisma from "@/lib/prisma"
+import { APP_URL } from "@/lib/appUrl"
 import { notFound } from "next/navigation"
 
 export default async function PackingSlipPage({ params }: { params: Promise<{ id: string }> }) {
@@ -89,7 +90,7 @@ export default async function PackingSlipPage({ params }: { params: Promise<{ id
 
         <div style={{ display: "flex", alignItems: "center", gap: 12, marginTop: 16, paddingTop: 12, borderTop: "1px dashed #ccc" }}>
           <img
-            src={`https://api.qrserver.com/v1/create-qr-code/?size=80x80&data=${encodeURIComponent(`${process.env.NEXT_PUBLIC_SITE_URL || "https://www.bindupremiumbd.com"}/track/${order.orderNumber}`)}`}
+            src={`https://api.qrserver.com/v1/create-qr-code/?size=80x80&data=${encodeURIComponent(`${APP_URL}/track/${order.orderNumber}`)}`}
             alt="Track order QR"
             width={80}
             height={80}

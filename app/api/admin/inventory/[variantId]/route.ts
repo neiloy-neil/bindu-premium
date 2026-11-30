@@ -1,4 +1,5 @@
 ﻿import { NextResponse, after } from "next/server"
+import { APP_URL } from "@/lib/appUrl"
 import prisma from "@/lib/prisma"
 import { requireAdmin } from "@/lib/adminAuth"
 import { sendLowStockAlert, sendBackInStockAlert, sendWishlistRestockAlert } from "@/lib/email"
@@ -42,7 +43,7 @@ export async function PATCH(
 
     // Back-in-stock: notify waiting customers when stock goes from 0 → positive
     if (stock > 0 && wasOutOfStock) {
-      const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://www.bindupremiumbd.com"
+      const siteUrl = APP_URL
       const productUrl = `${siteUrl}/shop/${variant.product.slug}`
       const variantLabel = `${variant.size} / ${variant.color}`
       const imageUrl = variant.product.images[0]?.url ?? null

@@ -19,7 +19,7 @@ function writeCookie(name: string, value: string, ttlMs: number) {
   // No explicit `domain` attribute — defaults to the exact current host.
   // The site always redirects the bare apex to www, so every visitor ends
   // up on one consistent host; a leading-dot domain on the full hostname
-  // (e.g. ".www.bindupremiumbd.com") is non-standard and some browsers treat
+  // (e.g. ".www.bindupremium.com") is non-standard and some browsers treat
   // it inconsistently, which can make the cookie invisible on the very
   // request that's supposed to read it back.
   document.cookie = `${name}=${encodeURIComponent(value)}; expires=${expires}; path=/; SameSite=Lax`

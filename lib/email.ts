@@ -1,9 +1,10 @@
+import { APP_URL } from "@/lib/appUrl"
 import nodemailer from "nodemailer"
 import prisma from "@/lib/prisma"
 
 const BRAND_NAME = "Bindu Premium"
-const DEFAULT_SITE_URL = "https://www.bindupremiumbd.com"
-const DEFAULT_FROM_EMAIL = "noreply@bindupremiumbd.com"
+const DEFAULT_SITE_URL = "https://www.bindupremium.com"
+const DEFAULT_FROM_EMAIL = "noreply@bindupremium.com"
 
 // ---------------------------------------------------------------------------
 // Transport — Setting table first (Admin → Settings), then env vars.
@@ -113,7 +114,7 @@ async function getStoreMeta() {
     name: map.store_name || BRAND_NAME,
     logo: map.store_logo || "",
     email: map.support_email || process.env.FROM_EMAIL || DEFAULT_FROM_EMAIL,
-    url: map.store_url || process.env.NEXT_PUBLIC_SITE_URL || DEFAULT_SITE_URL,
+    url: map.store_url || APP_URL,
   }
 }
 
