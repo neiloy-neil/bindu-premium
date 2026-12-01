@@ -1737,3 +1737,16 @@ model DraftOrder {
 }
 
 
+
+// Browser push subscriptions of admin devices (new order / low stock alerts even when the tab is closed)
+model PushSubscription {
+  id        String   @id @default(cuid())
+  endpoint  String   @unique
+  p256dh    String
+  auth      String
+  userId    String?
+  userAgent String?
+  createdAt DateTime @default(now())
+
+  @@map("push_subscriptions")
+}

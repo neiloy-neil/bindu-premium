@@ -231,6 +231,7 @@ export async function GET(request: NextRequest) {
           variantId: it.variantId
         })),
         isEligibleForExchange,
+        exchangeWindowDays,
         daysRemainingForExchange: Math.max(0, 7 - daysSinceDelivery)
       }
     })

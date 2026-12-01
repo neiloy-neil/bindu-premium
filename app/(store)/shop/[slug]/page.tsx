@@ -1,4 +1,5 @@
 import { APP_URL } from "@/lib/appUrl"
+import { getExchangeWindowDays } from "@/lib/exchangeWindow"
 import { dhakaDate } from "@/lib/dhaka"
 import prisma from "@/lib/prisma"
 import { serialize } from "@/lib/utils"
@@ -112,6 +113,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 }
 
 export default async function ProductDetailPage({ params }: { params: Promise<{ slug: string }> }) {
+  const exchangeDays = await getExchangeWindowDays()
   const { slug } = await params
 
   const product = await getProductBySlug(slug)
@@ -305,7 +307,7 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
             <div className="grid grid-cols-3 gap-3 mt-6 text-center">
               {[
                 { icon: Truck, label: "Fast Delivery" },
-                { icon: RefreshCw, label: "7-Day Returns" },
+                { icon: RefreshCw, label: `${exchangeDays}-Day Returns` },
                 { icon: ShieldCheck, label: "Secure Pay" },
               ].map(({ icon: Icon, label }) => (
                 <div key={label} className="flex flex-col items-center gap-1.5 bg-bindu-white rounded-xl border border-bindu-border-grey p-3">
@@ -368,7 +370,7 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
                       <RefreshCw className="w-5 h-5 text-bindu-orange shrink-0 mt-0.5" />
                       <div>
                         <p className="font-bold text-bindu-navy">Hassle-Free Returns</p>
-                        <p>Return any unworn item within 7 days of delivery.</p>
+                        <p>Return any unworn item within {exchangeDays} days of delivery.</p>
                       </div>
                     </div>
                     <div className="flex items-start gap-3">

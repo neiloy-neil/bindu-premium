@@ -2,7 +2,7 @@
 
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { cn } from "@/lib/utils"
 import {
   LayoutDashboard, ShoppingBag, ShoppingCart, Users, Package, Ticket, Gift, Truck,
@@ -10,14 +10,14 @@ import {
   Zap, Percent, Tag, RotateCcw, Globe, Link2, MapPin, Layers, ScrollText,
   ShoppingBasket, Upload, CreditCard, Workflow, Wallet, Award, TrendingUp,
   Sliders, ChevronRight, Crown, Calendar, Warehouse, Download, LineChart, PieChart,
-  Search, ChevronDown, Mail, MessageSquare, HelpCircle, Filter, Sparkles,
+  Search, ChevronDown, Star, X, Mail, MessageSquare, HelpCircle, Filter, Sparkles,
   FileEdit, BellRing, ShieldAlert, Store, Repeat, MailCheck, Image as ImageIcon,
 } from "lucide-react"
 
 type NavItem = { href: string; icon: any; label: string }
 type NavGroup = { label: string; icon: any; items: NavItem[] }
 
-// Always-visible quick-access pins — the 5 most-visited pages, one click regardless of group state
+// Default quick-access pins (the admin can pin / unpin any menu item; saved in this browser)
 const PINNED: NavItem[] = [
   { href: "/admin/orders",    icon: ShoppingCart, label: "Orders" },
   { href: "/admin/products",  icon: ShoppingBag,  label: "Products" },
@@ -48,6 +48,7 @@ const navGroups: NavGroup[] = [
     items: [
       { href: "/admin/orders",          icon: ShoppingCart,   label: "All Orders" },
       { href: "/admin/dispatch",        icon: Truck,          label: "Steadfast Dispatch" },
+      { href: "/admin/whatsapp",        icon: MessageSquare,  label: "WhatsApp Queue" },
       { href: "/admin/notifications",   icon: MessageSquare,  label: "SMS & WhatsApp Engine" },
       { href: "/admin/orders/new",      icon: PlusCircle,     label: "New Order" },
       { href: "/admin/draft-orders",    icon: FileEdit,       label: "Draft Orders" },
@@ -140,8 +141,25 @@ const navGroups: NavGroup[] = [
   },
 ]
 
+const PIN_KEY = "admin_pinned_nav"
+
 export function Sidebar() {
   const pathname = usePathname()
+  const [pins, setPins] = useState<string[]>(PINNED.map((p) => p.href))
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem(PIN_KEY)
+      if (saved) setPins(JSON.parse(saved))
+    } catch { /* storage blocked: keep the defaults */ }
+  }, [])
+  const togglePin = (href: string) =>
+    setPins((prev) => {
+      const next = prev.includes(href) ? prev.filter((h) => h !== href) : [...prev, href]
+      try {
+        localStorage.setItem(PIN_KEY, JSON.stringify(next))
+      } catch { /* ignore */ }
+      return next
+    })
   const [search, setSearch] = useState("")
 
   const defaultOpen = navGroups.reduce<Record<string, boolean>>((acc, g) => {
@@ -155,7 +173,8 @@ export function Sidebar() {
   const query = search.toLowerCase().trim()
   const toggle = (label: string) => setOpenGroups((prev) => ({ ...prev, [label]: !prev[label] }))
 
-  const allItems = navGroups.flatMap((g) => g.items)
+  const allItems = Array.from(new Map(navGroups.flatMap((g) => g.items).map((i) => [i.href, i])).values())
+  const pinnedItems = pins.map((h) => allItems.find((i) => i.href === h)).filter((i): i is NavItem => !!i)
   const filtered = query ? allItems.filter((i) => i.label.toLowerCase().includes(query)) : null
 
   const activeLink = (href: string) =>
@@ -220,22 +239,35 @@ export function Sidebar() {
           {/* Pinned quick-access — always visible, one click regardless of group state */}
           <div className="flex flex-col gap-0.5 mb-1">
             <p className="px-3 pt-1 pb-0.5 text-[10px] font-semibold uppercase tracking-wider text-slate-600">
-              Quick Access
+              Pinned
             </p>
-            {PINNED.map((item) => (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={cn(
-                  "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-all",
-                  activeLink(item.href)
-                    ? "bg-bindu-orange text-slate-900 shadow-sm"
-                    : "text-slate-400 hover:bg-white/8 hover:text-white"
-                )}
-              >
-                <item.icon className="h-4 w-4 shrink-0" />
-                {item.label}
-              </Link>
+            {pinnedItems.length === 0 && (
+              <p className="px-3 py-1 text-[11px] text-slate-600">Star any menu item to pin it here.</p>
+            )}
+            {pinnedItems.map((item) => (
+              <div key={item.href} className="group relative">
+                <Link
+                  href={item.href}
+                  className={cn(
+                    "flex items-center gap-3 rounded-lg px-3 py-2 pr-8 text-sm font-medium transition-all",
+                    activeLink(item.href)
+                      ? "bg-bindu-orange text-slate-900 shadow-sm"
+                      : "text-slate-400 hover:bg-white/8 hover:text-white"
+                  )}
+                >
+                  <item.icon className="h-4 w-4 shrink-0" />
+                  {item.label}
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => togglePin(item.href)}
+                  title="Unpin"
+                  aria-label={`Unpin ${item.label}`}
+                  className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded p-1 text-slate-500 opacity-0 group-hover:opacity-100 focus:opacity-100 hover:text-white"
+                >
+                  <X className="h-3 w-3" />
+                </button>
+              </div>
             ))}
           </div>
 
@@ -269,20 +301,34 @@ export function Sidebar() {
                     <div className="ml-2 mb-1 flex flex-col gap-0.5 border-l border-white/10 pl-3">
                       {group.items.map((item) => {
                         const isActive = activeLink(item.href)
+                        const pinned = pins.includes(item.href)
                         return (
-                          <Link
-                            key={item.href}
-                            href={item.href}
-                            className={cn(
-                              "flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-sm transition-all",
-                              isActive
-                                ? "bg-bindu-orange/15 text-bindu-orange font-medium border-l-2 border-bindu-orange -ml-[13px] pl-[14px]"
-                                : "text-slate-400 hover:bg-white/8 hover:text-white"
-                            )}
-                          >
-                            <item.icon className="h-3.5 w-3.5 shrink-0" />
-                            {item.label}
-                          </Link>
+                          <div key={item.href} className="group relative">
+                            <Link
+                              href={item.href}
+                              className={cn(
+                                "flex items-center gap-2.5 rounded-md px-2.5 py-1.5 pr-7 text-sm transition-all",
+                                isActive
+                                  ? "bg-bindu-orange/15 text-bindu-orange font-medium border-l-2 border-bindu-orange -ml-[13px] pl-[14px]"
+                                  : "text-slate-400 hover:bg-white/8 hover:text-white"
+                              )}
+                            >
+                              <item.icon className="h-3.5 w-3.5 shrink-0" />
+                              {item.label}
+                            </Link>
+                            <button
+                              type="button"
+                              onClick={() => togglePin(item.href)}
+                              title={pinned ? "Unpin from top" : "Pin to top"}
+                              aria-label={pinned ? `Unpin ${item.label}` : `Pin ${item.label} to top`}
+                              className={cn(
+                                "absolute right-1 top-1/2 -translate-y-1/2 rounded p-1 transition-opacity focus:opacity-100",
+                                pinned ? "text-bindu-orange opacity-100" : "text-slate-500 opacity-0 group-hover:opacity-100 hover:text-white"
+                              )}
+                            >
+                              <Star className={cn("h-3 w-3", pinned && "fill-current")} />
+                            </button>
+                          </div>
                         )
                       })}
                     </div>

@@ -72,10 +72,12 @@ export default function CheckoutForm({
   userId,
   userEmail = "",
   bkashMerchantNumber = "",
+  exchangeWindowDays = 7,
   nagadMerchantNumber = "",
   hasBkashGateway = true,
   hasNagadGateway = true,
 }: {
+  exchangeWindowDays?: number
   freeShippingThreshold?: number | null
   shippingChargeAmount?: number
   shippingZones?: ShippingZone[]
@@ -927,7 +929,7 @@ export default function CheckoutForm({
               <div className="grid grid-cols-3 gap-2 text-center text-[10px] text-slate-500 pt-2 border-t border-slate-100">
                 <div className="flex flex-col items-center gap-1">
                   <ShieldCheck className="w-4 h-4 text-emerald-600" />
-                  <span>7-Day Size Guarantee</span>
+                  <span>{exchangeWindowDays}-Day Size Guarantee</span>
                 </div>
                 <div className="flex flex-col items-center gap-1">
                   <Truck className="w-4 h-4 text-blue-600" />

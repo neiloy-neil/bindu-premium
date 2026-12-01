@@ -44,8 +44,10 @@ export function ExchangePortalModal({
   orderNumber,
   items,
   isOpen,
-  onClose
+  onClose,
+  windowDays = 7,
 }: {
+  windowDays?: number
   orderId: string
   orderNumber: string
   items: ExchangeItem[]
@@ -116,7 +118,7 @@ export function ExchangePortalModal({
           <div className="flex items-center gap-2.5">
             <RotateCcw className="w-5 h-5 text-amber-400" />
             <div>
-              <h3 className="text-sm font-bold uppercase tracking-widest">7-Day Size & Color Exchange</h3>
+              <h3 className="text-sm font-bold uppercase tracking-widest">{windowDays}-Day Size & Color Exchange</h3>
               <p className="text-[10px] text-slate-300">Order #{orderNumber} • Hassle-Free Doorstep Reverse Pickup</p>
             </div>
           </div>
@@ -235,7 +237,7 @@ export function ExchangePortalModal({
               <div className="p-3.5 bg-emerald-50 border border-emerald-200 rounded flex items-center gap-3">
                 <ShieldCheck className="w-5 h-5 text-emerald-600 shrink-0" />
                 <p className="text-[11px] text-emerald-900 leading-snug">
-                  <strong>Complimentary Service:</strong> Reverse doorstep pickup and delivery of replacement size are 100% free of charge under Bindu&apos;s 7-Day Guarantee.
+                  <strong>Complimentary Service:</strong> Reverse doorstep pickup and delivery of replacement size are 100% free of charge under Bindu&apos;s {windowDays}-Day Guarantee.
                 </p>
               </div>
 

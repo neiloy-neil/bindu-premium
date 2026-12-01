@@ -894,6 +894,41 @@ export async function sendAdminLowStockAlert(data: {
   await sendMail(adminEmail, `Low stock: ${data.productName} (${data.size}/${data.color}) — ${data.stock} left`, baseTemplate(store, content))
 }
 
+export async function sendAdminDailySummary(d: {
+  dateLabel: string
+  placed: number
+  placedValue: number
+  delivered: number
+  netSales: number
+  pending: number
+  partialReview: number
+  lowStock: number
+  outOfStock: number
+}) {
+  const store = await getStoreMeta()
+  const adminEmail = await getAdminEmail()
+  if (!adminEmail) return
+  const tk = (n: number) => "৳" + Math.round(n).toLocaleString("en-US")
+  const content = `
+    <h1 style="font-size:22px;font-weight:700;margin-bottom:6px">Daily summary — ${d.dateLabel}</h1>
+    <p class="muted">Yesterday at ${store.name}, plus what needs your attention today.</p>
+    <hr class="divider">
+    <div class="grid-2">
+      <div><div class="label">Orders placed</div><div class="value">${d.placed} (${tk(d.placedValue)})</div></div>
+      <div><div class="label">Net sales (delivered)</div><div class="value">${tk(d.netSales)}</div></div>
+    </div>
+    <div class="grid-2" style="margin-top:0">
+      <div><div class="label">Delivered orders</div><div class="value">${d.delivered}</div></div>
+      <div><div class="label">Waiting for confirmation</div><div class="value">${d.pending}</div></div>
+    </div>
+    <div class="grid-2" style="margin-top:0">
+      <div><div class="label">Partial deliveries to review</div><div class="value">${d.partialReview}</div></div>
+      <div><div class="label">Low / out of stock</div><div class="value">${d.lowStock} / ${d.outOfStock}</div></div>
+    </div>
+    <a href="${store.url}/admin" class="btn">Open dashboard →</a>`
+  await sendMail(adminEmail, `Daily summary — ${d.dateLabel}: ${d.placed} orders, ${tk(d.netSales)} net sales`, baseTemplate(store, content))
+}
+
 // ---------------------------------------------------------------------------
 // Lifecycle notices: out-for-delivery, payments, loyalty, referral, partner, payouts
 // Data-driven so the live sender and the Email Studio preview share one source.

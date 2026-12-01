@@ -1,4 +1,5 @@
 import type { Metadata } from "next"
+import { getContactInfo } from "@/lib/contactInfo"
 import Link from "next/link"
 import { Phone, Mail, MessageSquare, MapPin } from "lucide-react"
 import ContactForm from "@/components/store/ContactForm"
@@ -8,7 +9,8 @@ export const metadata: Metadata = {
   description: "Questions about an order, sizing, styling or wholesale? Send Bindu Premium a message and our team will reply.",
 }
 
-export default function ContactPage() {
+export default async function ContactPage() {
+  const contact = await getContactInfo()
   return (
     <div className="bg-bindu-light-grey min-h-screen pb-32">
       {/* Header */}
@@ -35,7 +37,7 @@ export default function ContactPage() {
                   <Phone className="w-6 h-6 text-bindu-orange mt-1" />
                   <div>
                     <h3 className="text-sm font-bold uppercase tracking-widest text-bindu-navy mb-1">Phone Support</h3>
-                    <p className="text-bindu-text-muted mb-1">+880 1700 000000</p>
+                    <p className="text-bindu-text-muted mb-1">{contact.phone}</p>
                     <p className="text-xs text-bindu-text-muted">Saturday - Thursday, 10am - 6pm</p>
                   </div>
                 </div>
@@ -44,7 +46,7 @@ export default function ContactPage() {
                   <Mail className="w-6 h-6 text-bindu-orange mt-1" />
                   <div>
                     <h3 className="text-sm font-bold uppercase tracking-widest text-bindu-navy mb-1">Email</h3>
-                    <p className="text-bindu-text-muted mb-1">support@bindupremium.com</p>
+                    <p className="text-bindu-text-muted mb-1">{contact.email}</p>
                     <p className="text-xs text-bindu-text-muted">We aim to reply within 24 hours.</p>
                   </div>
                 </div>
@@ -53,8 +55,8 @@ export default function ContactPage() {
                   <MessageSquare className="w-6 h-6 text-bindu-orange mt-1" />
                   <div>
                     <h3 className="text-sm font-bold uppercase tracking-widest text-bindu-navy mb-1">WhatsApp</h3>
-                    <p className="text-bindu-text-muted mb-2">+880 1700 000000</p>
-                    <a href="https://wa.me/8801700000000" target="_blank" rel="noopener noreferrer" className="text-xs font-bold uppercase tracking-widest text-bindu-orange hover:text-bindu-navy transition-colors">
+                    <p className="text-bindu-text-muted mb-2">{contact.phone}</p>
+                    <a href={`https://wa.me/${contact.whatsapp}`} target="_blank" rel="noopener noreferrer" className="text-xs font-bold uppercase tracking-widest text-bindu-orange hover:text-bindu-navy transition-colors">
                       Message Us Now
                     </a>
                   </div>

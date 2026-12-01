@@ -1,4 +1,5 @@
 import CheckoutForm from "@/components/store/CheckoutForm"
+import { getExchangeWindowDays } from "@/lib/exchangeWindow"
 import { ShieldCheck } from "lucide-react"
 import prisma from "@/lib/prisma"
 import { auth } from "@/lib/auth"
@@ -6,6 +7,7 @@ import { isBkashConfigured } from "@/lib/bkash"
 import TrackCheckoutStart from "@/components/store/TrackCheckoutStart"
 
 export default async function CheckoutPage() {
+  const exchangeWindowDays = await getExchangeWindowDays()
   const session = await auth()
   const userId = session?.user?.id
   const userEmail = session?.user?.email ?? ""
@@ -65,6 +67,7 @@ export default async function CheckoutPage() {
 
         <TrackCheckoutStart />
         <CheckoutForm
+          exchangeWindowDays={exchangeWindowDays}
           bkashMerchantNumber={bkashMerchantNumber}
           nagadMerchantNumber={nagadMerchantNumber}
           hasBkashGateway={hasBkashGateway}

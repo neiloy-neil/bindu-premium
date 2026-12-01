@@ -1,9 +1,12 @@
 "use client"
 
 import { useState, useEffect, useRef } from "react"
+import { Skeleton } from "@/components/ui/skeleton"
 import Link from "next/link"
-import { Bell, ShoppingCart, PackageX, RotateCcw, Undo2, UserPlus, Mail, CheckCheck, Loader2, Package2 } from "lucide-react"
+import { Settings2, Bell, ShoppingCart, PackageX, RotateCcw, Undo2, UserPlus, Mail, CheckCheck, Loader2, Package2 } from "lucide-react"
 import { cn } from "@/lib/utils"
+import { toast } from "sonner"
+import NotificationSettingsPanel, { SOUND_KEY, playNotificationSound } from "@/components/admin/NotificationSettingsPanel"
 
 type Notification = {
   id: string
@@ -54,20 +57,70 @@ export default function AdminNotificationBell() {
   const [unreadCount, setUnreadCount] = useState(0)
   const [summary, setSummary] = useState<Summary>({ pendingOrders: 0, lowStock: 0, pendingReturns: 0 })
   const ref = useRef<HTMLDivElement>(null)
+  const [showSettings, setShowSettings] = useState(false)
+  const [soundOn, setSoundOn] = useState(true)
+  const seenIds = useRef<Set<string> | null>(null)
+  const soundRef = useRef(true)
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem(SOUND_KEY)
+      const on = saved !== "0"
+      setSoundOn(on)
+      soundRef.current = on
+    } catch { /* default on */ }
+  }, [])
+
+  const changeSound = (on: boolean) => {
+    setSoundOn(on)
+    soundRef.current = on
+    try {
+      localStorage.setItem(SOUND_KEY, on ? "1" : "0")
+    } catch { /* ignore */ }
+  }
+
+  // Live updates: every 30s (tab visible) fetch the light payload; brand-new unread alerts pop up as a toast + sound.
+  const applyPayload = (d: any, announce: boolean) => {
+    const list: Notification[] = d.notifications || []
+    if (announce && seenIds.current) {
+      const fresh = list.filter((n) => !n.read && !seenIds.current!.has(n.id)).reverse()
+      fresh.slice(0, 3).forEach((n) =>
+        toast(n.title, {
+          description: n.message,
+          action: n.link ? { label: "Open", onClick: () => (window.location.href = n.link!) } : undefined,
+          duration: 8000,
+        })
+      )
+      if (fresh.length > 0 && soundRef.current) playNotificationSound()
+    }
+    seenIds.current = new Set(list.map((n) => n.id))
+    setNotifications(list)
+    setUnreadCount(d.unreadCount || 0)
+    setSummary({ pendingOrders: d.pendingOrders || 0, lowStock: d.lowStock || 0, pendingReturns: d.pendingReturns || 0 })
+  }
+
+  useEffect(() => {
+    const poll = async () => {
+      if (document.visibilityState !== "visible") return
+      try {
+        const res = await fetch("/api/admin/notifications/poll")
+        if (res.ok) applyPayload(await res.json(), true)
+      } catch { /* offline: try again next tick */ }
+    }
+    const id = setInterval(poll, 30000)
+    document.addEventListener("visibilitychange", poll)
+    return () => {
+      clearInterval(id)
+      document.removeEventListener("visibilitychange", poll)
+    }
+  }, [])
 
   const load = async () => {
     setLoading(true)
     try {
       const res = await fetch("/api/admin/notifications")
       if (res.ok) {
-        const d = await res.json()
-        setNotifications(d.notifications || [])
-        setUnreadCount(d.unreadCount || 0)
-        setSummary({
-          pendingOrders: d.pendingOrders || 0,
-          lowStock: d.lowStock || 0,
-          pendingReturns: d.pendingReturns || 0,
-        })
+        applyPayload(await res.json(), false)
       }
     } catch {
     } finally {
@@ -136,6 +189,15 @@ export default function AdminNotificationBell() {
         <div className="fixed inset-x-2 top-14 sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-1 sm:w-96 max-h-[75vh] flex flex-col rounded-xl border bg-popover shadow-lg z-50 overflow-hidden text-xs">
           <div className="flex items-center justify-between px-3.5 py-2.5 border-b">
             <p className="text-sm font-semibold">Notifications</p>
+            <button
+              type="button"
+              onClick={() => setShowSettings((v) => !v)}
+              title="Notification settings"
+              aria-label="Notification settings"
+              className={cn("ml-auto mr-2 rounded p-1 text-muted-foreground hover:text-foreground", showSettings && "bg-muted text-foreground")}
+            >
+              <Settings2 className="h-3.5 w-3.5" />
+            </button>
             {unreadCount > 0 && (
               <button
                 onClick={markAllRead}
@@ -145,6 +207,8 @@ export default function AdminNotificationBell() {
               </button>
             )}
           </div>
+
+          {showSettings && <NotificationSettingsPanel soundOn={soundOn} onSoundChange={changeSound} />}
 
           {chips.length > 0 && (
             <div className="flex flex-wrap gap-1.5 px-3.5 py-2 border-b">
@@ -163,8 +227,16 @@ export default function AdminNotificationBell() {
 
           <div className="flex-1 overflow-y-auto">
             {loading && notifications.length === 0 ? (
-              <div className="py-10 flex items-center justify-center text-muted-foreground">
-                <Loader2 className="h-4 w-4 animate-spin" />
+              <div className="divide-y" role="status" aria-label="Loading notifications">
+                {Array.from({ length: 4 }, (_, i) => (
+                  <div key={i} className="flex gap-3 p-3">
+                    <Skeleton className="h-8 w-8 shrink-0 rounded-full" />
+                    <div className="flex-1 space-y-2">
+                      <Skeleton className="h-3.5 w-3/4" />
+                      <Skeleton className="h-3 w-full" />
+                    </div>
+                  </div>
+                ))}
               </div>
             ) : notifications.length === 0 ? (
               <div className="py-10 text-center text-muted-foreground">

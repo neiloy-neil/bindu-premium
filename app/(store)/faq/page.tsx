@@ -1,4 +1,5 @@
 import Link from "next/link"
+import { getExchangeWindowDays } from "@/lib/exchangeWindow"
 import { Accordion } from "@/components/premium/Accordion"
 
 export const metadata = {
@@ -6,7 +7,7 @@ export const metadata = {
   description: "Frequently Asked Questions about Bindu Premium orders, shipping, and returns.",
 }
 
-const faqData = [
+const buildFaqData = (days: number) => [
   {
     category: "Orders & Payment",
     items: [
@@ -53,7 +54,7 @@ const faqData = [
       {
         id: "returns-1",
         title: "What is your return policy?",
-        content: "We offer a 7-day return and exchange policy from the date of delivery. Items must be unworn, unwashed, and have all original tags attached. Please note that sale items and undergarments are final sale."
+        content: `We offer a ${days}-day return and exchange policy from the date of delivery. Items must be unworn, unwashed, and have all original tags attached. Please note that sale items and undergarments are final sale.`
       },
       {
         id: "returns-2",
@@ -84,7 +85,8 @@ const faqData = [
   }
 ]
 
-export default function FAQPage() {
+export default async function FAQPage() {
+  const faqData = buildFaqData(await getExchangeWindowDays())
   return (
     <div className="bg-bindu-light-grey min-h-screen pb-32">
       {/* Header */}

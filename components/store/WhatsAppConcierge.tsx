@@ -38,6 +38,12 @@ export default function WhatsAppConcierge({ phone }: { phone: string }) {
     isProductPage
       ? { label: "Question about this product", message: () => `Hi Bindu Premium! I have a question about "${pageTitle()}" (${pageUrl()}). Could you help me?` }
       : { label: "General shopping question", message: () => `Hi Bindu Premium! I have a question about your products. Could you help me?` },
+    ...(isProductPage
+      ? [
+          { label: "Is it in stock in my size?", message: () => `Hi Bindu Premium! Is "${pageTitle()}" available in my size? ${pageUrl()}` },
+          { label: "I want to order this", message: () => `Hi Bindu Premium! I'd like to order "${pageTitle()}" (${pageUrl()}). Size: ___  Delivery area: ___` },
+        ]
+      : []),
     { label: "Help with an existing order", message: () => `Hi Bindu Premium! I need help with an order I placed. Could someone assist me?` },
     { label: "Sizing & fit help", message: () => `Hi Bindu Premium! I'd like some help choosing the right size. Could you assist me?` },
     { label: "Something else", message: () => `Hi Bindu Premium! I have a question. Could you help me?` },

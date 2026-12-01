@@ -51,7 +51,7 @@ export default async function StoreLayout({
       settingsMap.store_description ||
       "Bangladesh's premier premium fashion brand. Export quality menswear crafted for comfort, confidence, and style.",
     supportEmail: settingsMap.support_email || "support@bindupremium.com.bd",
-    supportPhone: settingsMap.support_phone || "+880 1700 000000",
+    supportPhone: settingsMap.support_phone || "+8801602024452",
     socialFacebook: settingsMap.social_facebook || "https://www.facebook.com/bindupremium.bd/",
     socialInstagram: settingsMap.social_instagram || "https://www.instagram.com/bindu_wearbd",
     socialTiktok: settingsMap.social_tiktok || "",
@@ -86,7 +86,7 @@ export default async function StoreLayout({
       </main>
       <PremiumFooter branding={branding} categories={categories} />
       <CompareBar />
-      <WhatsAppConcierge phone={settingsMap.whatsapp_concierge_number || ""} />
+      <WhatsAppConcierge phone={settingsMap.whatsapp_concierge_number || "8801602024452"} />
       <MobileBottomNav />
     </div>
   );

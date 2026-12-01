@@ -40,6 +40,10 @@ function OrderTrackingContent() {
   const [isLoading, setIsLoading] = useState(false)
   const [orders, setOrders] = useState<any[]>([])
   const [selectedOrder, setSelectedOrder] = useState<any>(null)
+  const [waNumber, setWaNumber] = useState("8801602024452")
+  useEffect(() => {
+    fetch("/api/store/contact-info").then((r) => r.json()).then((d) => d?.whatsapp && setWaNumber(d.whatsapp)).catch(() => {})
+  }, [])
   const [errorMessage, setErrorMessage] = useState("")
   const [exchangeModalOpen, setExchangeModalOpen] = useState(false)
 
@@ -94,10 +98,10 @@ function OrderTrackingContent() {
   const activeIndex = selectedOrder ? getActiveStepIndex(selectedOrder.status) : 0
 
   const whatsappConciergeUrl = selectedOrder
-    ? `https://wa.me/8801700000000?text=${encodeURIComponent(
+    ? `https://wa.me/${waNumber}?text=${encodeURIComponent(
         `Hello Bindu Concierge, I would like live assistance for my Order #${selectedOrder.orderNumber} (Phone: ${selectedOrder.shippingPhone}).`
       )}`
-    : `https://wa.me/8801700000000?text=${encodeURIComponent(
+    : `https://wa.me/${waNumber}?text=${encodeURIComponent(
         `Hello Bindu Concierge, I need assistance tracking my parcel.`
       )}`
 
@@ -384,7 +388,7 @@ function OrderTrackingContent() {
                 <div className="p-4 bg-emerald-50/80 border border-emerald-200 rounded-lg flex items-start gap-3 mt-4">
                   <ShieldCheck className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
                   <div className="text-xs text-emerald-900">
-                    <strong className="block font-bold">Bindu 7-Day Hassle-Free Size Guarantee</strong>
+                    <strong className="block font-bold">Bindu {selectedOrder.exchangeWindowDays ?? 7}-Day Hassle-Free Size Guarantee</strong>
                     <p className="mt-0.5 text-emerald-800 leading-relaxed">
                       If the fit isn&apos;t absolute perfection, exchange for a different size or color with 0-taka reverse pickup right from your doorstep.
                     </p>
@@ -444,6 +448,7 @@ function OrderTrackingContent() {
           orderId={selectedOrder.id}
           orderNumber={selectedOrder.orderNumber}
           items={selectedOrder.items}
+          windowDays={selectedOrder.exchangeWindowDays ?? 7}
           isOpen={exchangeModalOpen}
           onClose={() => setExchangeModalOpen(false)}
         />

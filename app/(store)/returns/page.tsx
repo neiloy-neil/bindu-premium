@@ -1,4 +1,5 @@
 import Link from "next/link"
+import { getExchangeWindowDays } from "@/lib/exchangeWindow"
 import { RefreshCcw, ShieldAlert, BadgeInfo } from "lucide-react"
 
 export const metadata = {
@@ -6,7 +7,8 @@ export const metadata = {
   description: "Bindu Premium's return policy, exchange procedures, and defective item handling.",
 }
 
-export default function ReturnsPage() {
+export default async function ReturnsPage() {
+  const days = await getExchangeWindowDays()
   return (
     <div className="bg-bindu-light-grey min-h-screen pb-32">
       {/* Header */}
@@ -26,8 +28,8 @@ export default function ReturnsPage() {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mb-16 pb-16 border-b border-bindu-border-grey">
             <div className="flex flex-col items-center text-center">
               <RefreshCcw className="w-8 h-8 text-bindu-orange mb-4" />
-              <h3 className="text-sm font-bold uppercase tracking-widest text-bindu-navy mb-2">7-Day Window</h3>
-              <p className="text-sm text-bindu-text-muted">Return or exchange within 7 days of delivery.</p>
+              <h3 className="text-sm font-bold uppercase tracking-widest text-bindu-navy mb-2">{days}-Day Window</h3>
+              <p className="text-sm text-bindu-text-muted">Return or exchange within {days} days of delivery.</p>
             </div>
             
             <div className="flex flex-col items-center text-center">
@@ -48,14 +50,14 @@ export default function ReturnsPage() {
               Our Return Policy
             </h2>
             <p className="text-bindu-text-muted mb-6">
-              Bindu Premium accepts returns and exchanges on full-priced merchandise that has not been worn, altered, or washed, and with all original tags attached. Returns must be initiated within 7 days of receiving your order.
+              Bindu Premium accepts returns and exchanges on full-priced merchandise that has not been worn, altered, or washed, and with all original tags attached. Returns must be initiated within {days} days of receiving your order.
             </p>
             
             <h3 className="text-xl font-heading font-bold text-bindu-navy uppercase tracking-tight mb-4 mt-12">
               How to Initiate a Return or Exchange
             </h3>
             <ol className="list-decimal pl-5 space-y-4 text-bindu-text-muted mb-12">
-              <li><strong>Contact Support:</strong> Reach out to our customer service team via <Link href="/contact" className="text-bindu-orange hover:underline font-medium">Contact Form</Link> or WhatsApp within 7 days of delivery. Include your Order ID and reason for return.</li>
+              <li><strong>Contact Support:</strong> Reach out to our customer service team via <Link href="/contact" className="text-bindu-orange hover:underline font-medium">Contact Form</Link> or WhatsApp within {days} days of delivery. Include your Order ID and reason for return.</li>
               <li><strong>Approval & Pickup:</strong> Once approved, we will arrange a reverse pickup from your delivery address within 2-3 business days.</li>
               <li><strong>Quality Check:</strong> Upon receiving the item at our facility, our quality control team will inspect the garment.</li>
               <li><strong>Resolution:</strong> If the item passes inspection, we will dispatch your requested exchange item or process your refund within 3 business days.</li>

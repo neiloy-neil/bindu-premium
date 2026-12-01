@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation"
 import PartialDeliveryPanel from "@/components/admin/PartialDeliveryPanel"
 import ExchangePanel from "@/components/admin/ExchangePanel"
 import ApplyDiscountModal from "@/components/admin/ApplyDiscountModal"
+import WhatsAppTemplateMenu from "@/components/admin/WhatsAppTemplateMenu"
 import {
   Printer, AlertTriangle, ShieldCheck, MessageCircle, Check, RefreshCw, Truck, Edit, Package,
   ArrowLeft, Phone, PhoneCall, User, Clock, ExternalLink, Copy, FileText, Send, Mail, Zap, X, Tag,
@@ -859,6 +860,7 @@ export default function OrderDetailsClient({
             <div className="flex items-center justify-between">
               <h2 className="text-xs font-bold uppercase tracking-wider text-bindu-navy">Customer &amp; shipping</h2>
               <div className="flex items-center gap-2">
+                <WhatsAppTemplateMenu order={order} orderId={order.id} sentTags={order.tags ?? []} />
                 {riskLevel && (
                   <span className={cn("px-2 py-0.5 rounded-md text-[10px] font-black border uppercase tracking-wider", RISK_BADGE_CLASS[riskLevel] || RISK_BADGE_CLASS.NEW)}>
                     {riskLevel === "NEW" ? "New" : `${riskLevel} risk`}
