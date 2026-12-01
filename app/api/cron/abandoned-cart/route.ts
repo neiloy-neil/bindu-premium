@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server"
 import prisma from "@/lib/prisma"
 import { sendAbandonedCartEmail } from "@/lib/email"
+import { requireCronSecret } from "../_auth"
 
 // Vercel Cron / Supabase pg_cron: GET /api/cron/abandoned-cart
 // Secured by CRON_SECRET (Authorization: Bearer, x-cron-secret header or ?secret=)
@@ -21,13 +22,8 @@ async function ensureComebackCoupon() {
 }
 
 export async function GET(req: Request) {
-  const secret =
-    req.headers.get("authorization")?.replace(/^Bearer\s+/i, "") ||
-    req.headers.get("x-cron-secret") ||
-    new URL(req.url).searchParams.get("secret")
-  if (!process.env.CRON_SECRET || secret !== process.env.CRON_SECRET) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
-  }
+  const denied = requireCronSecret(req)
+  if (denied) return denied
 
   // Admin kill-switch: only an explicit "false" disables the sequence.
   const setting = await prisma.setting.findUnique({ where: { key: "abandoned_cart_email_enabled" } })

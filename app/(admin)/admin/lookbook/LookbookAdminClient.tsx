@@ -268,11 +268,11 @@ export function LookbookAdminClient({
                   </div>
 
                   <div className="p-2.5 bg-neutral-50 dark:bg-neutral-900 rounded border border-neutral-100 dark:border-neutral-800 space-y-1 text-xs">
-                    <div className="flex justify-between text-neutral-600 dark:text-neutral-400">
+                    <div className="flex flex-wrap gap-2 justify-between text-neutral-600 dark:text-neutral-400">
                       <span>Hotspots Linked</span>
                       <span className="font-bold text-neutral-900 dark:text-neutral-100">{look.items.length} garments</span>
                     </div>
-                    <div className="flex justify-between text-neutral-600 dark:text-neutral-400">
+                    <div className="flex flex-wrap gap-2 justify-between text-neutral-600 dark:text-neutral-400">
                       <span>Bundle Price</span>
                       <span className="font-mono font-bold text-neutral-900 dark:text-neutral-100">
                         ৳{bundledPrice.toLocaleString()} <span className="text-[10px] text-amber-600">({look.bundleDiscountPct}% OFF)</span>
@@ -282,7 +282,7 @@ export function LookbookAdminClient({
                 </CardContent>
               </div>
 
-              <div className="p-4 pt-0 border-t border-neutral-100 dark:border-neutral-800 flex items-center justify-between gap-2 mt-2">
+              <div className="p-4 pt-0 border-t border-neutral-100 dark:border-neutral-800 flex flex-wrap items-center justify-between gap-2 mt-2">
                 <Button
                   variant="outline"
                   size="sm"
@@ -317,7 +317,7 @@ export function LookbookAdminClient({
 
       {/* Editor Modal */}
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-        <DialogContent className="max-w-5xl max-h-[90vh] overflow-y-auto">
+        <DialogContent className="max-w-[calc(100%-1rem)] max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="text-lg font-bold flex items-center gap-2">
               <Sparkles className="w-5 h-5 text-amber-600" />
@@ -381,7 +381,7 @@ export function LookbookAdminClient({
                 
                 {/* Visual Canvas (7 cols) */}
                 <div className="lg:col-span-7 space-y-2">
-                  <div className="flex justify-between items-center text-xs font-bold text-neutral-700 dark:text-neutral-300 uppercase tracking-wider">
+                  <div className="flex flex-wrap gap-2 justify-between items-center text-xs font-bold text-neutral-700 dark:text-neutral-300 uppercase tracking-wider">
                     <span>Campaign Interactive Canvas</span>
                     <span className="text-[11px] text-amber-600 font-normal normal-case">
                       {selectedPinIndex !== null ? `Repositioning Pin #${selectedPinIndex + 1} · Click photo` : "Click photo to drop a new pin"}
@@ -437,7 +437,7 @@ export function LookbookAdminClient({
 
                 {/* Pin & Product Inspector (5 cols) */}
                 <div className="lg:col-span-5 space-y-4">
-                  <div className="flex justify-between items-center">
+                  <div className="flex flex-wrap gap-2 justify-between items-center">
                     <h4 className="text-xs font-bold uppercase tracking-wider text-neutral-700 dark:text-neutral-300">
                       Hotspots ({editingLook.items.length})
                     </h4>
@@ -489,7 +489,7 @@ export function LookbookAdminClient({
                         />
                       </div>
 
-                      <div className="grid grid-cols-2 gap-3">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div className="space-y-1.5">
                           <label className="text-[10px] font-bold uppercase tracking-wider text-neutral-500">Category</label>
                           <Input
@@ -545,7 +545,7 @@ export function LookbookAdminClient({
                               key={prod.id}
                               type="button"
                               onClick={() => handleLinkProduct(prod)}
-                              className="w-full text-left p-1.5 text-xs hover:bg-neutral-100 dark:hover:bg-neutral-900 rounded flex justify-between items-center"
+                              className="w-full text-left p-1.5 text-xs hover:bg-neutral-100 dark:hover:bg-neutral-900 rounded flex flex-wrap gap-2 justify-between items-center"
                             >
                               <span className="font-medium truncate">{prod.name}</span>
                               <span className="font-mono text-neutral-500 shrink-0">৳{prod.price}</span>
@@ -560,7 +560,7 @@ export function LookbookAdminClient({
               </div>
 
               {/* Modal Footer */}
-              <div className="flex justify-end gap-3 pt-4 border-t border-neutral-200 dark:border-neutral-800">
+              <div className="flex flex-wrap justify-end gap-3 pt-4 border-t border-neutral-200 dark:border-neutral-800">
                 <Button variant="outline" onClick={() => setIsDialogOpen(false)}>
                   Cancel
                 </Button>

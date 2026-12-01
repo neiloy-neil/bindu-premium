@@ -1,15 +1,14 @@
 import { NextRequest, NextResponse } from "next/server"
 import prisma from "@/lib/prisma"
 import { sendReviewRequest } from "@/lib/email"
+import { requireCronSecret } from "../_auth"
 
 // Called by Supabase pg_cron (Vercel Cron was removed from vercel.json to
 // avoid duplicate/triple firing — see abandoned-cart route for the same note)
 // Sends "How was your order?" emails 3 days after delivery
 export async function GET(req: NextRequest) {
-  const authHeader = req.headers.get("authorization")
-  if (authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
-  }
+  const denied = requireCronSecret(req)
+  if (denied) return denied
 
   const threeDaysAgo = new Date(Date.now() - 3 * 24 * 60 * 60 * 1000)
   const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000)

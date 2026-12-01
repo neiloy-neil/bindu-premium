@@ -108,7 +108,7 @@ export default function PriceRulesClient({ data }: { data: PriceRule[] }) {
                 <Input type="number" value={form.minQty} onChange={e => setForm({ ...form, minQty: e.target.value })} placeholder="5" />
               </div>
             )}
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="text-sm font-medium">Discount type</label>
                 <Select value={form.discountType} onValueChange={v => setForm({ ...form, discountType: v ?? form.discountType })}>
@@ -159,7 +159,7 @@ export default function PriceRulesClient({ data }: { data: PriceRule[] }) {
                 </TableCell>
                 <TableCell><Switch checked={r.isActive} onCheckedChange={() => toggleActive(r)} /></TableCell>
                 <TableCell className="text-right">
-                  <div className="flex justify-end gap-1">
+                  <div className="flex flex-wrap justify-end gap-1">
                     <Button size="sm" variant="ghost" onClick={() => openEdit(r)}><Pencil className="w-4 h-4" /></Button>
                     <Button size="sm" variant="ghost" className="text-destructive" onClick={() => handleDelete(r.id)}><Trash2 className="w-4 h-4" /></Button>
                   </div>

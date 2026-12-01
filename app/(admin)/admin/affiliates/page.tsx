@@ -8,7 +8,7 @@ export default async function AffiliatesPage() {
   const session = await requireAdmin()
   if (!session) redirect("/login")
   const affiliates = await prisma.affiliate.findMany({
-    include: { _count: { select: { clicks: true, conversions: true } } },
+    include: { _count: { select: { clicks: true, conversions: true } }, coupon: { select: { code: true } } },
     orderBy: { createdAt: "desc" },
   })
   return (

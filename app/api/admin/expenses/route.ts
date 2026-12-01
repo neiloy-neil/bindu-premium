@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server"
+import { parseDhaka } from "@/lib/dhaka"
 import prisma from "@/lib/prisma"
 import { requireAdmin } from "@/lib/adminAuth"
 
@@ -44,7 +45,7 @@ export async function POST(req: Request) {
       data: {
         category,
         amount: Number(amount),
-        date: date ? new Date(date) : new Date(),
+        date: date ? parseDhaka(date) : new Date(),
         note,
       },
     })

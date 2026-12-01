@@ -18,7 +18,8 @@ export type CustomerRisk = {
 }
 
 const FAILED_STATUSES = ["CANCELLED", "RETURNED"] as const
-const SETTLED_STATUSES = ["DELIVERED", "CANCELLED", "RETURNED"] as const
+// A partial delivery is settled but counts only half as a success (customer refused part of the parcel).
+const SETTLED_STATUSES = ["DELIVERED", "PARTIALLY_DELIVERED", "CANCELLED", "RETURNED"] as const
 
 /**
  * Computes a phone number's delivery track record from our own store history
@@ -29,7 +30,7 @@ export async function getCustomerRisk(phone: string, forceFresh = false): Promis
 
   const [orders, sfFraud, network] = await Promise.all([
     prisma.order.findMany({
-      where: { shippingPhone: normalizedPhone },
+      where: { shippingPhone: normalizedPhone, status: { not: "DRAFT" } },
       select: { status: true },
     }),
     checkSteadfastFraud(normalizedPhone, forceFresh),
@@ -47,7 +48,8 @@ export async function getCustomerRisk(phone: string, forceFresh = false): Promis
   const pending = totalOrders - settled
 
   // Need at least 2 settled orders before we trust internal success rate
-  const internalSuccessRate = settled >= 2 ? delivered / settled : null
+  const partial = orders.filter((o) => o.status === "PARTIALLY_DELIVERED").length
+  const internalSuccessRate = settled >= 2 ? (delivered + partial * 0.5) / settled : null
 
   let riskLevel: RiskLevel = "NEW"
   let fraudWarning: string | null = null
@@ -108,7 +110,7 @@ export async function getCustomerRiskBatch(phones: string[]): Promise<Map<string
   if (uniquePhones.length === 0) return new Map()
 
   const orders = await prisma.order.findMany({
-    where: { shippingPhone: { in: uniquePhones } },
+    where: { shippingPhone: { in: uniquePhones }, status: { not: "DRAFT" } },
     select: { shippingPhone: true, status: true },
   })
 
@@ -131,7 +133,8 @@ export async function getCustomerRiskBatch(phones: string[]): Promise<Map<string
       SETTLED_STATUSES.includes(o.status as (typeof SETTLED_STATUSES)[number])
     ).length
     const pending = totalOrders - settled
-    const successRate = settled >= 2 ? delivered / settled : null
+    const partial = phoneOrders.filter((o) => o.status === "PARTIALLY_DELIVERED").length
+    const successRate = settled >= 2 ? (delivered + partial * 0.5) / settled : null
 
     let riskLevel: RiskLevel = "NEW"
     if (successRate !== null) {

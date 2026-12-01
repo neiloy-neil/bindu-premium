@@ -2,12 +2,14 @@
 
 import { useState, useEffect, useRef } from "react"
 import Link from "next/link"
-import { useRouter } from "next/navigation"
-import { Search, PlusCircle, ShoppingCart, Bell, Menu, Package2, ChevronDown, LogOut, Settings, User, RotateCcw } from "lucide-react"
+import { useRouter, usePathname } from "next/navigation"
+import { Search, PlusCircle, ShoppingCart, Menu, Package2, ChevronDown, LogOut, Settings, User } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet"
+import Image from "next/image"
 import { Sidebar } from "@/components/admin/Sidebar"
 import { cn } from "@/lib/utils"
+import AdminNotificationBell from "@/components/admin/AdminNotificationBell"
 
 type SearchResult = {
   type: "order" | "product" | "customer"
@@ -19,16 +21,15 @@ type SearchResult = {
 
 export default function AdminTopbar({ email }: { email: string }) {
   const router = useRouter()
+  const pathname = usePathname()
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [query, setQuery] = useState("")
   const [results, setResults] = useState<SearchResult[]>([])
   const [loading, setLoading] = useState(false)
   const [open, setOpen] = useState(false)
   const [userMenuOpen, setUserMenuOpen] = useState(false)
-  const [notifOpen, setNotifOpen] = useState(false)
-  const [notifCounts, setNotifCounts] = useState({ pendingOrders: 0, lowStock: 0, pendingReturns: 0 })
   const searchRef = useRef<HTMLDivElement>(null)
   const userRef = useRef<HTMLDivElement>(null)
-  const notifRef = useRef<HTMLDivElement>(null)
   const debounce = useRef<ReturnType<typeof setTimeout>>()
 
   useEffect(() => {
@@ -43,34 +44,21 @@ export default function AdminTopbar({ email }: { email: string }) {
     }, 250)
   }, [query])
 
-  // Fetch notification counts on mount and whenever the window regains focus
-  const fetchNotifs = async () => {
-    try {
-      const res = await fetch("/api/admin/notifications")
-      if (res.ok) setNotifCounts(await res.json())
-    } catch {}
-  }
-
-  useEffect(() => {
-    fetchNotifs()
-    window.addEventListener("focus", fetchNotifs)
-    return () => window.removeEventListener("focus", fetchNotifs)
-  }, [])
-
   // Close on outside click
   useEffect(() => {
     function handler(e: MouseEvent) {
       if (searchRef.current && !searchRef.current.contains(e.target as Node)) setOpen(false)
       if (userRef.current && !userRef.current.contains(e.target as Node)) setUserMenuOpen(false)
-      if (notifRef.current && !notifRef.current.contains(e.target as Node)) setNotifOpen(false)
     }
     document.addEventListener("mousedown", handler)
     return () => document.removeEventListener("mousedown", handler)
   }, [])
 
-  const go = (href: string) => { setQuery(""); setOpen(false); router.push(href) }
+  useEffect(() => {
+    setMobileMenuOpen(false)
+  }, [pathname])
 
-  const totalAlerts = notifCounts.pendingOrders + notifCounts.lowStock + notifCounts.pendingReturns
+  const go = (href: string) => { setQuery(""); setOpen(false); router.push(href) }
 
   const typeColor: Record<string, string> = {
     order: "bg-blue-100 text-blue-700",
@@ -79,21 +67,19 @@ export default function AdminTopbar({ email }: { email: string }) {
   }
 
   return (
-    <header className="sticky top-0 z-30 flex h-14 lg:h-[60px] items-center gap-3 border-b bg-background px-4 lg:px-6">
+    <header className="sticky top-0 z-30 flex h-14 lg:h-[60px] items-center gap-2 sm:gap-3 border-b bg-background px-3 sm:px-4 lg:px-6">
       {/* Mobile menu */}
-      <Sheet>
+      <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
         <SheetTrigger render={
           <Button variant="outline" size="icon" className="shrink-0 md:hidden">
             <Menu className="h-5 w-5" />
             <span className="sr-only">Toggle menu</span>
           </Button>
         } />
-        <SheetContent side="left" className="flex flex-col p-0 w-[260px]">
-          <div className="flex h-14 items-center border-b px-4">
-            <span className="flex items-center gap-2 font-bold">
-              <Package2 className="h-5 w-5" />
-              Bindu Premium Admin
-            </span>
+        <SheetContent side="left" className="flex flex-col gap-0 p-0 w-[280px] max-w-[85vw] bg-bindu-navy text-white border-r-0">
+          <div className="flex h-14 shrink-0 items-center gap-3 border-b border-white/10 px-5">
+            <Image src="/brand/logo-white.png" alt="Bindu Premium" width={112} height={32} className="h-7 w-auto" />
+            <span className="border-l border-white/20 pl-3 text-[10px] font-medium uppercase tracking-widest text-slate-400">Admin</span>
           </div>
           <div className="flex-1 overflow-y-auto py-3">
             <Sidebar />
@@ -102,7 +88,7 @@ export default function AdminTopbar({ email }: { email: string }) {
       </Sheet>
 
       {/* Global search */}
-      <div ref={searchRef} className="relative flex-1 max-w-md">
+      <div ref={searchRef} className="relative flex-1 min-w-0 max-w-md">
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
         <input
           type="text"
@@ -154,104 +140,7 @@ export default function AdminTopbar({ email }: { email: string }) {
           </Button>
         </Link>
 
-        {/* Notification bell */}
-        <div ref={notifRef} className="relative">
-          <button
-            onClick={() => setNotifOpen((v) => !v)}
-            className="relative flex h-8 w-8 items-center justify-center rounded-lg hover:bg-muted transition-colors text-muted-foreground hover:text-foreground"
-            aria-label="Notifications"
-          >
-            <Bell className="h-4 w-4" />
-            {totalAlerts > 0 && (
-              <span className="absolute -top-0.5 -right-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-red-500 px-0.5 text-[10px] font-bold text-white leading-none">
-                {totalAlerts > 99 ? "99+" : totalAlerts}
-              </span>
-            )}
-          </button>
-          {notifOpen && (
-            <div className="absolute right-0 top-full mt-1 w-80 rounded-xl border bg-popover shadow-lg overflow-hidden z-50">
-              <div className="flex items-center justify-between px-4 py-3 border-b">
-                <h3 className="text-sm font-semibold">Notifications</h3>
-                {totalAlerts > 0 && (
-                  <span className="text-xs bg-red-100 text-red-700 font-medium rounded-full px-2 py-0.5">
-                    {totalAlerts} alert{totalAlerts !== 1 ? "s" : ""}
-                  </span>
-                )}
-              </div>
-              {totalAlerts === 0 ? (
-                <div className="px-4 py-6 text-center text-sm text-muted-foreground">
-                  All clear — no pending alerts
-                </div>
-              ) : (
-                <div className="divide-y">
-                  {notifCounts.pendingOrders > 0 && (
-                    <Link
-                      href="/admin/orders?status=PENDING"
-                      onClick={() => setNotifOpen(false)}
-                      className="flex items-center gap-3 px-4 py-3 hover:bg-muted transition-colors"
-                    >
-                      <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-100 text-blue-700 shrink-0">
-                        <ShoppingCart className="h-4 w-4" />
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <p className="text-sm font-medium">Pending Orders</p>
-                        <p className="text-xs text-muted-foreground">
-                          {notifCounts.pendingOrders} order{notifCounts.pendingOrders !== 1 ? "s" : ""} awaiting confirmation
-                        </p>
-                      </div>
-                      <span className="text-base font-bold text-blue-600 shrink-0">{notifCounts.pendingOrders}</span>
-                    </Link>
-                  )}
-                  {notifCounts.lowStock > 0 && (
-                    <Link
-                      href="/admin/inventory"
-                      onClick={() => setNotifOpen(false)}
-                      className="flex items-center gap-3 px-4 py-3 hover:bg-muted transition-colors"
-                    >
-                      <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-amber-100 text-amber-700 shrink-0">
-                        <Package2 className="h-4 w-4" />
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <p className="text-sm font-medium">Low Stock</p>
-                        <p className="text-xs text-muted-foreground">
-                          {notifCounts.lowStock} variant{notifCounts.lowStock !== 1 ? "s" : ""} running low (≤5 units)
-                        </p>
-                      </div>
-                      <span className="text-base font-bold text-amber-600 shrink-0">{notifCounts.lowStock}</span>
-                    </Link>
-                  )}
-                  {notifCounts.pendingReturns > 0 && (
-                    <Link
-                      href="/admin/returns"
-                      onClick={() => setNotifOpen(false)}
-                      className="flex items-center gap-3 px-4 py-3 hover:bg-muted transition-colors"
-                    >
-                      <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-red-100 text-red-700 shrink-0">
-                        <RotateCcw className="h-4 w-4" />
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <p className="text-sm font-medium">Pending Returns</p>
-                        <p className="text-xs text-muted-foreground">
-                          {notifCounts.pendingReturns} return{notifCounts.pendingReturns !== 1 ? "s" : ""} awaiting review
-                        </p>
-                      </div>
-                      <span className="text-base font-bold text-red-600 shrink-0">{notifCounts.pendingReturns}</span>
-                    </Link>
-                  )}
-                </div>
-              )}
-              <div className="border-t px-4 py-2.5">
-                <Link
-                  href="/admin/audit-log"
-                  onClick={() => setNotifOpen(false)}
-                  className="text-xs text-muted-foreground hover:text-foreground transition-colors"
-                >
-                  View audit log →
-                </Link>
-              </div>
-            </div>
-          )}
-        </div>
+        <AdminNotificationBell />
 
         {/* User menu */}
         <div ref={userRef} className="relative">

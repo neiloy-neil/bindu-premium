@@ -1,6 +1,7 @@
 "use client"
 
 import { useState } from "react"
+import { dhakaDate } from "@/lib/dhaka"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
 import {
@@ -27,14 +28,14 @@ export function ExpenseClient({ data }: { data: Expense[] }) {
   const [editing, setEditing] = useState<Expense | null>(null)
   const [category, setCategory] = useState("Rent")
   const [amount, setAmount] = useState("")
-  const [date, setDate] = useState(new Date().toISOString().slice(0, 10))
+  const [date, setDate] = useState(dhakaDate())
   const [note, setNote] = useState("")
 
   const total = data.reduce((s, e) => s + e.amount, 0)
 
   function openCreate() {
     setEditing(null)
-    setCategory("Rent"); setAmount(""); setDate(new Date().toISOString().slice(0, 10)); setNote("")
+    setCategory("Rent"); setAmount(""); setDate(dhakaDate()); setNote("")
     setIsDialogOpen(true)
   }
 
@@ -84,7 +85,7 @@ export function ExpenseClient({ data }: { data: Expense[] }) {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-muted-foreground">
           Total: <span className="font-bold text-foreground">৳{total.toLocaleString()}</span>
         </p>
@@ -129,7 +130,7 @@ export function ExpenseClient({ data }: { data: Expense[] }) {
               <TableHead>Date</TableHead>
               <TableHead>Category</TableHead>
               <TableHead>Amount</TableHead>
-              <TableHead>Note</TableHead>
+              <TableHead className="hidden sm:table-cell">Note</TableHead>
               <TableHead className="text-right">Actions</TableHead>
             </TableRow>
           </TableHeader>
@@ -142,13 +143,16 @@ export function ExpenseClient({ data }: { data: Expense[] }) {
               data.map((e) => (
                 <TableRow key={e.id}>
                   <TableCell>{new Date(e.date).toLocaleDateString("en-BD")}</TableCell>
-                  <TableCell>{e.category}</TableCell>
+                  <TableCell className="max-w-[120px] sm:max-w-none">
+                    <p className="truncate">{e.category}</p>
+                    {e.note && <p className="sm:hidden text-xs text-muted-foreground truncate">{e.note}</p>}
+                  </TableCell>
                   <TableCell className="font-mono">৳{e.amount.toLocaleString()}</TableCell>
-                  <TableCell className="text-muted-foreground">{e.note || "—"}</TableCell>
-                  <TableCell className="text-right space-x-2">
+                  <TableCell className="hidden sm:table-cell text-muted-foreground">{e.note || "—"}</TableCell>
+                  <TableCell className="text-right"><div className="flex flex-wrap justify-end gap-2">
                     <Button variant="outline" size="sm" onClick={() => openEdit(e)}>Edit</Button>
                     <Button variant="destructive" size="sm" onClick={() => handleDelete(e.id)}>Delete</Button>
-                  </TableCell>
+                  </div></TableCell>
                 </TableRow>
               ))
             )}

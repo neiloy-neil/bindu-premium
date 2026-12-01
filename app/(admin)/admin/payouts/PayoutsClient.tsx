@@ -103,7 +103,7 @@ export default function PayoutsClient({ data, currentSearch }: { data: PayoutRow
         />
       </form>
 
-      <Table>
+      <Table className="max-md:[&_:is(th,td):nth-child(3)]:hidden max-md:[&_:is(th,td):nth-child(4)]:hidden max-md:[&_:is(th,td):nth-child(6)]:hidden">
         <TableHeader>
           <TableRow>
             <TableHead>Partner</TableHead>
@@ -144,7 +144,7 @@ export default function PayoutsClient({ data, currentSearch }: { data: PayoutRow
               <TableCell className="font-mono text-xs text-muted-foreground">{p.transactionId || "—"}</TableCell>
               <TableCell className="text-right">
                 {p.status === "PENDING" ? (
-                  <div className="flex items-center justify-end gap-1.5">
+                  <div className="flex flex-wrap items-center justify-end gap-1.5">
                     <Button size="sm" onClick={() => setPayTarget(p)} className="gap-1">
                       <Check className="h-3.5 w-3.5" /> Mark paid
                     </Button>
@@ -174,19 +174,19 @@ export default function PayoutsClient({ data, currentSearch }: { data: PayoutRow
           {payTarget && (
             <div className="space-y-4 text-sm">
               <dl className="rounded-md border bg-muted/30 p-3 space-y-1.5">
-                <div className="flex justify-between gap-4">
+                <div className="flex flex-wrap justify-between gap-4">
                   <dt className="text-muted-foreground">Partner</dt>
                   <dd className="font-medium text-right">{payTarget.affiliate.shopName || payTarget.affiliate.name}</dd>
                 </div>
-                <div className="flex justify-between gap-4">
+                <div className="flex flex-wrap justify-between gap-4">
                   <dt className="text-muted-foreground">Amount</dt>
                   <dd className="font-mono font-bold">৳{payTarget.amount.toLocaleString()}</dd>
                 </div>
-                <div className="flex justify-between gap-4">
+                <div className="flex flex-wrap justify-between gap-4">
                   <dt className="text-muted-foreground">Method</dt>
                   <dd>{payTarget.method.replace("_", " ")}</dd>
                 </div>
-                <div className="flex justify-between gap-4">
+                <div className="flex flex-wrap justify-between gap-4">
                   <dt className="text-muted-foreground">Send to</dt>
                   <dd className="font-mono">{payTarget.accountDetails}</dd>
                 </div>

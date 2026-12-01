@@ -1,4 +1,5 @@
 ﻿import { NextRequest, NextResponse } from "next/server"
+import { dhakaParts } from "@/lib/dhaka"
 import { APP_URL } from "@/lib/appUrl"
 import prisma from "@/lib/prisma"
 import { requireAdmin } from "@/lib/adminAuth"
@@ -24,7 +25,8 @@ export async function GET(req: NextRequest) {
 
   const slipsHtml = orders.map(order => {
     const d = new Date(order.createdAt)
-    const dateStr = `${d.getDate().toString().padStart(2, "0")}/${(d.getMonth() + 1).toString().padStart(2, "0")}/${d.getFullYear()}`
+    const dp = dhakaParts(d)
+    const dateStr = `${String(dp.day).padStart(2, "0")}/${String(dp.month).padStart(2, "0")}/${dp.year}`
     const total = Number(order.total).toLocaleString("en-BD")
     const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=56x56&data=${encodeURIComponent(`${siteUrl}/track?order=${order.orderNumber}`)}`
 

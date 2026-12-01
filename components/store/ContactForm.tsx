@@ -1,119 +1,144 @@
 "use client"
 
 import { useState } from "react"
-import { Send } from "lucide-react"
+import { Button } from "@/components/premium/Button"
 
-const SUBJECTS = [
-  "Order / Tracking",
-  "Return / Exchange",
-  "Size Help",
-  "Collab / Partnership",
-  "General Question",
-]
+const TOPICS: Record<string, string> = {
+  order_status: "Order Status",
+  returns: "Returns & Exchanges",
+  sizing: "Sizing Advice",
+  wholesale: "Wholesale Inquiry",
+  other: "Other",
+}
 
-import { submitContactForm } from "@/app/actions/contact"
+const fieldClass =
+  "w-full bg-bindu-light-grey border border-bindu-border-grey px-4 focus:border-bindu-navy focus:ring-0 outline-none transition-colors"
 
-export default function ContactForm({ supportEmail }: { supportEmail: string }) {
-  const [form, setForm] = useState({ name: "", email: "", subject: SUBJECTS[0], message: "" })
-  const [status, setStatus] = useState<"idle" | "loading" | "success" | "error">("idle")
+type Status = "idle" | "loading" | "success" | "error"
 
-  function set(field: string, value: string) {
-    setForm(prev => ({ ...prev, [field]: value }))
-  }
+export default function ContactForm() {
+  const [form, setForm] = useState({ name: "", email: "", orderNumber: "", subject: "", message: "" })
+  const [status, setStatus] = useState<Status>("idle")
+  const [error, setError] = useState("")
+
+  const set = (key: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) =>
+    setForm((f) => ({ ...f, [key]: e.target.value }))
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
+    if (status === "loading") return
     setStatus("loading")
+    setError("")
     try {
-      const res = await submitContactForm(form)
-      if (res.error) throw new Error(res.error)
+      const order = form.orderNumber.trim()
+      const res = await fetch("/api/store/contact", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: form.name,
+          email: form.email,
+          subject: TOPICS[form.subject] || form.subject,
+          message: order ? `Order number: ${order}\n\n${form.message}` : form.message,
+        }),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) throw new Error(data.error || "Something went wrong. Please try again.")
       setStatus("success")
-    } catch {
+      setForm({ name: "", email: "", orderNumber: "", subject: "", message: "" })
+    } catch (err: any) {
+      setError(err?.message || "Something went wrong. Please try again.")
       setStatus("error")
     }
   }
 
   if (status === "success") {
     return (
-      <div className="bg-[#111] border border-white/10 p-10 flex flex-col items-start gap-4">
-        <div className="w-10 h-10 bg-bindu-cyan/10 border border-bindu-cyan/30 flex items-center justify-center">
-          <Send className="w-5 h-5 text-bindu-cyan" />
+      <div className="text-center py-16" role="status">
+        <div className="w-16 h-16 bg-bindu-light-grey text-bindu-orange rounded-full flex items-center justify-center mx-auto mb-6">
+          <svg className="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+          </svg>
         </div>
-        <div>
-          <p className="font-heading font-black text-white text-xl uppercase tracking-wide mb-2">Message Sent</p>
-          <p className="text-sm text-white/50 leading-relaxed max-w-sm">
-            We've got your message and will reply to <span className="text-white">{form.email}</span> within 24 hours.
-          </p>
-        </div>
+        <h3 className="text-xl font-heading font-bold text-bindu-navy uppercase tracking-tight mb-4">Message Sent</h3>
+        <p className="text-bindu-text-muted">
+          Thank you for reaching out. We have emailed you a confirmation, and our support team will get back to you shortly.
+        </p>
+        <button
+          type="button"
+          onClick={() => setStatus("idle")}
+          className="mt-8 text-xs font-bold uppercase tracking-widest text-bindu-navy hover:text-bindu-orange transition-colors"
+        >
+          Send another message
+        </button>
       </div>
     )
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-5">
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-        <div className="space-y-1.5">
-          <label className="text-[10px] font-bold uppercase tracking-widest text-white/40">Your Name</label>
-          <input
-            type="text"
-            required
-            value={form.name}
-            onChange={e => set("name", e.target.value)}
-            placeholder="Rafiq Ahmed"
-            className="w-full bg-white/5 border border-white/10 focus:border-bindu-cyan px-4 py-3 text-sm text-white outline-none transition-all placeholder:text-white/20"
-          />
-        </div>
-        <div className="space-y-1.5">
-          <label className="text-[10px] font-bold uppercase tracking-widest text-white/40">Email Address</label>
-          <input
-            type="email"
-            required
-            value={form.email}
-            onChange={e => set("email", e.target.value)}
-            placeholder="rafiq@email.com"
-            className="w-full bg-white/5 border border-white/10 focus:border-bindu-cyan px-4 py-3 text-sm text-white outline-none transition-all placeholder:text-white/20"
-          />
-        </div>
+    <form onSubmit={handleSubmit} className="space-y-6">
+      <div className="space-y-2">
+        <label htmlFor="contact-name" className="block text-xs font-bold uppercase tracking-widest text-bindu-navy">
+          Full Name *
+        </label>
+        <input id="contact-name" type="text" required maxLength={120} autoComplete="name" value={form.name} onChange={set("name")} className={`${fieldClass} h-12`} />
       </div>
 
-      <div className="space-y-1.5">
-        <label className="text-[10px] font-bold uppercase tracking-widest text-white/40">Subject</label>
-        <select
-          value={form.subject}
-          onChange={e => set("subject", e.target.value)}
-          className="w-full bg-white/5 border border-white/10 focus:border-bindu-cyan px-4 py-3 text-sm text-white outline-none transition-all appearance-none cursor-pointer"
-          style={{ backgroundImage: "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='rgba(255,255,255,0.4)' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E\")", backgroundRepeat: "no-repeat", backgroundPosition: "right 16px center" }}
-        >
-          {SUBJECTS.map(s => <option key={s} value={s} className="bg-[#111] text-white">{s}</option>)}
+      <div className="space-y-2">
+        <label htmlFor="contact-email" className="block text-xs font-bold uppercase tracking-widest text-bindu-navy">
+          Email Address *
+        </label>
+        <input id="contact-email" type="email" required maxLength={160} autoComplete="email" value={form.email} onChange={set("email")} className={`${fieldClass} h-12`} />
+      </div>
+
+      <div className="space-y-2">
+        <label htmlFor="contact-order" className="block text-xs font-bold uppercase tracking-widest text-bindu-navy">
+          Order Number (Optional)
+        </label>
+        <input id="contact-order" type="text" maxLength={40} value={form.orderNumber} onChange={set("orderNumber")} className={`${fieldClass} h-12`} />
+      </div>
+
+      <div className="space-y-2">
+        <label htmlFor="contact-subject" className="block text-xs font-bold uppercase tracking-widest text-bindu-navy">
+          Subject *
+        </label>
+        <select id="contact-subject" required value={form.subject} onChange={set("subject")} className={`${fieldClass} h-12 text-bindu-navy`}>
+          <option value="">Select a topic</option>
+          {Object.entries(TOPICS).map(([value, label]) => (
+            <option key={value} value={value}>
+              {label}
+            </option>
+          ))}
         </select>
       </div>
 
-      <div className="space-y-1.5">
-        <label className="text-[10px] font-bold uppercase tracking-widest text-white/40">Message</label>
+      <div className="space-y-2">
+        <label htmlFor="contact-message" className="block text-xs font-bold uppercase tracking-widest text-bindu-navy">
+          Message *
+        </label>
         <textarea
+          id="contact-message"
           required
-          value={form.message}
-          onChange={e => set("message", e.target.value)}
-          placeholder="Tell us what's up..."
           rows={6}
-          className="w-full bg-white/5 border border-white/10 focus:border-bindu-cyan px-4 py-3 text-sm text-white outline-none transition-all placeholder:text-white/20 resize-none"
+          maxLength={4000}
+          value={form.message}
+          onChange={set("message")}
+          className={`${fieldClass} p-4 resize-none`}
         />
       </div>
 
       {status === "error" && (
-        <p className="text-xs text-bindu-error font-medium">
-          Something went wrong. Email us directly at{" "}
-          <a href={`mailto:${supportEmail}`} className="underline underline-offset-4">{supportEmail}</a>
+        <p role="alert" className="text-sm text-bindu-red">
+          {error}
         </p>
       )}
 
-      <button
+      <Button
         type="submit"
         disabled={status === "loading"}
-        className="flex items-center gap-2 px-8 py-4 bg-bindu-cyan text-bindu-black text-xs font-black uppercase tracking-widest hover:bg-white transition-colors disabled:opacity-50"
+        className="w-full bg-bindu-navy hover:bg-bindu-orange text-white h-14 text-sm uppercase tracking-widest font-bold transition-colors disabled:opacity-60"
       >
-        {status === "loading" ? "Sending..." : <><Send className="w-3.5 h-3.5" /> Send Message</>}
-      </button>
+        {status === "loading" ? "Sending…" : "Send Message"}
+      </Button>
     </form>
   )
 }

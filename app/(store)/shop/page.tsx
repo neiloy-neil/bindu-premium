@@ -77,12 +77,15 @@ export async function generateMetadata({
     ? `${siteUrl}/shop?category=${categorySlug}`
     : `${siteUrl}/shop`
 
+  const shareImage = `${siteUrl}/api/og?title=${encodeURIComponent(title.replace(" | Bindu Premium", ""))}`
   return {
     title,
     description,
     alternates: {
       canonical: canonicalUrl,
-    }
+    },
+    openGraph: { title, description, url: canonicalUrl, images: [{ url: shareImage, width: 1200, height: 630 }] },
+    twitter: { card: "summary_large_image", title, description, images: [shareImage] },
   }
 }
 
@@ -145,8 +148,9 @@ export default async function ShopPage({
   }
   if (size || color) {
     where.variants = { some: {} }
-    if (size) where.variants.some.size = size
-    if (color) where.variants.some.color = color
+    // Co-ord sets store sizes as "Top · M", so match the exact size or the part after " · "
+    if (size) where.variants.some.OR = [{ size }, { size: { endsWith: ` · ${size}` } }]
+    if (color) where.variants.some.color = { equals: color, mode: "insensitive" }
   }
 
   const [{ products, totalProducts, flashEntries, reviewAggs }] = await Promise.all([

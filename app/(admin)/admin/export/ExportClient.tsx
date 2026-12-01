@@ -1,6 +1,7 @@
 "use client"
 
 import { useState } from "react"
+import { dhakaDate } from "@/lib/dhaka"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Download, FileText, Users, ShoppingBag } from "lucide-react"
@@ -30,7 +31,7 @@ export default function ExportClient() {
       const url = URL.createObjectURL(blob)
       const a = document.createElement("a")
       a.href = url
-      a.download = `${type}-${new Date().toISOString().split("T")[0]}.csv`
+      a.download = `${type}-${dhakaDate()}.csv`
       a.click()
       URL.revokeObjectURL(url)
       toast.success("Downloaded!")
@@ -58,7 +59,7 @@ export default function ExportClient() {
 
       <div className="border rounded-xl p-5 bg-white space-y-4">
         <h3 className="font-medium text-sm">Date range (optional)</h3>
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
             <label className="text-xs text-muted-foreground mb-1 block">From</label>
             <Input type="date" value={from} onChange={e => setFrom(e.target.value)} />

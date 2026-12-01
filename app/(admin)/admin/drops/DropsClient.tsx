@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useTransition } from "react"
+import { dhakaDateTimeInput, parseDhaka } from "@/lib/dhaka"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
@@ -19,10 +20,9 @@ type Drop = {
   isUpcoming: boolean
 }
 
+// datetime-local value in Dhaka time
 function toLocalDatetimeString(isoStr: string): string {
-  const d = new Date(isoStr)
-  const pad = (n: number) => String(n).padStart(2, "0")
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
+  return dhakaDateTimeInput(isoStr)
 }
 
 function getDaysLeft(isoStr: string): number {
@@ -41,7 +41,7 @@ function DropRow({ drop }: { drop: Drop }) {
       const res = await fetch(`/api/admin/products/${drop.id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ releaseAt: new Date(dateValue).toISOString() }),
+        body: JSON.stringify({ releaseAt: parseDhaka(dateValue).toISOString() }),
       })
       if (res.ok) {
         toast.success("Drop date updated")
@@ -202,7 +202,7 @@ function DropRow({ drop }: { drop: Drop }) {
 
 function DropsTable({ drops }: { drops: Drop[] }) {
   return (
-    <div className="bg-white rounded-lg border border-slate-200 overflow-hidden">
+    <div className="bg-white rounded-lg border border-slate-200 overflow-x-auto">
       <table className="w-full">
         <thead>
           <tr className="border-b border-slate-100 bg-slate-50">

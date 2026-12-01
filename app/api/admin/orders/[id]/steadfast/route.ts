@@ -37,6 +37,9 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     if (order.status === "DRAFT") {
       return NextResponse.json({ error: "Convert this draft to an order before dispatching." }, { status: 400 })
     }
+    if (order.status === "PARTIALLY_DELIVERED") {
+      return NextResponse.json({ error: "This order was partially delivered. Settle it or create an exchange instead of re-dispatching." }, { status: 409 })
+    }
     if (order.delivery?.consignmentId) {
       return NextResponse.json({ error: `Already dispatched (consignment ${order.delivery.consignmentId}).` }, { status: 409 })
     }

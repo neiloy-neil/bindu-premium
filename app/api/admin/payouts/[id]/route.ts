@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server"
 import prisma from "@/lib/prisma"
 import { requireAdmin } from "@/lib/adminAuth"
+import { sendPayoutUpdate } from "@/lib/email"
 
 export async function PATCH(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { error } = await requireAdmin()
@@ -43,6 +44,9 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
           },
         }),
       ])
+      if (payout.affiliate.email) {
+        sendPayoutUpdate({ to: payout.affiliate.email, name: payout.affiliate.name, amount: Number(payout.amount), status: "PAID", note: adminNote }).catch(() => {})
+      }
       return NextResponse.json({ ok: true, payout: updated[0] })
     } else if (status === "REJECTED") {
       // Refund reserved amount back to wallet
@@ -62,6 +66,9 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
           },
         }),
       ])
+      if (payout.affiliate.email) {
+        sendPayoutUpdate({ to: payout.affiliate.email, name: payout.affiliate.name, amount: Number(payout.amount), status: "REJECTED", note: adminNote || "The amount has been returned to your wallet." }).catch(() => {})
+      }
       return NextResponse.json({ ok: true, payout: updated[0] })
     }
 

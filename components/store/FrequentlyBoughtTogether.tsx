@@ -73,7 +73,16 @@ export default function FrequentlyBoughtTogether({ productId }: { productId: str
 
   return (
     <div className="mt-16 border-t border-bindu-border pt-12">
-      <h2 className="text-xl font-heading font-bold text-bindu-black mb-6">Frequently Bought Together</h2>
+      <div className="flex items-center justify-between mb-6">
+        <h2 className="text-xl font-heading font-bold text-bindu-black">Frequently Bought Together</h2>
+        <button
+          type="button"
+          onClick={() => setSelected(selected.size === products.length ? new Set() : new Set(products.map(p => p.id)))}
+          className="text-xs font-bold uppercase tracking-widest text-bindu-text-muted hover:text-bindu-cyan transition-colors"
+        >
+          {selected.size === products.length ? "Deselect all" : "Select all"}
+        </button>
+      </div>
       <div className="flex flex-wrap gap-4 items-start">
         {products.map((product, i) => (
           <div key={product.id} className="flex items-center gap-3">

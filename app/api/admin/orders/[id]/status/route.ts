@@ -1,7 +1,8 @@
 import { NextResponse, after } from "next/server"
 import prisma from "@/lib/prisma"
 import { requireAdmin } from "@/lib/adminAuth"
-import { sendOrderStatusUpdate, sendShippingDispatched } from "@/lib/email"
+import { sendOrderStatusUpdate, sendShippingDispatched, sendOrderDelivered } from "@/lib/email"
+import { buildWaLink, buildWhatsAppMessage, sendWhatsAppMessage } from "@/lib/whatsapp"
 import { sendSms, smsTemplates } from "@/lib/sms"
 import { runWorkflows } from "@/lib/workflowEngine"
 import { processReferral } from "@/lib/referral"
@@ -19,9 +20,11 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     const VALID_STATUSES = ["PENDING","CONFIRMED","PACKED","SHIPPED","DELIVERED","CANCELLED","RETURNED"]
     const VALID_PAYMENT_STATUSES = ["UNPAID","PARTIAL","PAID","REFUNDED"]
     // Prevent rewinding past terminal states
-    const TERMINAL = ["DELIVERED", "CANCELLED", "RETURNED"]
+    const TERMINAL = ["DELIVERED", "CANCELLED", "RETURNED"] // PARTIALLY_DELIVERED may still move to RETURNED/CANCELLED
 
     const current = await prisma.order.findUnique({ where: { id }, select: { status: true, total: true, paymentMethod: true } })
+    // Only notify the customer when the status really changes (re-saving the same status must not re-send).
+    const changed = !!status && current?.status !== status
 
     if (status) {
       if (!VALID_STATUSES.includes(status)) {
@@ -60,7 +63,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     const order = await prisma.order.update({
       where: { id },
       data: updateData,
-      include: { user: { select: { email: true, name: true, referredByCode: true } } },
+      include: { user: { select: { email: true, name: true, referredByCode: true } }, items: { select: { productName: true }, take: 1 } },
     })
 
     if (before?.orderType === "EXCHANGE" && before.status !== "CANCELLED") {
@@ -97,7 +100,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
       // Email notification — runs after response via after() so Vercel doesn't kill it
       const toEmail = order.user?.email || order.guestEmail
       const customerName = order.user?.name || order.shippingName
-      if (toEmail) {
+      if (toEmail && changed) {
         after(async () => {
           if (status === "SHIPPED") {
             await sendShippingDispatched({
@@ -108,7 +111,14 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
               trackingNumber: body.trackingNumber || "",
               trackingUrl: body.trackingUrl,
             }).catch(() => {})
-          } else if (["CONFIRMED", "PROCESSING", "DELIVERED", "CANCELLED"].includes(status)) {
+          } else if (status === "DELIVERED") {
+            await sendOrderDelivered({
+              to: toEmail,
+              customerName: customerName || "Customer",
+              orderNumber: order.orderNumber,
+              productName: order.items[0]?.productName || "your order",
+            }).catch(() => {})
+          } else if (["CONFIRMED", "PROCESSING", "CANCELLED"].includes(status)) {
             await sendOrderStatusUpdate({
               to: toEmail,
               customerName: customerName || "Customer",
@@ -122,7 +132,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     }
 
     // SMS notifications
-    if (status && order.shippingPhone) {
+    if (changed && order.shippingPhone) {
       if (status === "SHIPPED") {
         sendSms(order.shippingPhone, smsTemplates.orderShipped(order.orderNumber, body.trackingNumber || ""), "order_shipped").catch(() => {})
       } else if (status === "DELIVERED") {
@@ -133,11 +143,26 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     }
 
     // Workflow engine: ORDER_STATUS_CHANGED (fire-and-forget)
-    if (status) {
-      runWorkflows("ORDER_STATUS_CHANGED", { orderId: id, status, previousStatus: order.status }).catch(() => {})
+    if (changed) {
+      runWorkflows("ORDER_STATUS_CHANGED", { orderId: id, status, previousStatus: current?.status }).catch(() => {})
     }
 
-    return NextResponse.json(order)
+    // WhatsApp: send via the Business API when configured, otherwise hand the admin a click-to-chat link.
+    let whatsappLink: string | null = null
+    let whatsappSent = false
+    if (changed && order.shippingPhone) {
+      const message = buildWhatsAppMessage({
+        customerName: order.user?.name || order.shippingName || "Customer",
+        orderNumber: order.orderNumber,
+        status,
+        trackingNumber: body.trackingNumber || undefined,
+        note: body.note || undefined,
+      })
+      whatsappSent = await sendWhatsAppMessage(order.shippingPhone, message).catch(() => false)
+      if (!whatsappSent) whatsappLink = buildWaLink(order.shippingPhone, message)
+    }
+
+    return NextResponse.json({ ...order, whatsappLink, whatsappSent })
   } catch (error: any) {
     return NextResponse.json({ error: error.message }, { status: 500 })
   }

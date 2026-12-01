@@ -85,12 +85,12 @@ export function PageClient({ data }: { data: Page[] }) {
     <div className="space-y-4">
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
         <DialogTrigger render={<Button onClick={openCreate}>New Page</Button>} />
-        <DialogContent className="max-w-2xl">
+        <DialogContent className="max-w-[calc(100%-1rem)] max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>{editing ? "Edit Page" : "New Page"}</DialogTitle>
           </DialogHeader>
           <form onSubmit={handleSubmit} className="space-y-4 mt-4">
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="text-sm font-medium text-neutral-700">Slug (URL)</label>
                 <Input
@@ -117,7 +117,7 @@ export function PageClient({ data }: { data: Page[] }) {
                 placeholder="<h2>Question</h2><p>Answer</p>"
               />
             </div>
-            <label className="flex items-center gap-2 text-sm">
+            <label className="flex flex-wrap items-center gap-2 text-sm">
               <input type="checkbox" checked={isPublished} onChange={(e) => setIsPublished(e.target.checked)} />
               Published (visible on the storefront)
             </label>

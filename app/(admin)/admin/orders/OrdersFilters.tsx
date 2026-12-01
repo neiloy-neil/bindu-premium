@@ -12,13 +12,14 @@ const STATUS_PILLS = [
   { value: "PACKED", label: "Packed" },
   { value: "SHIPPED", label: "Shipped" },
   { value: "DELIVERED", label: "Delivered" },
+  { value: "PARTIALLY_DELIVERED", label: "Partial" },
   { value: "CANCELLED", label: "Cancelled" },
   { value: "RETURNED", label: "Returned" },
   { value: "DRAFT", label: "Drafts" },
 ]
 
-const selectWrap = "flex items-center gap-1.5 bg-bindu-light-grey border border-bindu-border-grey rounded-xl px-2.5 py-1"
-const selectClass = "bg-transparent text-xs font-semibold text-bindu-navy focus:outline-none cursor-pointer disabled:opacity-50"
+const selectWrap = "flex w-full sm:w-auto min-w-0 items-center gap-1.5 bg-bindu-light-grey border border-bindu-border-grey rounded-xl px-2.5 py-1.5 sm:py-1"
+const selectClass = "min-w-0 flex-1 sm:flex-none max-w-full bg-transparent text-xs font-semibold text-bindu-navy focus:outline-none cursor-pointer disabled:opacity-50 truncate"
 
 export default function OrdersFilters({
   currentSearch,
@@ -56,7 +57,7 @@ export default function OrdersFilters({
   const hasActive = Boolean(currentSearch || currentStatus || currentPayment || currentCourier || currentType)
 
   return (
-    <div className="p-4 border-b border-bindu-border-grey bg-white space-y-3.5 relative">
+    <div className="p-3 sm:p-4 border-b border-bindu-border-grey bg-white space-y-3 sm:space-y-3.5 relative">
       {isPending && (
         <div className="absolute top-0 left-0 right-0 h-0.5 bg-bindu-orange/20 overflow-hidden">
           <div className="h-full bg-bindu-orange animate-pulse w-full" />
@@ -99,8 +100,8 @@ export default function OrdersFilters({
         })}
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="relative flex-1 min-w-[260px] max-w-md">
+      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+        <div className="relative w-full sm:flex-1 sm:min-w-[260px] sm:max-w-md">
           {isPending ? (
             <Loader2 className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-bindu-orange animate-spin" />
           ) : (
@@ -115,11 +116,11 @@ export default function OrdersFilters({
               clearTimeout((window as any)._orderSearchTimer)
               ;(window as any)._orderSearchTimer = setTimeout(() => update("search", v), 300)
             }}
-            className="flex h-9 w-full rounded-xl border border-bindu-border-grey bg-bindu-light-grey pl-9 pr-3 py-1 text-xs text-bindu-navy placeholder:text-bindu-text-muted focus:outline-none focus:ring-1 focus:ring-bindu-orange"
+            className="flex h-10 sm:h-9 w-full rounded-xl border border-bindu-border-grey bg-bindu-light-grey pl-9 pr-3 py-1 text-xs text-bindu-navy placeholder:text-bindu-text-muted focus:outline-none focus:ring-1 focus:ring-bindu-orange"
           />
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 text-xs">
+        <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center text-xs">
           <div className={selectWrap}>
             <CreditCard className="w-3.5 h-3.5 text-bindu-text-muted" />
             <select value={currentPayment || ""} disabled={isPending} onChange={(e) => update("paymentMethod", e.target.value)} className={selectClass}>
@@ -156,7 +157,7 @@ export default function OrdersFilters({
             <button
               onClick={clearAll}
               disabled={isPending}
-              className="flex items-center gap-1 h-8 px-2.5 rounded-xl border border-bindu-border-grey bg-white text-bindu-text-muted hover:text-bindu-navy hover:bg-bindu-light-grey transition-all text-xs font-medium cursor-pointer disabled:opacity-50"
+              className="flex items-center justify-center gap-1 h-9 sm:h-8 px-2.5 rounded-xl border border-bindu-border-grey bg-white text-bindu-text-muted hover:text-bindu-navy hover:bg-bindu-light-grey transition-all text-xs font-medium cursor-pointer disabled:opacity-50"
             >
               <X className="w-3.5 h-3.5" /> Reset
             </button>

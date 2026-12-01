@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server"
+import { parseDhaka } from "@/lib/dhaka"
 import prisma from "@/lib/prisma"
 import { requireAdmin } from "@/lib/adminAuth"
 
@@ -26,7 +27,7 @@ export async function POST(req: Request) {
     }
 
     const coupon = await prisma.coupon.create({
-      data: { code, type, value, minOrderAmount, maxUses, expiresAt: expiresAt ? new Date(expiresAt) : null },
+      data: { code, type, value, minOrderAmount, maxUses, expiresAt: expiresAt ? parseDhaka(expiresAt, { endOfDay: true }) : null },
     })
     return NextResponse.json({ coupon }, { status: 201 })
   } catch (error: any) {

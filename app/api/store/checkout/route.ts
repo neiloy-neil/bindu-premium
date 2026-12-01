@@ -1,4 +1,6 @@
 import { NextResponse, after } from "next/server"
+import { dhakaYear } from "@/lib/dhaka"
+import { parseDhaka } from "@/lib/dhaka"
 import prisma from "@/lib/prisma"
 import { getBestAutoDiscount } from "@/lib/autoDiscount"
 import { resolveShippingCharge } from "@/lib/shippingZone"
@@ -295,7 +297,7 @@ export async function POST(req: Request) {
       const orderCount = await tx.order.count()
       // Append a short random suffix to prevent duplicate order numbers under concurrent load
       const suffix = Math.random().toString(36).slice(2, 5).toUpperCase()
-      const orderNumber = `ORD-${new Date().getFullYear()}-${String(orderCount + 1).padStart(4, "0")}-${suffix}`
+      const orderNumber = `ORD-${dhakaYear()}-${String(orderCount + 1).padStart(4, "0")}-${suffix}`
 
       // Atomically increment coupon usedCount inside the transaction.
       // updateMany with the maxUses guard ensures concurrent orders can't both pass.
@@ -367,7 +369,7 @@ export async function POST(req: Request) {
           shippingCharge: effectiveShippingCharge,
           discount: Math.max(0, autoDiscountAmount + serverCouponDiscount),
           couponId: validatedCouponId || null,
-          deliveryDate: deliveryDate ? new Date(deliveryDate) : null,
+          deliveryDate: deliveryDate ? parseDhaka(deliveryDate) : null,
           note: note || null,
           giftWrap: giftWrap || false,
           giftMessage: giftWrap ? (giftMessage || null) : null,

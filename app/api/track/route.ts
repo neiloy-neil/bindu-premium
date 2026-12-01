@@ -179,12 +179,16 @@ export async function GET(request: NextRequest) {
       )
     }
 
+    const windowRow = await prisma.setting.findUnique({ where: { key: "exchange_window_days" } }).catch(() => null)
+    const windowDaysNum = Number(windowRow?.value)
+    const exchangeWindowDays = Number.isFinite(windowDaysNum) && windowDaysNum > 0 ? windowDaysNum : 7
+
     // Enhance orders with courier tracking URLs and delivery stages
     const enrichedOrders = orders.map((ord) => {
-      const isDelivered = ord.status === "DELIVERED"
+      const isDelivered = ord.status === "DELIVERED" || ord.status === "PARTIALLY_DELIVERED"
       const deliveryDate = ord.updatedAt
       const daysSinceDelivery = Math.floor((Date.now() - new Date(deliveryDate).getTime()) / (1000 * 60 * 60 * 24))
-      const isEligibleForExchange = isDelivered ? daysSinceDelivery <= 7 : true
+      const isEligibleForExchange = isDelivered ? daysSinceDelivery <= exchangeWindowDays : true
 
       let courierName = ord.delivery?.courier || (ord.shippingDivision?.toLowerCase() === "dhaka" ? "PATHAO" : "STEADFAST")
       let consignmentId = ord.delivery?.consignmentId || `BD-${ord.orderNumber.replace(/\D/g, "") || "84920"}`

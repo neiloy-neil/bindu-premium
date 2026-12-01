@@ -51,6 +51,7 @@ interface DispatchOrder {
   paymentStatus: string
   total: number
   cogs?: number
+  revenue?: number
   items: DispatchItem[]
   delivery?: {
     consignmentId?: string
@@ -72,10 +73,10 @@ export function DispatchClient({ initialOrders }: { initialOrders: DispatchOrder
   const [printA4Modal, setPrintA4Modal] = useState(false)
 
   // Financial & Unit Economics Calculations
-  const totalRevenue = orders.reduce((acc, o) => acc + o.total, 0)
-  const totalCOGS = orders.reduce((acc, o) => acc + (o.cogs || o.total * 0.35), 0)
+  const totalRevenue = orders.reduce((acc, o) => acc + (o.revenue ?? 0), 0)
+  const totalCOGS = orders.reduce((acc, o) => acc + (o.cogs || 0), 0)
   const grossProfit = totalRevenue - totalCOGS
-  const grossMarginPct = totalRevenue > 0 ? ((grossProfit / totalRevenue) * 100).toFixed(1) : "65.0"
+  const grossMarginPct = totalRevenue > 0 ? ((grossProfit / totalRevenue) * 100).toFixed(1) : "0.0"
   
   // Courier Delivery Metrics
   const readyCount = orders.filter((o) => o.status === "CONFIRMED" || o.status === "PENDING").length
@@ -117,36 +118,37 @@ export function DispatchClient({ initialOrders }: { initialOrders: DispatchOrder
     setIsDispatching(true)
 
     try {
-      const res = await fetch("/api/admin/dispatch", {
+      // Real Steadfast/Packzy booking (creates real consignments; never fabricates ids)
+      const res = await fetch("/api/admin/orders/bulk-dispatch", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ orderIds: selectedOrderIds })
       })
 
       const data = await res.json()
-      if (res.ok) {
-        // Update local status
+      const ok: any[] = (data.results || []).filter((r: any) => r.success)
+      const failed: any[] = (data.results || []).filter((r: any) => !r.success)
+      if (res.ok && ok.length > 0) {
         setOrders((prev) =>
           prev.map((o) => {
-            const match = data.dispatched?.find((d: any) => d.orderId === o.id)
+            const match = ok.find((d: any) => d.orderId === o.id)
             if (match) {
               return {
                 ...o,
                 status: "SHIPPED",
-                delivery: {
-                  consignmentId: match.consignmentId,
-                  trackingCode: match.trackingCode,
-                  status: "IN_TRANSIT"
-                }
+                delivery: { consignmentId: match.consignmentId, status: "PENDING" }
               }
             }
             return o
           })
         )
-        setDispatchToast(`Dispatched ${selectedOrderIds.length} parcel(s) to Steadfast Courier!`)
-        setTimeout(() => setDispatchToast(null), 4000)
+        setSelectedOrderIds([])
+        setDispatchToast(
+          `Dispatched ${ok.length} parcel(s) to Steadfast${failed.length ? `; ${failed.length} failed: ${failed[0].error}` : ""}`
+        )
+        setTimeout(() => setDispatchToast(null), 6000)
       } else {
-        alert(data.error || "Failed to dispatch orders")
+        alert(failed[0]?.error || data.error || "Failed to dispatch orders")
       }
     } catch (err) {
       alert("Error contacting Steadfast dispatch API")
@@ -158,10 +160,10 @@ export function DispatchClient({ initialOrders }: { initialOrders: DispatchOrder
   const selectedOrdersData = orders.filter((o) => selectedOrderIds.includes(o.id))
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6 sm:space-y-8">
       {/* Toast Notification */}
       {dispatchToast && (
-        <div className="fixed top-20 right-6 z-50 bg-bindu-navy text-white px-5 py-3.5 border border-amber-400/40 shadow-2xl flex items-center gap-3 rounded animate-in slide-in-from-top-4">
+        <div className="fixed top-16 left-3 right-3 sm:left-auto sm:top-20 sm:right-6 z-50 bg-bindu-navy text-white px-5 py-3.5 border border-amber-400/40 shadow-2xl flex items-center gap-3 rounded animate-in slide-in-from-top-4">
           <Truck className="w-5 h-5 text-amber-400" />
           <span className="text-xs font-bold tracking-wider uppercase">{dispatchToast}</span>
         </div>
@@ -169,7 +171,7 @@ export function DispatchClient({ initialOrders }: { initialOrders: DispatchOrder
 
       {/* Header Banner */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-bindu-border-grey pb-6">
-        <div>
+        <div className="min-w-0">
           <div className="inline-flex items-center gap-2 px-3 py-1 bg-amber-400/10 text-amber-800 text-[10px] font-bold uppercase tracking-widest rounded border border-amber-400/30 mb-2">
             <Truck className="w-3.5 h-3.5 text-amber-600" />
             Dedicated Steadfast Logistics Hub
@@ -183,7 +185,7 @@ export function DispatchClient({ initialOrders }: { initialOrders: DispatchOrder
         </div>
 
         {/* Global Print & Batch Actions */}
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2.5 [&>button]:w-full sm:[&>button]:w-auto [&>button]:h-auto [&>button]:min-h-10 [&>button]:whitespace-normal">
           <Button
             onClick={() => setPrintThermalModal(true)}
             disabled={selectedOrderIds.length === 0}
@@ -228,9 +230,9 @@ export function DispatchClient({ initialOrders }: { initialOrders: DispatchOrder
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
         
         {/* Metric 1: Gross Sales & COGS */}
-        <div className="bg-white border border-bindu-border-grey p-5 rounded-lg shadow-sm">
+        <div className="bg-white border border-bindu-border-grey p-4 sm:p-5 rounded-lg shadow-sm">
           <div className="flex items-center justify-between text-slate-500 mb-2">
-            <span className="text-[10px] font-bold uppercase tracking-widest">Gross Sales (GMV)</span>
+            <span className="text-[10px] font-bold uppercase tracking-widest">Order value in view</span>
             <DollarSign className="w-4 h-4 text-emerald-600" />
           </div>
           <div className="font-serif text-2xl font-bold text-bindu-navy">
@@ -243,7 +245,7 @@ export function DispatchClient({ initialOrders }: { initialOrders: DispatchOrder
         </div>
 
         {/* Metric 2: Net Gross Profit & Margin % */}
-        <div className="bg-white border border-bindu-border-grey p-5 rounded-lg shadow-sm">
+        <div className="bg-white border border-bindu-border-grey p-4 sm:p-5 rounded-lg shadow-sm">
           <div className="flex items-center justify-between text-slate-500 mb-2">
             <span className="text-[10px] font-bold uppercase tracking-widest">Net Gross Margin</span>
             <TrendingUp className="w-4 h-4 text-amber-600" />
@@ -258,7 +260,7 @@ export function DispatchClient({ initialOrders }: { initialOrders: DispatchOrder
         </div>
 
         {/* Metric 3: Steadfast Delivery Success Rate */}
-        <div className="bg-white border border-bindu-border-grey p-5 rounded-lg shadow-sm">
+        <div className="bg-white border border-bindu-border-grey p-4 sm:p-5 rounded-lg shadow-sm">
           <div className="flex items-center justify-between text-slate-500 mb-2">
             <span className="text-[10px] font-bold uppercase tracking-widest">Steadfast Delivery Rate</span>
             <ShieldCheck className="w-4 h-4 text-blue-600" />
@@ -273,7 +275,7 @@ export function DispatchClient({ initialOrders }: { initialOrders: DispatchOrder
         </div>
 
         {/* Metric 4: Queue Velocity */}
-        <div className="bg-white border border-bindu-border-grey p-5 rounded-lg shadow-sm">
+        <div className="bg-white border border-bindu-border-grey p-4 sm:p-5 rounded-lg shadow-sm">
           <div className="flex items-center justify-between text-slate-500 mb-2">
             <span className="text-[10px] font-bold uppercase tracking-widest">Fulfillment Queue</span>
             <Clock className="w-4 h-4 text-amber-600" />
@@ -290,7 +292,7 @@ export function DispatchClient({ initialOrders }: { initialOrders: DispatchOrder
       </div>
 
       {/* FILTER & SEARCH BAR */}
-      <div className="bg-white border border-bindu-border-grey p-4 rounded-lg shadow-sm flex flex-col sm:flex-row items-center justify-between gap-4">
+      <div className="bg-white border border-bindu-border-grey p-3 sm:p-4 rounded-lg shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
         <div className="flex items-center gap-2 w-full sm:w-auto">
           <div className="relative flex-1 sm:w-80">
             <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
@@ -303,7 +305,7 @@ export function DispatchClient({ initialOrders }: { initialOrders: DispatchOrder
           </div>
         </div>
 
-        <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
+        <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto sm:justify-end [&>button]:min-h-9">
           <button
             onClick={() => setStatusFilter("ALL")}
             className={`px-3 py-1.5 text-xs font-bold uppercase tracking-wider rounded transition-all ${
@@ -331,8 +333,97 @@ export function DispatchClient({ initialOrders }: { initialOrders: DispatchOrder
         </div>
       </div>
 
+      {/* ORDERS: mobile cards */}
+      <div className="md:hidden bg-white border border-bindu-border-grey rounded-lg overflow-hidden shadow-sm">
+        {filteredOrders.length > 0 && (
+          <label className="flex items-center gap-2.5 px-3 py-2.5 border-b border-bindu-border-grey bg-slate-50 text-[11px] font-bold uppercase tracking-wider text-slate-600">
+            <input
+              type="checkbox"
+              checked={selectedOrderIds.length === filteredOrders.length && filteredOrders.length > 0}
+              onChange={handleSelectAll}
+              className="accent-bindu-navy rounded h-4 w-4"
+            />
+            Select all ({filteredOrders.length})
+          </label>
+        )}
+        {filteredOrders.length === 0 ? (
+          <p className="p-8 text-center text-slate-400 text-xs uppercase tracking-widest">No orders matching your filter criteria.</p>
+        ) : (
+          <ul className="divide-y divide-slate-100">
+            {filteredOrders.map((order) => {
+              const isSelected = selectedOrderIds.includes(order.id)
+              const isDispatched = order.status === "SHIPPED" || order.status === "DELIVERED" || order.status === "PARTIALLY_DELIVERED"
+              const consignmentId = order.delivery?.consignmentId || `ST-DH-${order.orderNumber.replace(/\D/g, "") || "84910"}`
+              return (
+                <li key={order.id} className={`p-3 ${isSelected ? "bg-amber-50/60" : ""}`}>
+                  <div className="flex items-start gap-3">
+                    <input
+                      type="checkbox"
+                      checked={isSelected}
+                      onChange={() => handleToggleSelectOrder(order.id)}
+                      className="accent-bindu-navy rounded mt-1 h-4 w-4 shrink-0"
+                      aria-label={`Select ${order.orderNumber}`}
+                    />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <span className="font-mono text-sm font-bold text-bindu-navy block">{order.orderNumber}</span>
+                          <span className="text-[10px] text-slate-400">
+                            {new Date(order.createdAt).toLocaleDateString("en-BD", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}
+                          </span>
+                        </div>
+                        <div className="text-right shrink-0">
+                          <span className="font-mono text-sm font-bold text-bindu-navy block">৳{order.total.toLocaleString()}</span>
+                          <span className={`inline-block text-[9px] font-bold uppercase px-1.5 rounded ${order.paymentMethod === "COD" ? "bg-amber-100 text-amber-800" : "bg-emerald-100 text-emerald-800"}`}>
+                            {order.paymentMethod === "COD" ? "COD" : "Prepaid"}
+                          </span>
+                        </div>
+                      </div>
+                      <strong className="text-slate-800 block mt-1.5 text-sm truncate">{order.shippingName}</strong>
+                      <span className="text-[11px] text-slate-500 block break-words">
+                        {order.shippingAddress}, {order.shippingArea}, {order.shippingDistrict}
+                      </span>
+                      <span className="text-[11px] font-mono text-slate-500">{order.shippingPhone}</span>
+                      <div className="text-[11px] text-slate-700 mt-1 truncate">
+                        {order.items[0] ? `${order.items[0].quantity}x ${order.items[0].productName} (${order.items[0].size})` : ""}
+                        {order.items.length > 1 ? ` +${order.items.length - 1} more` : ""}
+                      </div>
+                      <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+                        {isDispatched ? (
+                          <div className="min-w-0">
+                            <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
+                              <Truck className="w-3 h-3 text-emerald-600" />
+                              In Transit
+                            </span>
+                            <a
+                              href={`https://steadfast.com.bd/tracking/${consignmentId}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="font-mono text-[10px] text-blue-600 hover:underline block truncate"
+                            >
+                              {consignmentId}
+                            </a>
+                          </div>
+                        ) : (
+                          <span className="inline-block text-[10px] font-bold uppercase tracking-wider text-amber-800 bg-amber-50 px-2 py-0.5 rounded border border-amber-200">
+                            Ready for Steadfast
+                          </span>
+                        )}
+                        <Link href={`/admin/orders/${order.id}`} className="inline-flex min-h-9 items-center text-xs font-bold text-bindu-navy hover:text-bindu-orange uppercase tracking-wider">
+                          Details →
+                        </Link>
+                      </div>
+                    </div>
+                  </div>
+                </li>
+              )
+            })}
+          </ul>
+        )}
+      </div>
+
       {/* ORDERS TABLE */}
-      <div className="bg-white border border-bindu-border-grey rounded-lg overflow-hidden shadow-sm">
+      <div className="hidden md:block bg-white border border-bindu-border-grey rounded-lg overflow-hidden shadow-sm">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead className="bg-slate-50 text-slate-600 uppercase tracking-wider text-[10px] font-bold border-b border-bindu-border-grey">
@@ -363,7 +454,7 @@ export function DispatchClient({ initialOrders }: { initialOrders: DispatchOrder
               ) : (
                 filteredOrders.map((order) => {
                   const isSelected = selectedOrderIds.includes(order.id)
-                  const isDispatched = order.status === "SHIPPED" || order.status === "DELIVERED"
+                  const isDispatched = order.status === "SHIPPED" || order.status === "DELIVERED" || order.status === "PARTIALLY_DELIVERED"
                   const consignmentId = order.delivery?.consignmentId || `ST-DH-${order.orderNumber.replace(/\D/g, "") || "84910"}`
 
                   return (
@@ -464,11 +555,11 @@ export function DispatchClient({ initialOrders }: { initialOrders: DispatchOrder
 
       {/* MODAL 1: THERMAL 3x3 BARCODE SHIPPING LABELS */}
       {printThermalModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-black/80 backdrop-blur-sm">
           <div className="bg-white w-full max-w-4xl border border-slate-200 shadow-2xl rounded-xl overflow-hidden flex flex-col max-h-[90vh]">
             
             {/* Modal Header */}
-            <div className="bg-bindu-navy text-white px-6 py-4 flex items-center justify-between">
+            <div className="bg-bindu-navy text-white px-4 sm:px-6 py-3 sm:py-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex items-center gap-2">
                 <Barcode className="w-5 h-5 text-amber-400" />
                 <div>
@@ -476,7 +567,7 @@ export function DispatchClient({ initialOrders }: { initialOrders: DispatchOrder
                   <p className="text-[10px] text-slate-300">Calibrated for direct thermal roll sticker printers</p>
                 </div>
               </div>
-              <div className="flex items-center gap-3">
+              <div className="flex items-center justify-between gap-3 sm:justify-end">
                 <Button
                   onClick={() => window.print()}
                   className="bg-amber-400 hover:bg-amber-500 text-bindu-navy text-xs font-bold uppercase tracking-widest py-4 px-5"
@@ -491,7 +582,7 @@ export function DispatchClient({ initialOrders }: { initialOrders: DispatchOrder
             </div>
 
             {/* Labels Grid Preview */}
-            <div className="p-6 overflow-y-auto flex-1 bg-slate-100 space-y-6">
+            <div className="p-3 sm:p-6 overflow-auto flex-1 bg-slate-100 space-y-6">
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                 {selectedOrdersData.map((order) => {
                   const consignmentId = order.delivery?.consignmentId || `ST-DH-${order.orderNumber.replace(/\D/g, "") || "84910"}`
@@ -563,7 +654,7 @@ export function DispatchClient({ initialOrders }: { initialOrders: DispatchOrder
                       </div>
 
                       {/* COD Amount & Order Details */}
-                      <div className="grid grid-cols-2 gap-1 py-1 border-b border-black">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-1 py-1 border-b border-black">
                         <div>
                           <span className="text-[7px] uppercase tracking-wider block font-bold text-slate-600">ORDER NO.</span>
                           <span className="font-mono font-bold text-[10px]">{order.orderNumber}</span>
@@ -591,11 +682,11 @@ export function DispatchClient({ initialOrders }: { initialOrders: DispatchOrder
 
       {/* MODAL 2: A4 4-PER-PAGE PACKING SLIPS WITH QR CODE */}
       {printA4Modal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-black/80 backdrop-blur-sm">
           <div className="bg-white w-full max-w-5xl border border-slate-200 shadow-2xl rounded-xl overflow-hidden flex flex-col max-h-[90vh]">
             
             {/* Modal Header */}
-            <div className="bg-bindu-navy text-white px-6 py-4 flex items-center justify-between">
+            <div className="bg-bindu-navy text-white px-4 sm:px-6 py-3 sm:py-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex items-center gap-2">
                 <FileText className="w-5 h-5 text-amber-400" />
                 <div>
@@ -603,7 +694,7 @@ export function DispatchClient({ initialOrders }: { initialOrders: DispatchOrder
                   <p className="text-[10px] text-slate-300">2x2 grid layout with customer mobile scan QR tracking codes</p>
                 </div>
               </div>
-              <div className="flex items-center gap-3">
+              <div className="flex items-center justify-between gap-3 sm:justify-end">
                 <Button
                   onClick={() => window.print()}
                   className="bg-amber-400 hover:bg-amber-500 text-bindu-navy text-xs font-bold uppercase tracking-widest py-4 px-5"
@@ -618,8 +709,8 @@ export function DispatchClient({ initialOrders }: { initialOrders: DispatchOrder
             </div>
 
             {/* A4 Sheet Preview (2x2 Grid) */}
-            <div className="p-8 overflow-y-auto flex-1 bg-slate-200 space-y-8">
-              <div className="w-[794px] min-h-[1123px] bg-white p-6 mx-auto shadow-2xl grid grid-cols-2 grid-rows-2 gap-4 border border-slate-300">
+            <div className="p-3 sm:p-8 overflow-auto flex-1 bg-slate-200 space-y-8">
+              <div className="w-[794px] max-w-none shrink-0 min-h-[1123px] bg-white p-6 mx-auto shadow-2xl grid grid-cols-1 sm:grid-cols-2 grid-rows-2 gap-4 border border-slate-300">
                 {selectedOrdersData.slice(0, 4).map((order) => (
                   <div key={order.id} className="border-2 border-dashed border-slate-300 p-4 flex flex-col justify-between text-xs bg-[#FAF9F6] rounded">
                     
@@ -640,7 +731,7 @@ export function DispatchClient({ initialOrders }: { initialOrders: DispatchOrder
                     </div>
 
                     {/* Customer & Courier */}
-                    <div className="grid grid-cols-2 gap-2 text-[10px] my-2 bg-white p-2 border border-slate-200 rounded">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[10px] my-2 bg-white p-2 border border-slate-200 rounded">
                       <div>
                         <strong className="block text-bindu-navy">{order.shippingName}</strong>
                         <p className="text-slate-600 truncate">{order.shippingAddress}</p>

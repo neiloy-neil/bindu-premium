@@ -278,6 +278,9 @@ model Order {
   exchangeRefundAmount  Decimal?
   exchangeRefundPaidAt  DateTime?
   exchangeRefundMethod  String?  // BKASH | NAGAD | BANK | CASH | OTHER
+  // Courier partial delivery: cash collected and when the delivered items were settled
+  partialCollectedAmount Decimal?
+  partialSettledAt       DateTime?
   isResellerOrder       Boolean       @default(false)
   resellerId            String?
   resellerShopName      String?
@@ -315,6 +318,8 @@ model OrderItem {
   // --- merged from Berber backend
   exchangeReplacesItemId String?
   exchangeReturnStatus   String?
+  // Units actually delivered after a courier partial delivery (null = not a partial / all delivered)
+  deliveredQuantity      Int?
 }
 
 model OrderStatusLog {
@@ -1520,6 +1525,7 @@ enum OrderStatus {
   PACKED
   SHIPPED
   DELIVERED
+  PARTIALLY_DELIVERED
   CANCELLED
   RETURNED
 }

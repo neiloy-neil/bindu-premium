@@ -1,6 +1,7 @@
 "use client"
 
 import { useState } from "react"
+import { parseDhaka } from "@/lib/dhaka"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
 import {
@@ -53,7 +54,7 @@ export function AutoDiscountClient({ data }: { data: AutoDiscount[] }) {
           name, ruleType,
           thresholdQty: ruleType !== "SPEND_X_GET_PERCENT" ? thresholdQty : null,
           thresholdAmt: ruleType === "SPEND_X_GET_PERCENT" ? thresholdAmt : null,
-          discountPct, endsAt: endsAt || null,
+          discountPct, endsAt: endsAt ? parseDhaka(endsAt).toISOString() : null,
         }),
       })
       if (res.ok) { toast.success("Discount created"); setOpen(false); router.refresh() }
@@ -80,7 +81,7 @@ export function AutoDiscountClient({ data }: { data: AutoDiscount[] }) {
     <div className="space-y-4">
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogTrigger render={<Button className="gap-2"><Percent className="h-4 w-4" /> New Auto Discount</Button>} />
-        <DialogContent className="max-w-md">
+        <DialogContent className="max-w-[calc(100%-1rem)] max-h-[90vh] overflow-y-auto">
           <DialogHeader><DialogTitle>Create Auto Discount</DialogTitle></DialogHeader>
           <form onSubmit={handleCreate} className="space-y-4 mt-4">
             <div>

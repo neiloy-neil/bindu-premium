@@ -122,7 +122,7 @@ export default async function ResellersPage({
         title="Resellers"
         description="Manage reseller shops, wholesale discount tiers and dropship orders. Withdrawals are handled under Payouts."
         actions={
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <Link href="/admin/payouts">
               <Button variant="outline">Payouts</Button>
             </Link>

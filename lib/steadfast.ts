@@ -594,3 +594,41 @@ export function mapSteadfastStatus(
       return "PENDING"
   }
 }
+
+/**
+ * What Steadfast kept (delivery + COD fees) in a period, read from its payout records:
+ * for each payout created in [from, to), cost = amount (collected) - total (paid out).
+ * Returns null when credentials are missing or the API is unreachable.
+ */
+export async function getCourierCostFromPayouts(from: Date, to: Date): Promise<{ cost: number; payouts: number } | null> {
+  const config = await getSteadfastConfig()
+  if (!config.apiKey || !config.secretKey) return null
+  try {
+    let cost = 0
+    let payouts = 0
+    for (let page = 1; page <= 5; page++) {
+      const res = await fetch(`${config.baseUrl}/payments?page=${page}`, { method: "GET", headers: getHeaders(config), cache: "no-store" })
+      if (!res.ok) return page === 1 ? null : { cost, payouts }
+      const data = await res.json().catch(() => null)
+      const list: any[] = Array.isArray(data?.payments) ? data.payments : []
+      if (!list.length) break
+      let oldest = Infinity
+      for (const p of list) {
+        // "2026-11-07 15:37:45" is Dhaka local time (UTC+6)
+        const created = new Date(`${String(p.created_at).replace(" ", "T")}+06:00`)
+        if (Number.isNaN(created.getTime())) continue
+        oldest = Math.min(oldest, created.getTime())
+        if (created < from || created >= to) continue
+        const amount = Number(p.amount)
+        const total = Number(p.total)
+        if (!Number.isFinite(amount) || !Number.isFinite(total)) continue
+        cost += Math.max(0, amount - total)
+        payouts++
+      }
+      if (oldest < from.getTime()) break // pages are newest-first; nothing older is in range
+    }
+    return { cost, payouts }
+  } catch {
+    return null
+  }
+}

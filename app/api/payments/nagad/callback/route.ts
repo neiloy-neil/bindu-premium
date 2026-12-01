@@ -1,5 +1,6 @@
 import { NextResponse, after } from "next/server"
 import prisma from "@/lib/prisma"
+import { notifyPaymentReceived, notifyPaymentFailed } from "@/lib/paymentNotices"
 import { verifyPayment } from "@/lib/nagad"
 import { awardPoints } from "@/lib/loyalty"
 import { processReferral } from "@/lib/referral"
@@ -20,6 +21,7 @@ export async function GET(req: Request) {
     }
 
     if (status !== "Success") {
+      if (status === "Failed") after(() => notifyPaymentFailed(orderId))
       return NextResponse.redirect(`${appUrl}/order/${orderId}?payment=failed`)
     }
 
@@ -73,6 +75,7 @@ export async function GET(req: Request) {
     }
 
     after(() => activateGiftCardOrder(orderId).catch(console.error))
+    after(() => notifyPaymentReceived(orderId))
 
     return NextResponse.redirect(`${appUrl}/order/${orderId}?payment=success`)
   } catch (error: any) {

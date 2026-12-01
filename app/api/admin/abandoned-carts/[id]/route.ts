@@ -39,3 +39,15 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
 
   return NextResponse.json(updated)
 }
+
+export async function DELETE(_req: Request, { params }: { params: Promise<{ id: string }> }) {
+  const { error } = await requireAdmin()
+  if (error) return error
+  const { id } = await params
+
+  const cart = await prisma.abandonedCart.findUnique({ where: { id }, select: { id: true } })
+  if (!cart) return NextResponse.json({ error: "Abandoned cart not found" }, { status: 404 })
+
+  await prisma.abandonedCart.delete({ where: { id } })
+  return NextResponse.json({ ok: true })
+}

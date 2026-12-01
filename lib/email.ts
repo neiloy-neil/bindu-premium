@@ -1,4 +1,5 @@
 import { APP_URL } from "@/lib/appUrl"
+import { dhakaYear } from "@/lib/dhaka"
 import nodemailer from "nodemailer"
 import prisma from "@/lib/prisma"
 
@@ -187,7 +188,7 @@ body,#body-table{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,s
 <div class="body">${content}</div>
 
 <div class="footer">
-  <p style="margin-bottom:6px">&copy; ${new Date().getFullYear()} ${store.name.toUpperCase()} &nbsp;&mdash;&nbsp; <a href="${store.url}">${store.url}</a></p>
+  <p style="margin-bottom:6px">&copy; ${dhakaYear()} ${store.name.toUpperCase()} &nbsp;&mdash;&nbsp; <a href="${store.url}">${store.url}</a></p>
   <p>Questions? Reply to this email or reach out to our support team.</p>
   ${recipientEmail
     ? `<p style="margin-top:10px"><a href="${store.url}/api/store/unsubscribe?email=${encodeURIComponent(recipientEmail)}">Unsubscribe</a> from marketing emails.</p>`
@@ -834,6 +835,36 @@ export async function sendOrderDelivered(data: {
   await sendMail(data.to, `Delivered — ${data.orderNumber} has arrived!`, baseTemplate(store, content))
 }
 
+export async function sendOrderPartiallyDelivered(data: {
+  to: string
+  customerName: string
+  orderNumber: string
+  amountCollected?: number | null
+  delivered?: string[]
+  returned?: string[]
+}) {
+  const store = await getStoreMeta()
+  const list = (title: string, rows?: string[]) =>
+    rows && rows.length
+      ? `<p style="margin:14px 0 4px"><strong>${title}</strong></p><ul style="margin:0 0 0 20px;color:#444;font-size:14px;line-height:1.7">${rows
+          .map((r) => `<li>${r}</li>`)
+          .join("")}</ul>`
+      : ""
+  const collected =
+    data.amountCollected != null && data.amountCollected >= 0
+      ? `<p>Amount collected on delivery: <strong>৳${Math.round(data.amountCollected).toLocaleString()}</strong></p>`
+      : ""
+  const content = `
+    <h1 style="font-size:22px;font-weight:700;margin-bottom:6px">Part of your order was delivered</h1>
+    <p class="muted">Hi ${data.customerName}, our courier delivered part of order <strong>${data.orderNumber}</strong>. The items you did not accept are on their way back to us.</p>
+    ${list("Delivered", data.delivered)}
+    ${list("Coming back to us", data.returned)}
+    ${collected}
+    <p class="muted">We will confirm the final amount for the delivered items shortly. Questions? Just reply to this email.</p>
+    <a href="${store.url}/account/orders" class="btn">View my orders →</a>`
+  await sendMail(data.to, `Partial delivery — ${data.orderNumber}`, baseTemplate(store, content))
+}
+
 export async function sendAdminLowStockAlert(data: {
   productName: string
   sku: string
@@ -864,6 +895,139 @@ export async function sendAdminLowStockAlert(data: {
 }
 
 // ---------------------------------------------------------------------------
+// Lifecycle notices: out-for-delivery, payments, loyalty, referral, partner, payouts
+// Data-driven so the live sender and the Email Studio preview share one source.
+// ---------------------------------------------------------------------------
+
+type NoticeCopy = { subject: string; heading: string; body: string; cta?: { label: string; path: string } }
+
+const taka = (n: number) => `৳${Math.round(n).toLocaleString()}`
+const esc = (v: unknown) =>
+  String(v ?? "").replace(/[<>&]/g, (c) => (c === "<" ? "&lt;" : c === ">" ? "&gt;" : "&amp;"))
+
+const NOTICES = {
+  out_for_delivery: (d: { name: string; orderNumber: string; tracking?: string | null }): NoticeCopy => ({
+    subject: `Out for delivery — ${d.orderNumber}`,
+    heading: "Your order is out for delivery 🚚",
+    body: `<p class="muted">Hi ${esc(d.name)}, order <strong>${esc(d.orderNumber)}</strong> is with our courier and should reach you today. Please keep your phone on.</p>${d.tracking ? `<p>Tracking code: <strong>${esc(d.tracking)}</strong></p>` : ""}`,
+    cta: { label: "Track your order", path: "/track" },
+  }),
+  payment_received: (d: { name: string; orderNumber: string; amount: number; method: string }): NoticeCopy => ({
+    subject: `Payment received — ${d.orderNumber}`,
+    heading: "Payment received ✅",
+    body: `<p class="muted">Hi ${esc(d.name)}, we received your ${esc(d.method)} payment of <strong>${taka(d.amount)}</strong> for order <strong>${esc(d.orderNumber)}</strong>. Thank you!</p>`,
+    cta: { label: "View your orders", path: "/account/orders" },
+  }),
+  payment_failed: (d: { name: string; orderNumber: string; orderId?: string }): NoticeCopy => ({
+    subject: `Payment didn't go through — ${d.orderNumber}`,
+    heading: "Payment unsuccessful",
+    body: `<p class="muted">Hi ${esc(d.name)}, your payment for order <strong>${esc(d.orderNumber)}</strong> could not be completed and you have not been charged. You can retry from your order page or choose Cash on Delivery.</p>`,
+    cta: { label: "Retry payment", path: d.orderId ? `/order/${d.orderId}` : "/account/orders" },
+  }),
+  loyalty_points: (d: { name: string; points: number; balance: number }): NoticeCopy => ({
+    subject: `You earned ${d.points} loyalty points`,
+    heading: "Loyalty points earned ⭐",
+    body: `<p class="muted">Hi ${esc(d.name)}, you earned <strong>${d.points}</strong> points. Your balance is now <strong>${d.balance}</strong> points.</p>`,
+    cta: { label: "View your rewards", path: "/account" },
+  }),
+  loyalty_tier: (d: { name: string; tier: string }): NoticeCopy => ({
+    subject: `You've reached ${d.tier} status`,
+    heading: `Welcome to ${esc(d.tier)} 🎉`,
+    body: `<p class="muted">Hi ${esc(d.name)}, thank you for shopping with us — you've been upgraded to <strong>${esc(d.tier)}</strong>. Enjoy your new benefits.</p>`,
+    cta: { label: "See your benefits", path: "/account" },
+  }),
+  referral_reward: (d: { name: string; friend?: string; reward: string }): NoticeCopy => ({
+    subject: "Your referral reward is here",
+    heading: "Referral reward unlocked 🎁",
+    body: `<p class="muted">Hi ${esc(d.name)}, ${d.friend ? `<strong>${esc(d.friend)}</strong> placed their first order thanks to you. ` : ""}You've earned <strong>${esc(d.reward)}</strong>.</p>`,
+    cta: { label: "Use your reward", path: "/shop" },
+  }),
+  partner_received: (d: { name: string }): NoticeCopy => ({
+    subject: "We received your partner application",
+    heading: "Application received",
+    body: `<p class="muted">Hi ${esc(d.name)}, thanks for applying to partner with us. Our team will review your application and get back to you shortly.</p>`,
+  }),
+  partner_admin_alert: (d: { name: string; email?: string; phone?: string }): NoticeCopy => ({
+    subject: `New partner application — ${d.name}`,
+    heading: "New partner application",
+    body: `<p class="muted">${esc(d.name)}${d.email ? ` · ${esc(d.email)}` : ""}${d.phone ? ` · ${esc(d.phone)}` : ""} has applied to become a partner.</p>`,
+    cta: { label: "Review in admin", path: "/admin/resellers" },
+  }),
+  partner_approved: (d: { name: string }): NoticeCopy => ({
+    subject: "Your partner application is approved",
+    heading: "You're in! 🎉",
+    body: `<p class="muted">Hi ${esc(d.name)}, your partner application has been approved. You can now sign in to your account to get started.</p>`,
+    cta: { label: "Open your account", path: "/account" },
+  }),
+  partner_rejected: (d: { name: string; reason?: string | null }): NoticeCopy => ({
+    subject: "Update on your partner application",
+    heading: "Application update",
+    body: `<p class="muted">Hi ${esc(d.name)}, thank you for your interest. We aren't able to approve your application at this time.${d.reason ? ` Note from our team: ${esc(d.reason)}` : ""}</p>`,
+  }),
+  payout_update: (d: { name: string; amount: number; status: string; note?: string | null }): NoticeCopy => ({
+    subject: `Payout ${d.status.toLowerCase()} — ${taka(d.amount)}`,
+    heading: `Payout ${esc(d.status.toLowerCase())}`,
+    body: `<p class="muted">Hi ${esc(d.name)}, your payout request of <strong>${taka(d.amount)}</strong> is now <strong>${esc(d.status.toLowerCase())}</strong>.${d.note ? ` ${esc(d.note)}` : ""}</p>`,
+  }),
+}
+
+export const NOTICE_KEYS = Object.keys(NOTICES) as (keyof typeof NOTICES)[]
+export type NoticeKey = keyof typeof NOTICES
+
+const NOTICE_SAMPLES: { [K in NoticeKey]: Parameters<(typeof NOTICES)[K]>[0] } = {
+  out_for_delivery: { name: "Rafiq", orderNumber: "ORD-2026-0001", tracking: "SF123456" },
+  payment_received: { name: "Rafiq", orderNumber: "ORD-2026-0001", amount: 2060, method: "bKash" },
+  payment_failed: { name: "Rafiq", orderNumber: "ORD-2026-0001" },
+  loyalty_points: { name: "Rafiq", points: 120, balance: 480 },
+  loyalty_tier: { name: "Rafiq", tier: "Gold" },
+  referral_reward: { name: "Rafiq", friend: "Tanvir", reward: "৳200 store credit" },
+  partner_received: { name: "Rafiq" },
+  partner_admin_alert: { name: "Rafiq Islam", email: "rafiq@example.com", phone: "01700000000" },
+  partner_approved: { name: "Rafiq" },
+  partner_rejected: { name: "Rafiq", reason: "Please reapply with your shop details." },
+  payout_update: { name: "Rafiq", amount: 1500, status: "PAID" },
+}
+
+function renderNotice(store: { name: string; url: string }, copy: NoticeCopy) {
+  const cta = copy.cta ? `<a href="${store.url}${copy.cta.path}" class="btn">${copy.cta.label} →</a>` : ""
+  return {
+    subject: copy.subject,
+    html: `<h1 style="font-size:22px;font-weight:700;margin-bottom:6px">${copy.heading}</h1><hr class="divider">${copy.body}${cta}`,
+  }
+}
+
+async function sendNotice<K extends NoticeKey>(to: string | null | undefined, key: K, data: Parameters<(typeof NOTICES)[K]>[0]) {
+  if (!to) return
+  const store = await getStoreMeta()
+  const { subject, html } = renderNotice(store, (NOTICES[key] as (d: typeof data) => NoticeCopy)(data))
+  await sendMail(to, subject, baseTemplate(store, html))
+}
+
+export const sendOutForDelivery = (d: { to: string; customerName: string; orderNumber: string; trackingNumber?: string | null }) =>
+  sendNotice(d.to, "out_for_delivery", { name: d.customerName, orderNumber: d.orderNumber, tracking: d.trackingNumber })
+export const sendPaymentReceived = (d: { to: string; customerName: string; orderNumber: string; amount: number; method: string }) =>
+  sendNotice(d.to, "payment_received", { name: d.customerName, orderNumber: d.orderNumber, amount: d.amount, method: d.method })
+export const sendPaymentFailed = (d: { to: string; customerName: string; orderNumber: string; orderId?: string }) =>
+  sendNotice(d.to, "payment_failed", { name: d.customerName, orderNumber: d.orderNumber, orderId: d.orderId })
+export const sendLoyaltyPointsEarned = (d: { to: string; customerName: string; points: number; balance: number }) =>
+  sendNotice(d.to, "loyalty_points", { name: d.customerName, points: d.points, balance: d.balance })
+export const sendLoyaltyTierUpgrade = (d: { to: string; customerName: string; tier: string }) =>
+  sendNotice(d.to, "loyalty_tier", { name: d.customerName, tier: d.tier })
+export const sendReferralReward = (d: { to: string; customerName: string; friend?: string; reward: string }) =>
+  sendNotice(d.to, "referral_reward", { name: d.customerName, friend: d.friend, reward: d.reward })
+export const sendPartnerApplicationReceived = (d: { to: string; name: string }) =>
+  sendNotice(d.to, "partner_received", { name: d.name })
+export async function sendAdminPartnerApplication(d: { name: string; email?: string; phone?: string }) {
+  await sendNotice(await getAdminEmail(), "partner_admin_alert", d)
+}
+export const sendPartnerDecision = (d: { to: string; name: string; approved: boolean; reason?: string | null }) =>
+  d.approved
+    ? sendNotice(d.to, "partner_approved", { name: d.name })
+    : sendNotice(d.to, "partner_rejected", { name: d.name, reason: d.reason })
+export const sendPayoutUpdate = (d: { to: string; name: string; amount: number; status: string; note?: string | null }) =>
+  sendNotice(d.to, "payout_update", d)
+
+// ---------------------------------------------------------------------------
 // Admin Email Studio — preview + test-send support
 // ---------------------------------------------------------------------------
 
@@ -886,6 +1050,7 @@ export const EMAIL_TEMPLATE_KEYS = [
   "back_in_stock",
   "admin_new_order",
   "admin_low_stock",
+  ...NOTICE_KEYS,
 ] as const
 
 export type EmailTemplateKey = (typeof EMAIL_TEMPLATE_KEYS)[number]
@@ -1134,6 +1299,10 @@ function buildPreview(key: EmailTemplateKey, storeName: string): { subject: stri
           </div>
           <a href="#" class="btn">Go to Inventory →</a>`,
       }
+    default: {
+      const copy = (NOTICES[key] as (d: any) => NoticeCopy)(NOTICE_SAMPLES[key])
+      return { subject: copy.subject, content: renderNotice({ name: storeName, url: "#" }, copy).html }
+    }
   }
 }
 

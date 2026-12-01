@@ -7,10 +7,11 @@ import OrdersBulkClient from "./OrdersBulkClient"
 import AdminPagination from "@/components/admin/AdminPagination"
 import { getCustomerRiskBatch } from "@/lib/customerRisk"
 import { serialize } from "@/lib/utils"
+import { fetchSaleRows, summarise } from "@/lib/salesMetrics"
 
 export const dynamic = "force-dynamic"
 
-const STATUSES = ["DRAFT", "PENDING", "CONFIRMED", "PACKED", "SHIPPED", "DELIVERED", "CANCELLED", "RETURNED"]
+const STATUSES = ["DRAFT", "PENDING", "CONFIRMED", "PACKED", "SHIPPED", "DELIVERED", "PARTIALLY_DELIVERED", "CANCELLED", "RETURNED"]
 const PAYMENT_METHODS = ["COD", "BKASH", "NAGAD", "SSLCOMMERZ", "UDDOKTAPAY"]
 const COURIERS = ["STEADFAST", "PATHAO", "SELF"]
 
@@ -82,9 +83,9 @@ export default async function OrdersPage({
       prisma.order.count({ where: { status: { not: "DRAFT" } } }).catch(() => 0),
       prisma.order.count({ where: { status: "PENDING" } }).catch(() => 0),
       prisma.order.count({ where: { status: { in: ["CONFIRMED", "PACKED", "SHIPPED"] } } }).catch(() => 0),
-      prisma.order.count({ where: { status: "DELIVERED" } }).catch(() => 0),
+      prisma.order.count({ where: { status: { in: ["DELIVERED", "PARTIALLY_DELIVERED"] } } }).catch(() => 0),
       prisma.order.count({ where: { status: { in: ["CANCELLED", "RETURNED"] } } }).catch(() => 0),
-      prisma.order.aggregate({ where, _sum: { total: true } }).catch(() => ({ _sum: { total: null } })),
+      fetchSaleRows(where).catch(() => []),
       prisma.order.groupBy({ by: ["status"], _count: { _all: true } }).catch(() => []),
     ])
 
@@ -98,12 +99,13 @@ export default async function OrdersPage({
   const riskByPhone = Object.fromEntries(riskMap)
 
   const totalPages = Math.ceil(totalFiltered / limit) || 1
-  const totalValue = Number(revenue._sum.total || 0)
+  // Net Sales of the matching orders (delivered only — same definition as Dashboard & Reports)
+  const totalValue = summarise(revenue).revenue
 
   const kpis = [
     { label: "Pending review", value: pendingCount, hint: "Needs confirmation", icon: Clock, tone: "text-amber-600 bg-amber-50 border-amber-200" },
     { label: "In fulfilment", value: fulfilmentCount, hint: "Confirmed · packed · in transit", icon: Truck, tone: "text-blue-600 bg-blue-50 border-blue-200" },
-    { label: "Delivered", value: deliveredCount, hint: "Completed orders", icon: ShoppingCart, tone: "text-emerald-600 bg-emerald-50 border-emerald-200" },
+    { label: "Delivered", value: deliveredCount, hint: "Delivered + partially delivered", icon: ShoppingCart, tone: "text-emerald-600 bg-emerald-50 border-emerald-200" },
     { label: "Cancelled / returned", value: cancelledCount, hint: "Unfulfilled", icon: AlertTriangle, tone: "text-rose-600 bg-rose-50 border-rose-200" },
   ]
 
@@ -119,7 +121,7 @@ export default async function OrdersPage({
           </div>
           <p className="text-xs text-bindu-text-muted mt-0.5">Review orders, dispatch to couriers, print slips and update delivery status</p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <a href={`/api/admin/orders/export${status ? `?status=${status}` : ""}`}>
             <Button variant="outline" size="sm" className="h-9 px-3 text-xs gap-1.5">
               <Download className="h-3.5 w-3.5" /> Export CSV
@@ -135,8 +137,8 @@ export default async function OrdersPage({
 
       <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4">
         {kpis.map((k) => (
-          <div key={k.label} className="bg-white rounded-2xl border border-bindu-border-grey p-4 shadow-sm flex items-center justify-between gap-3">
-            <div>
+          <div key={k.label} className="bg-white rounded-2xl border border-bindu-border-grey p-3 sm:p-4 shadow-sm flex items-center justify-between gap-3">
+            <div className="min-w-0">
               <p className="text-xs font-medium text-bindu-text-muted">{k.label}</p>
               <p className="text-2xl font-bold tracking-tight text-bindu-navy font-mono mt-1">{k.value.toLocaleString()}</p>
               <p className="text-[11px] text-bindu-text-muted mt-0.5">{k.hint}</p>
@@ -146,11 +148,11 @@ export default async function OrdersPage({
             </div>
           </div>
         ))}
-        <div className="bg-white rounded-2xl border border-bindu-navy/20 p-4 shadow-sm flex items-center justify-between gap-3 col-span-2 lg:col-span-1">
-          <div>
-            <p className="text-xs font-medium text-bindu-navy">Filtered value</p>
-            <p className="text-2xl font-bold tracking-tight text-bindu-navy font-mono mt-1">৳{totalValue.toLocaleString()}</p>
-            <p className="text-[11px] text-bindu-text-muted mt-0.5">{totalFiltered.toLocaleString()} matching</p>
+        <div className="bg-white rounded-2xl border border-bindu-navy/20 p-3 sm:p-4 shadow-sm flex items-center justify-between gap-3 col-span-2 lg:col-span-1">
+          <div className="min-w-0">
+            <p className="text-xs font-medium text-bindu-navy">Net Sales (filtered)</p>
+            <p className="text-2xl font-bold tracking-tight text-bindu-navy font-mono mt-1">৳{Math.round(totalValue).toLocaleString()}</p>
+            <p className="text-[11px] text-bindu-text-muted mt-0.5">{totalFiltered.toLocaleString()} matching · net sales = delivered only</p>
           </div>
           <div className="w-10 h-10 rounded-xl bg-bindu-navy text-white flex items-center justify-center shrink-0">
             <TrendingUp className="w-5 h-5" />

@@ -76,7 +76,7 @@ export default function CampaignComposer({ initialData }: { initialData?: any })
               <input className="w-full h-10 px-3 rounded-md border bg-transparent text-sm" value={form.previewText} onChange={e => setForm(f => ({ ...f, previewText: e.target.value }))} placeholder="Short preview shown in inbox..." />
             </div>
             <div className="space-y-1">
-              <div className="flex justify-between">
+              <div className="flex flex-wrap gap-2 justify-between">
                 <label className="text-sm font-medium">Email Body (HTML)</label>
                 <button type="button" onClick={() => setPreview(p => !p)} className="text-xs text-primary">{preview ? "Edit" : "Preview"}</button>
               </div>

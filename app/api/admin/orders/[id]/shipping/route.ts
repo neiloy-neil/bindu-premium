@@ -50,7 +50,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     },
   })
   if (!existing) return NextResponse.json({ error: "Order not found" }, { status: 404 })
-  if (["SHIPPED", "DELIVERED", "CANCELLED"].includes(existing.status)) {
+  if (["SHIPPED", "DELIVERED", "PARTIALLY_DELIVERED", "CANCELLED"].includes(existing.status)) {
     return NextResponse.json(
       { error: `Delivery details can't be changed once an order is ${existing.status.toLowerCase()}` },
       { status: 400 }

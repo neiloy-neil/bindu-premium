@@ -1,18 +1,14 @@
-"use client"
-
-import { useState } from "react"
+import type { Metadata } from "next"
 import Link from "next/link"
 import { Phone, Mail, MessageSquare, MapPin } from "lucide-react"
-import { Button } from "@/components/premium/Button"
+import ContactForm from "@/components/store/ContactForm"
+
+export const metadata: Metadata = {
+  title: "Contact Us | Bindu Premium",
+  description: "Questions about an order, sizing, styling or wholesale? Send Bindu Premium a message and our team will reply.",
+}
 
 export default function ContactPage() {
-  const [isSubmitted, setIsSubmitted] = useState(false)
-
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault()
-    setIsSubmitted(true)
-  }
-
   return (
     <div className="bg-bindu-light-grey min-h-screen pb-32">
       {/* Header */}
@@ -95,92 +91,7 @@ export default function ContactPage() {
               Send a Message
             </h2>
             
-            {isSubmitted ? (
-              <div className="text-center py-16">
-                <div className="w-16 h-16 bg-bindu-light-grey text-bindu-orange rounded-full flex items-center justify-center mx-auto mb-6">
-                  <svg className="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                  </svg>
-                </div>
-                <h3 className="text-xl font-heading font-bold text-bindu-navy uppercase tracking-tight mb-4">
-                  Message Sent
-                </h3>
-                <p className="text-bindu-text-muted">
-                  Thank you for reaching out. A member of our support team will get back to you shortly.
-                </p>
-              </div>
-            ) : (
-              <form onSubmit={handleSubmit} className="space-y-6">
-                <div className="space-y-2">
-                  <label htmlFor="name" className="block text-xs font-bold uppercase tracking-widest text-bindu-navy">
-                    Full Name *
-                  </label>
-                  <input
-                    type="text"
-                    id="name"
-                    required
-                    className="w-full bg-bindu-light-grey border border-bindu-border-grey h-12 px-4 focus:border-bindu-navy focus:ring-0 outline-none transition-colors"
-                  />
-                </div>
-                
-                <div className="space-y-2">
-                  <label htmlFor="email" className="block text-xs font-bold uppercase tracking-widest text-bindu-navy">
-                    Email Address *
-                  </label>
-                  <input
-                    type="email"
-                    id="email"
-                    required
-                    className="w-full bg-bindu-light-grey border border-bindu-border-grey h-12 px-4 focus:border-bindu-navy focus:ring-0 outline-none transition-colors"
-                  />
-                </div>
-
-                <div className="space-y-2">
-                  <label htmlFor="orderNumber" className="block text-xs font-bold uppercase tracking-widest text-bindu-navy">
-                    Order Number (Optional)
-                  </label>
-                  <input
-                    type="text"
-                    id="orderNumber"
-                    className="w-full bg-bindu-light-grey border border-bindu-border-grey h-12 px-4 focus:border-bindu-navy focus:ring-0 outline-none transition-colors"
-                  />
-                </div>
-
-                <div className="space-y-2">
-                  <label htmlFor="subject" className="block text-xs font-bold uppercase tracking-widest text-bindu-navy">
-                    Subject *
-                  </label>
-                  <select
-                    id="subject"
-                    required
-                    className="w-full bg-bindu-light-grey border border-bindu-border-grey h-12 px-4 focus:border-bindu-navy focus:ring-0 outline-none transition-colors text-bindu-text-muted"
-                  >
-                    <option value="">Select a topic</option>
-                    <option value="order_status">Order Status</option>
-                    <option value="returns">Returns & Exchanges</option>
-                    <option value="sizing">Sizing Advice</option>
-                    <option value="wholesale">Wholesale Inquiry</option>
-                    <option value="other">Other</option>
-                  </select>
-                </div>
-
-                <div className="space-y-2">
-                  <label htmlFor="message" className="block text-xs font-bold uppercase tracking-widest text-bindu-navy">
-                    Message *
-                  </label>
-                  <textarea
-                    id="message"
-                    required
-                    rows={6}
-                    className="w-full bg-bindu-light-grey border border-bindu-border-grey p-4 focus:border-bindu-navy focus:ring-0 outline-none transition-colors resize-none"
-                  ></textarea>
-                </div>
-
-                <Button type="submit" className="w-full bg-bindu-navy hover:bg-bindu-orange text-white h-14 text-sm uppercase tracking-widest font-bold transition-colors">
-                  Send Message
-                </Button>
-              </form>
-            )}
+            <ContactForm />
           </div>
           
         </div>

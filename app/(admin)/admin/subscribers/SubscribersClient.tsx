@@ -1,6 +1,7 @@
 "use client"
 
 import { useMemo, useState } from "react"
+import { dhakaDate } from "@/lib/dhaka"
 import { Download, Mail, Search, UserCheck, UserX, Users, TrendingDown } from "lucide-react"
 import { toast } from "sonner"
 import { Badge } from "@/components/ui/badge"
@@ -80,7 +81,7 @@ export default function SubscribersClient({ data, total, limit }: { data: Subscr
     const csv = rows.map((r) => r.map(csvCell).join(",")).join("\n")
     const a = document.createElement("a")
     a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }))
-    a.download = `subscribers_${new Date().toISOString().slice(0, 10)}.csv`
+    a.download = `subscribers_${dhakaDate()}.csv`
     document.body.appendChild(a)
     a.click()
     document.body.removeChild(a)
@@ -105,7 +106,7 @@ export default function SubscribersClient({ data, total, limit }: { data: Subscr
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         {kpis.map((k) => (
           <Card key={k.label}>
-            <CardContent className="p-4 flex items-start justify-between gap-3">
+            <CardContent className="p-4 flex flex-wrap items-start justify-between gap-3">
               <div className="min-w-0">
                 <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">{k.label}</p>
                 <p className="text-2xl font-bold text-bindu-navy mt-1">{k.value}</p>

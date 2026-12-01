@@ -17,7 +17,7 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
         coupon: true,
         items: {
           include: {
-            product: { include: { images: { orderBy: { sortOrder: "asc" }, take: 1 } } },
+            product: { include: { images: { orderBy: { sortOrder: "asc" }, take: 1 }, variants: { orderBy: { size: "asc" } } } },
           },
         },
         payment: true,
@@ -31,6 +31,23 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
     notFound()
   }
 
+  const [exchanges, parentOrder, windowSetting] = await Promise.all([
+    prisma.order
+      .findMany({
+        where: { parentOrderId: order.id },
+        orderBy: { createdAt: "desc" },
+        select: { id: true, orderNumber: true, status: true, exchangeReturnStatus: true, exchangeRefundAmount: true, exchangeRefundPaidAt: true, items: { select: { exchangeReplacesItemId: true } } },
+      })
+      .catch(() => []),
+    order.parentOrderId
+      ? prisma.order
+          .findUnique({ where: { id: order.parentOrderId }, select: { id: true, orderNumber: true, items: { select: { id: true, productName: true, size: true, color: true, price: true, quantity: true } } } })
+          .catch(() => null)
+      : Promise.resolve(null),
+    prisma.setting.findUnique({ where: { key: "exchange_window_days" } }).catch(() => null),
+  ])
+  const exchangeWindowDays = Number(windowSetting?.value) > 0 ? Number(windowSetting!.value) : 7
+
   // Store-history risk only (local DB query). The live courier / fraud-network lookup is a paid
   // API call, so it only runs when the admin clicks "Fraud check" in the page.
   const riskMap = await getCustomerRiskBatch([order.shippingPhone]).catch(() => new Map())
@@ -38,7 +55,7 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
 
   return (
     <div className="mx-auto max-w-7xl w-full">
-      <OrderDetailsClient initialOrder={serialize(order)} customerRisk={risk} />
+      <OrderDetailsClient initialOrder={serialize({ ...order, exchanges, parentOrder, exchangeWindowDays })} customerRisk={risk} />
     </div>
   )
 }

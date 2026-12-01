@@ -87,7 +87,7 @@ export function ReportsClient() {
 
   return (
     <div className="space-y-6">
-      <div className="flex justify-between items-center">
+      <div className="flex flex-wrap gap-2 justify-between items-center">
         <Select value={range} onValueChange={(val) => setRange(val || "30")}>
           <SelectTrigger className="w-[180px]">
             <SelectValue placeholder="Date Range" />
@@ -104,32 +104,32 @@ export function ReportsClient() {
       </div>
 
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Revenue</CardTitle>
+        <Card className="min-w-0">
+          <CardHeader className="flex flex-wrap gap-2 flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Net Sales</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">৳{data.summary.totalRevenue.toLocaleString()}</div>
+            <div className="text-2xl font-bold">৳{Math.round(data.summary.totalRevenue).toLocaleString()}</div>
           </CardContent>
         </Card>
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Orders</CardTitle>
+        <Card className="min-w-0">
+          <CardHeader className="flex flex-wrap gap-2 flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Delivered orders</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{data.summary.totalOrders}</div>
           </CardContent>
         </Card>
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+        <Card className="min-w-0">
+          <CardHeader className="flex flex-wrap gap-2 flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Avg Order Value</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">৳{data.summary.averageOrderValue.toFixed(2)}</div>
+            <div className="text-2xl font-bold">৳{Math.round(data.summary.averageOrderValue).toLocaleString()}</div>
           </CardContent>
         </Card>
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+        <Card className="min-w-0">
+          <CardHeader className="flex flex-wrap gap-2 flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">New Customers</CardTitle>
           </CardHeader>
           <CardContent>
@@ -138,19 +138,73 @@ export function ReportsClient() {
         </Card>
       </div>
 
-      <Card>
+      <Card className="min-w-0">
+        <CardHeader>
+          <CardTitle>How these numbers add up</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="text-left text-xs uppercase tracking-wider text-muted-foreground">
+                  <th className="py-2 pr-4">Group</th>
+                  <th className="py-2 pr-4 text-right">Orders</th>
+                  <th className="py-2 pr-4 text-right">Item value</th>
+                  <th className="py-2">Counts as sales?</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y">
+                {[
+                  ["Orders placed", data.breakdown.placed, "—"],
+                  ["Delivered", data.breakdown.delivered, "Yes — items minus discount"],
+                  ["Partial delivery · settled", data.breakdown.partialSettled, "Only the items the customer kept"],
+                  ["Partial delivery · needs review", data.breakdown.partialReview, "Only cash collected minus delivery charge, once known"],
+                  ["Pipeline (pending → shipped)", data.breakdown.pipeline, "No — not delivered yet"],
+                  ["Cancelled", data.breakdown.cancelled, "No"],
+                  ["Returned", data.breakdown.returned, "No"],
+                ].map(([label, line, note]: any) => (
+                  <tr key={label}>
+                    <td className="py-2 pr-4 font-medium">{label}</td>
+                    <td className="py-2 pr-4 text-right">{line.count.toLocaleString()}</td>
+                    <td className="py-2 pr-4 text-right">৳{Math.round(line.value).toLocaleString()}</td>
+                    <td className="py-2 text-muted-foreground">{note}</td>
+                  </tr>
+                ))}
+                <tr className="font-bold">
+                  <td className="py-2 pr-4">Net Sales</td>
+                  <td className="py-2 pr-4 text-right">{data.breakdown.salesOrders.toLocaleString()}</td>
+                  <td className="py-2 pr-4 text-right">৳{Math.round(data.breakdown.netSales).toLocaleString()}</td>
+                  <td className="py-2 text-muted-foreground">Delivered + settled partials (no delivery charge)</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p className="text-xs text-muted-foreground mt-3">{data.note}</p>
+        </CardContent>
+      </Card>
+
+      <Card className="min-w-0">
         <CardHeader>
           <CardTitle>Profit &amp; Loss</CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="grid gap-4 md:grid-cols-4">
+          <div className="grid gap-4 md:grid-cols-5">
             <div>
-              <p className="text-sm text-muted-foreground">Revenue</p>
-              <p className="text-2xl font-bold">৳{data.pnl.revenue.toLocaleString()}</p>
+              <p className="text-sm text-muted-foreground">Net Sales</p>
+              <p className="text-2xl font-bold">৳{Math.round(data.pnl.revenue).toLocaleString()}</p>
             </div>
             <div>
               <p className="text-sm text-muted-foreground">Cost of Goods (COGS)</p>
-              <p className="text-2xl font-bold text-red-600">-৳{data.pnl.cogs.toLocaleString()}</p>
+              <p className="text-2xl font-bold text-red-600">-৳{Math.round(data.pnl.cogs).toLocaleString()}</p>
+            </div>
+            <div>
+              <p className="text-sm text-muted-foreground">Courier fees (Steadfast)</p>
+              <p className="text-2xl font-bold text-red-600">-৳{Math.round(data.pnl.courierFees).toLocaleString()}</p>
+              <p className="text-xs text-muted-foreground">
+                {data.pnl.courierAvailable
+                  ? `From ${data.pnl.courierPayouts} Steadfast payout(s) in this period`
+                  : "Steadfast payouts unavailable (check credentials in Settings)"}
+              </p>
             </div>
             <div>
               <p className="text-sm text-muted-foreground">Expenses</p>
@@ -159,7 +213,7 @@ export function ReportsClient() {
             <div>
               <p className="text-sm text-muted-foreground">Net Profit</p>
               <p className={`text-2xl font-bold ${data.pnl.netProfit >= 0 ? "text-green-600" : "text-red-600"}`}>
-                ৳{data.pnl.netProfit.toLocaleString()}
+                ৳{Math.round(data.pnl.netProfit).toLocaleString()}
               </p>
             </div>
           </div>
@@ -177,14 +231,14 @@ export function ReportsClient() {
             </div>
           )}
           <p className="text-xs text-muted-foreground mt-4">
-            COGS counts inventory marked "Received" from Purchase Orders in this period. This is a simplified
-            cash-basis view, not formal accounting.
+            Net profit = Net Sales − COGS − courier fees − expenses. COGS is the cost price of the units delivered. Courier fees
+            are what Steadfast kept from payouts. This is a simplified view, not formal accounting.
           </p>
         </CardContent>
       </Card>
 
       <div className="grid gap-4 md:grid-cols-2">
-        <Card className="col-span-1">
+        <Card className="min-w-0 col-span-1">
           <CardHeader>
             <CardTitle>Daily Revenue</CardTitle>
           </CardHeader>
@@ -201,7 +255,7 @@ export function ReportsClient() {
           </CardContent>
         </Card>
 
-        <Card className="col-span-1">
+        <Card className="min-w-0 col-span-1">
           <CardHeader>
             <CardTitle>Order Status</CardTitle>
           </CardHeader>
@@ -220,7 +274,7 @@ export function ReportsClient() {
       </div>
 
       <div className="grid gap-4 md:grid-cols-3">
-        <Card className="col-span-1">
+        <Card className="min-w-0 col-span-1">
           <CardHeader>
             <CardTitle>Payment Methods</CardTitle>
           </CardHeader>
@@ -247,7 +301,7 @@ export function ReportsClient() {
           </CardContent>
         </Card>
 
-        <Card className="col-span-1">
+        <Card className="min-w-0 col-span-1">
           <CardHeader>
             <CardTitle>Sales by Division</CardTitle>
           </CardHeader>
@@ -264,7 +318,7 @@ export function ReportsClient() {
           </CardContent>
         </Card>
 
-        <Card className="col-span-2">
+        <Card className="min-w-0 col-span-2">
           <CardHeader>
             <CardTitle>Top 10 Products</CardTitle>
           </CardHeader>

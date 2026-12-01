@@ -1,16 +1,15 @@
 import { NextResponse } from "next/server"
 import prisma from "@/lib/prisma"
 import { sendStyleFollowUp, sendReviewRequest } from "@/lib/email"
+import { requireCronSecret } from "../_auth"
 
 // Vercel Cron: runs daily at 10:00 UTC
 // Wave 1: review request ~2 days after DELIVERED
 // Wave 2: style follow-up ~4 days after DELIVERED
 
 export async function GET(req: Request) {
-  const secret = req.headers.get("x-cron-secret") || new URL(req.url).searchParams.get("secret")
-  if (secret !== process.env.CRON_SECRET) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
-  }
+  const denied = requireCronSecret(req)
+  if (denied) return denied
 
   const now = new Date()
   const twoDaysAgo  = new Date(now.getTime() - 2 * 24 * 60 * 60 * 1000)

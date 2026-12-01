@@ -47,7 +47,7 @@ export default async function SearchAnalyticsPage() {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
         <div>
           <h2 className="text-lg font-semibold mb-3">Top Search Queries</h2>
-          <div className="border rounded-lg overflow-hidden">
+          <div className="border rounded-lg overflow-x-auto">
             <table className="w-full text-sm">
               <thead className="bg-muted"><tr>
                 <th className="px-4 py-2 text-left">Query</th>
@@ -72,7 +72,7 @@ export default async function SearchAnalyticsPage() {
 
         <div>
           <h2 className="text-lg font-semibold mb-3">Zero-Result Searches <span className="text-sm font-normal text-muted-foreground">(content gaps)</span></h2>
-          <div className="border rounded-lg overflow-hidden">
+          <div className="border rounded-lg overflow-x-auto">
             <table className="w-full text-sm">
               <thead className="bg-muted"><tr>
                 <th className="px-4 py-2 text-left">Query</th>

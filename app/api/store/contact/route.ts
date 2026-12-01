@@ -2,14 +2,21 @@ import { NextRequest, NextResponse } from "next/server"
 import prisma from "@/lib/prisma"
 import { sendAdminContactMessageAlert, sendContactConfirmation } from "@/lib/email"
 import { createAdminNotification } from "@/lib/adminNotifications"
+import { rateLimit } from "@/lib/rateLimit"
 
 export async function POST(req: NextRequest) {
+  const limited = await rateLimit(req, "contact", { windowMs: 10 * 60_000, max: 5 })
+  if (limited) return limited
+
   try {
     const body = await req.json().catch(() => ({}))
     const { name, email, subject, message } = body
 
     if (!name?.trim() || !email?.trim() || !message?.trim()) {
       return NextResponse.json({ error: "Name, email, and message are required" }, { status: 400 })
+    }
+    if (!/^[^s@]+@[^s@]+.[^s@]+$/.test(String(email).trim()) || String(message).length > 4000) {
+      return NextResponse.json({ error: "Please enter a valid email and a shorter message" }, { status: 400 })
     }
 
     const contactMsg = await prisma.contactMessage.create({

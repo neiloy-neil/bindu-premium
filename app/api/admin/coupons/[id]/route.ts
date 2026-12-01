@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server"
+import { parseDhaka } from "@/lib/dhaka"
 import prisma from "@/lib/prisma"
 import { requireAdmin } from "@/lib/adminAuth"
 
@@ -18,7 +19,7 @@ export async function PATCH(
     if (value !== undefined) data.value = parseFloat(value)
     if (minOrderAmount !== undefined) data.minOrderAmount = minOrderAmount ? parseFloat(minOrderAmount) : null
     if (maxUses !== undefined) data.maxUses = maxUses ? parseInt(maxUses) : null
-    if (expiresAt !== undefined) data.expiresAt = expiresAt ? new Date(expiresAt) : null
+    if (expiresAt !== undefined) data.expiresAt = expiresAt ? parseDhaka(expiresAt, { endOfDay: true }) : null
 
     const coupon = await prisma.coupon.update({ where: { id }, data })
     return NextResponse.json({ coupon })

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server"
+import { parseDhaka } from "@/lib/dhaka"
 import prisma from "@/lib/prisma"
 import { auth } from "@/lib/auth"
 
@@ -21,7 +22,7 @@ export async function POST(req: NextRequest) {
   const existing = await prisma.booking.count({
     where: {
       serviceId: body.serviceId,
-      bookingDate: new Date(body.bookingDate),
+      bookingDate: parseDhaka(body.bookingDate),
       status: { in: ["PENDING", "CONFIRMED"] },
     },
   })
@@ -40,7 +41,7 @@ export async function POST(req: NextRequest) {
       guestName: body.guestName || null,
       guestEmail: body.guestEmail || null,
       guestPhone: body.guestPhone || null,
-      bookingDate: new Date(body.bookingDate),
+      bookingDate: parseDhaka(body.bookingDate),
       note: body.note || null,
     },
   })

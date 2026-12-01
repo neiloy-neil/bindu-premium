@@ -47,7 +47,23 @@ export default async function ReviewsPage({
     { label: "Approved", value: "approved", href: "/admin/reviews?status=approved", count: approvedCount },
   ]
 
-  const serialized = reviews.map(r => ({ ...r, createdAt: r.createdAt.toISOString() }))
+  // Verified purchase = reviewer has a delivered order containing the product
+  const verifiedItems = reviews.length
+    ? await prisma.orderItem.findMany({
+        where: {
+          productId: { in: reviews.map(r => r.productId) },
+          order: { userId: { in: reviews.map(r => r.userId) }, status: "DELIVERED" },
+        },
+        select: { productId: true, order: { select: { userId: true } } },
+      }).catch(() => [])
+    : []
+  const verified = new Set(verifiedItems.map(i => `${i.order.userId}:${i.productId}`))
+
+  const serialized = reviews.map(r => ({
+    ...r,
+    createdAt: r.createdAt.toISOString(),
+    verifiedPurchase: verified.has(`${r.userId}:${r.productId}`),
+  }))
 
   return (
     <div className="space-y-4">
@@ -56,7 +72,7 @@ export default async function ReviewsPage({
         description="Moderate customer product reviews."
       />
       <FilterTabs tabs={tabs} activeValue={status} />
-      <ReviewsClient initialReviews={serialized} />
+      <ReviewsClient initialReviews={serialized} pendingCount={pendingCount} />
     </div>
   )
 }

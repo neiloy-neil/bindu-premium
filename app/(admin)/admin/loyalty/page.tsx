@@ -1,18 +1,20 @@
 import prisma from "@/lib/prisma"
 import { LoyaltyClient } from "./LoyaltyClient"
 import PageHeader from "@/components/admin/PageHeader"
+import { fetchSaleRows } from "@/lib/salesMetrics"
 
 export const dynamic = "force-dynamic"
 
 export default async function LoyaltyPage() {
+  const saleRows = await fetchSaleRows().catch(() => [])
+  const saleById = new Map(saleRows.map((s) => [s.id, s]))
   const [users, settings] = await Promise.all([
     prisma.user.findMany({
       include: {
         loyaltyPoints: true,
         customerTags: true,
         orders: {
-          where: { status: { notIn: ["CANCELLED", "RETURNED"] } },
-          select: { total: true },
+          select: { id: true },
         },
       },
     }),
@@ -49,7 +51,7 @@ export default async function LoyaltyPage() {
         else redeemed += Math.abs(lp.points)
       })
 
-      const lifetimeSpend = user.orders.reduce((sum, o) => sum + Number(o.total), 0)
+      const lifetimeSpend = user.orders.reduce((sum, o) => sum + (saleById.get(o.id)?.revenue ?? 0), 0)
 
       // Check for manual tier override tag
       const overrideTag = user.customerTags.find((t) => t.tag.startsWith("TIER:"))?.tag.replace("TIER:", "")

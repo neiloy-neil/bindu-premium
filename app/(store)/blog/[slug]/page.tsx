@@ -14,14 +14,16 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const { slug } = await params
   const post = await prisma.blogPost.findUnique({ where: { slug, isPublished: true } }).catch(() => null)
   if (!post) return { title: "Not Found" }
+  const shareImage = `${SITE_URL}/api/og?title=${encodeURIComponent(post.title)}${post.coverImage ? `&image=${encodeURIComponent(post.coverImage)}` : ""}`
   return {
     title: post.title,
     description: post.excerpt || "",
     alternates: { canonical: `${SITE_URL}/blog/${slug}` },
+    twitter: { card: "summary_large_image", title: post.title, description: post.excerpt || "", images: [shareImage] },
     openGraph: {
       title: post.title,
       description: post.excerpt || "",
-      images: post.coverImage ? [post.coverImage] : [],
+      images: [{ url: shareImage, width: 1200, height: 630, alt: post.title }],
       type: "article",
       publishedTime: post.publishedAt?.toISOString(),
       authors: [post.authorName],

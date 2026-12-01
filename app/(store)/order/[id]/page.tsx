@@ -7,6 +7,12 @@ import { getBalance } from "@/lib/loyalty"
 import OrderMessages from "@/components/store/OrderMessages"
 import PurchaseTracker from "@/components/store/PurchaseTracker"
 import PostPurchaseUpsell from "@/components/store/PostPurchaseUpsell"
+import EditOrderItemButton from "@/components/store/EditOrderItemButton"
+import { auth } from "@/lib/auth"
+
+const EDITABLE_STATUSES = ["PENDING", "CONFIRMED"]
+
+export const dynamic = "force-dynamic"
 
 const STATUS_STEPS = ["PENDING", "CONFIRMED", "PACKED", "SHIPPED", "DELIVERED"] as const
 
@@ -36,7 +42,8 @@ export default async function OrderConfirmationPage({
         include: {
           product: {
             include: {
-              images: { orderBy: { sortOrder: 'asc' }, take: 1 }
+              images: { orderBy: { sortOrder: 'asc' }, take: 1 },
+              variants: { select: { id: true, size: true, color: true, stock: true } },
             }
           }
         }
@@ -51,6 +58,37 @@ export default async function OrderConfirmationPage({
   if (!order) {
     redirect("/shop")
   }
+
+  const session = await auth()
+  const canEditItems = !!order.userId && session?.user?.id === order.userId && EDITABLE_STATUSES.includes(order.status)
+  const allItemVariantIds = order.items.map((i) => i.variantId)
+
+  const isExchange = order.orderType === "EXCHANGE"
+  const [exchanges, parentOrder] = await Promise.all([
+    isExchange
+      ? Promise.resolve([])
+      : prisma.order.findMany({
+          where: { parentOrderId: order.id },
+          orderBy: { createdAt: "desc" },
+          select: {
+            id: true,
+            orderNumber: true,
+            status: true,
+            total: true,
+            exchangeRefundAmount: true,
+            exchangeRefundPaidAt: true,
+            exchangeRefundMethod: true,
+            items: { select: { id: true, productName: true, size: true, color: true, quantity: true, exchangeReplacesItemId: true } },
+            delivery: { select: { trackingCode: true } },
+          },
+        }),
+    isExchange && order.parentOrderId
+      ? prisma.order.findUnique({
+          where: { id: order.parentOrderId },
+          select: { id: true, orderNumber: true, items: { select: { id: true, productName: true, size: true } } },
+        })
+      : Promise.resolve(null),
+  ])
 
   const isGiftCardOrder = order.orderNumber.startsWith("GC-")
   const gcMeta = isGiftCardOrder ? (order.customFields as any)?._giftCard as {
@@ -267,10 +305,14 @@ export default async function OrderConfirmationPage({
               <div className="w-24 h-24 mx-auto bg-bindu-success/10 border border-bindu-success/20 text-bindu-success flex items-center justify-center mb-6 animate-bounce">
                 <Check className="w-12 h-12" strokeWidth={3} />
               </div>
-              <h1 className="text-4xl md:text-5xl font-heading font-bold text-bindu-navy uppercase tracking-tight mb-4">Order Confirmed</h1>
-              <p className="text-bindu-text-muted max-w-md mx-auto mb-6 text-sm">Thank you for shopping with Bindu Premium. Your order is being processed.</p>
+              <h1 className="text-4xl md:text-5xl font-heading font-bold text-bindu-navy uppercase tracking-tight mb-4">{isExchange ? "Exchange Booked" : "Order Confirmed"}</h1>
+              <p className="text-bindu-text-muted max-w-md mx-auto mb-6 text-sm">
+                {isExchange
+                  ? "Your exchange has been booked. We will send your replacement and collect the returned item."
+                  : "Thank you for shopping with Bindu Premium. Your order is being processed."}
+              </p>
               <div className="inline-flex items-center gap-3 bg-bindu-white border border-bindu-border-grey px-6 py-3 shadow-sm">
-                <span className="font-mono text-[9px] uppercase tracking-[0.3em] text-bindu-text-muted">Order #</span>
+                <span className="font-mono text-[9px] uppercase tracking-[0.3em] text-bindu-text-muted">{isExchange ? "Exchange #" : "Order #"}</span>
                 <span className="font-mono font-bold text-lg text-bindu-navy">{order.orderNumber}</span>
               </div>
             </>
@@ -281,6 +323,35 @@ export default async function OrderConfirmationPage({
 
           {/* Left column */}
           <div className="w-full lg:w-3/5 space-y-px bg-bindu-border-grey">
+
+            {order.status === "PARTIALLY_DELIVERED" && (
+              <section className="bg-bindu-white p-6 md:p-8 border-l-4 border-bindu-orange">
+                <h2 className="text-lg font-heading font-bold uppercase tracking-wide text-bindu-navy mb-2">Partially delivered</h2>
+                <p className="text-sm text-bindu-text-muted mb-4">
+                  Part of this order was delivered. The rest is returning to us.
+                  {order.partialSettledAt
+                    ? order.partialCollectedAmount != null
+                      ? ` Amount collected on delivery: ৳${Math.round(Number(order.partialCollectedAmount)).toLocaleString()}.`
+                      : ""
+                    : " We are confirming the final amount and will update this page shortly."}
+                </p>
+                {order.partialSettledAt && (
+                  <ul className="text-sm space-y-1">
+                    {order.items.map((i) => {
+                      const kept = i.deliveredQuantity ?? i.quantity
+                      return (
+                        <li key={i.id} className="flex justify-between gap-3">
+                          <span>{i.productName} ({i.size}{i.color ? `, ${i.color}` : ""})</span>
+                          <span className={kept === i.quantity ? "text-emerald-700" : "text-bindu-text-muted"}>
+                            {kept === i.quantity ? "Delivered" : kept === 0 ? "Returned" : `${kept} delivered, ${i.quantity - kept} returned`}
+                          </span>
+                        </li>
+                      )
+                    })}
+                  </ul>
+                )}
+              </section>
+            )}
 
             {/* Status Timeline */}
             {order.status === "CANCELLED" || order.status === "RETURNED" ? (
@@ -298,7 +369,7 @@ export default async function OrderConfirmationPage({
                 <div className="flex items-start justify-between relative">
                   <div className="absolute top-5 left-0 right-0 h-px bg-bindu-border-grey" />
                   {STATUS_STEPS.map((step, idx) => {
-                    const currentIdx = STATUS_STEPS.indexOf(order.status as any)
+                    const currentIdx = STATUS_STEPS.indexOf((order.status === "PARTIALLY_DELIVERED" ? "DELIVERED" : order.status) as any)
                     const isDone = currentIdx >= idx
                     const log = order.statusLogs.find((l) => l.status === step)
                     const Icon = STATUS_META[step].icon
@@ -326,6 +397,61 @@ export default async function OrderConfirmationPage({
               </section>
             )}
 
+            {/* Exchange details (on the exchange order itself) */}
+            {isExchange && parentOrder && (
+              <section className="bg-bindu-white p-6 md:p-8 space-y-3">
+                <p className="font-mono text-[10px] tracking-[0.3em] uppercase text-bindu-text-muted border-l-2 border-bindu-orange pl-3">About This Exchange</p>
+                <p className="text-sm text-bindu-text-muted">
+                  Exchange for order{" "}
+                  <Link href={`/order/${parentOrder.id}`} className="font-mono font-bold text-bindu-navy underline">{parentOrder.orderNumber}</Link>.
+                  Please have the item(s) you are returning ready for the rider:
+                </p>
+                <ul className="text-sm list-disc pl-5 text-bindu-navy">
+                  {order.items
+                    .filter((i) => i.exchangeReplacesItemId)
+                    .map((i) => {
+                      const src = parentOrder.items.find((x) => x.id === i.exchangeReplacesItemId)
+                      return <li key={i.id}>{src ? `${src.productName} (size ${src.size})` : "Returned item"}</li>
+                    })}
+                </ul>
+                {Number(order.exchangeRefundAmount) > 0 && (
+                  <p className="text-sm font-semibold text-bindu-navy">
+                    {order.exchangeRefundPaidAt
+                      ? `A refund of ৳${Math.round(Number(order.exchangeRefundAmount)).toLocaleString()} was sent to you.`
+                      : `Your new item costs less, so we owe you a refund of ৳${Math.round(Number(order.exchangeRefundAmount)).toLocaleString()}. We will send it once we receive your returned item.`}
+                  </p>
+                )}
+              </section>
+            )}
+
+            {/* Exchanges started for this order */}
+            {exchanges.length > 0 && (
+              <section className="bg-bindu-white p-6 md:p-8 space-y-4">
+                <p className="font-mono text-[10px] tracking-[0.3em] uppercase text-bindu-text-muted border-l-2 border-bindu-orange pl-3">Exchanges</p>
+                {exchanges.map((e) => (
+                  <div key={e.id} className="border border-bindu-border-grey p-4 text-sm space-y-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <Link href={`/order/${e.id}`} className="font-mono font-bold text-bindu-navy underline">{e.orderNumber}</Link>
+                      <span className="text-xs font-bold uppercase tracking-widest text-bindu-text-muted">{e.status.replace("_", " ")}</span>
+                    </div>
+                    <p className="text-bindu-text-muted">
+                      Sending you: {e.items.map((i) => `${i.quantity}x ${i.productName} (${i.size}${i.color ? ` / ${i.color}` : ""})`).join(", ")}
+                    </p>
+                    {Number(e.exchangeRefundAmount) > 0 && (
+                      <p className="font-semibold text-bindu-navy">
+                        {e.exchangeRefundPaidAt
+                          ? `Refund of ৳${Math.round(Number(e.exchangeRefundAmount)).toLocaleString()} sent via ${e.exchangeRefundMethod}.`
+                          : `Refund of ৳${Math.round(Number(e.exchangeRefundAmount)).toLocaleString()} pending (sent after we receive your returned item).`}
+                      </p>
+                    )}
+                    {e.delivery?.trackingCode && e.status !== "CANCELLED" && (
+                      <Link href={`/track#${e.orderNumber}`} className="inline-block text-xs font-bold uppercase tracking-widest text-bindu-orange underline">Track exchange parcel</Link>
+                    )}
+                  </div>
+                ))}
+              </section>
+            )}
+
             {/* Items */}
             <section className="bg-bindu-white p-6 md:p-8">
               <p className="font-mono text-[10px] tracking-[0.3em] uppercase text-bindu-text-muted border-l-2 border-bindu-navy pl-3 mb-6 flex items-center gap-3">
@@ -344,6 +470,15 @@ export default async function OrderConfirmationPage({
                         <span className="text-xs text-bindu-text-muted">Qty: {item.quantity}</span>
                         <span className="font-mono font-bold text-bindu-navy">৳{(Number(item.price) * item.quantity).toLocaleString()}</span>
                       </div>
+                      {canEditItems && item.product.variants.length > 1 && (
+                        <EditOrderItemButton
+                          orderId={order.id}
+                          itemId={item.id}
+                          currentVariantId={item.variantId}
+                          variants={item.product.variants}
+                          otherItemVariantIds={allItemVariantIds.filter((v) => v !== item.variantId)}
+                        />
+                      )}
                     </div>
                   </div>
                 ))}
@@ -399,6 +534,11 @@ export default async function OrderConfirmationPage({
                     <span className="text-bindu-text-muted">Transaction ID</span>
                     <span className="font-mono text-bindu-navy">{order.payment.transactionId}</span>
                   </div>
+                )}
+                {order.payment?.transactionId && order.paymentStatus !== "PAID" && (order.paymentMethod === "BKASH" || order.paymentMethod === "NAGAD") && (
+                  <p className="text-xs text-bindu-text-muted bg-bindu-light-grey border border-bindu-border-grey p-3">
+                    We have received your transaction ID and will confirm your payment shortly.
+                  </p>
                 )}
                 {order.depositPaid && (
                   <div className="mt-3 p-4 bg-bindu-orange/10 border border-bindu-orange/20 text-xs space-y-1.5">

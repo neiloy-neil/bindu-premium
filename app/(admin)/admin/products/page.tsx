@@ -55,7 +55,7 @@ export default async function ProductsPage({
       <PageHeader
         title="Products"
         actions={
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <Link href="/admin/products/import">
               <Button variant="outline" className="gap-2"><Upload className="h-4 w-4" /> Import CSV</Button>
             </Link>
@@ -83,6 +83,15 @@ export default async function ProductsPage({
               totalStock: product.variants.reduce((acc: number, curr: any) => acc + curr.stock, 0),
               variantCount: product.variants.length,
               isActive: product.isActive,
+              variants: product.variants.map((v: any) => ({
+                id: v.id,
+                size: v.size,
+                color: v.color,
+                sku: v.sku,
+                stock: v.stock,
+                price: v.price != null ? Number(v.price) : Number(product.price),
+                costPrice: Number(v.costPrice ?? 0),
+              })),
             }))}
           />
           <AdminPagination page={page} totalPages={totalPages} basePath="/admin/products" />

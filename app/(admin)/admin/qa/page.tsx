@@ -1,8 +1,8 @@
 "use client"
 
 import { useState, useEffect, useCallback } from "react"
+import { formatDate, formatDateTime } from "@/lib/dhaka"
 import { toast } from "sonner"
-import { format } from "date-fns"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -156,7 +156,7 @@ export default function QAPage() {
               onClick={() => openQA(qa)}
               className="bg-white border rounded-xl p-4 cursor-pointer hover:border-slate-400 hover:shadow-sm transition-all"
             >
-              <div className="flex items-start justify-between gap-4">
+              <div className="flex flex-wrap items-start justify-between gap-4">
                 <div className="flex-1 min-w-0">
                   {/* Product */}
                   <p className="text-xs font-semibold text-amber-600 uppercase tracking-wide mb-1 truncate">
@@ -176,7 +176,7 @@ export default function QAPage() {
                   )}
                   {/* Meta */}
                   <p className="text-xs text-muted-foreground mt-2">
-                    {qa.guestName ? `${qa.guestName} (guest)` : "Registered user"} · {format(new Date(qa.createdAt), "MMM d, yyyy")}
+                    {qa.guestName ? `${qa.guestName} (guest)` : "Registered user"} · {formatDate(qa.createdAt)}
                   </p>
                 </div>
 
@@ -219,7 +219,7 @@ export default function QAPage() {
 
       {/* Answer dialog */}
       <Dialog open={!!selected} onOpenChange={open => !open && setSelected(null)}>
-        <DialogContent className="max-w-lg">
+        <DialogContent className="max-w-[calc(100%-1rem)] max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <MessageSquare className="h-4 w-4" /> Answer Question
@@ -233,7 +233,7 @@ export default function QAPage() {
                 <p className="text-xs text-muted-foreground mt-2">
                   From: {selected.guestName || "Registered user"}
                   {selected.guestEmail && ` (${selected.guestEmail})`}
-                  {" · "}{format(new Date(selected.createdAt), "MMM d, yyyy h:mm a")}
+                  {" · "}{formatDateTime(selected.createdAt)}
                 </p>
               </div>
 
@@ -260,7 +260,7 @@ export default function QAPage() {
                 <label htmlFor="publish" className="text-sm font-medium">Publish on product page</label>
               </div>
 
-              <div className="flex gap-3 pt-1">
+              <div className="flex flex-wrap gap-3 pt-1">
                 <Button type="button" variant="outline" className="flex-1" onClick={() => setSelected(null)}>Cancel</Button>
                 <Button type="submit" className="flex-1" disabled={saving}>
                   {saving ? "Saving…" : "Save Answer"}

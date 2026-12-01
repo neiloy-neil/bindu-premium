@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server"
+import { dhakaDate } from "@/lib/dhaka"
 
 // In-memory demo gift card store with realistic fallback codes
 const giftCardDatabase = new Map<string, {
@@ -129,7 +130,7 @@ export async function POST(request: NextRequest) {
       recipientEmail: recipientEmail || "",
       message: message || "A gift of refined taste and bespoke luxury.",
       theme,
-      expiryDate: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString().split("T")[0],
+      expiryDate: dhakaDate(new Date(Date.now() + 365 * 24 * 60 * 60 * 1000)),
       isRedeemed: false,
       createdAt: new Date().toISOString(),
     }

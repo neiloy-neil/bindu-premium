@@ -1,5 +1,6 @@
 import { NextResponse, after } from "next/server"
 import prisma from "@/lib/prisma"
+import { notifyPaymentReceived, notifyPaymentFailed } from "@/lib/paymentNotices"
 import { executePayment } from "@/lib/bkash"
 import { awardPoints } from "@/lib/loyalty"
 import { processReferral } from "@/lib/referral"
@@ -20,6 +21,7 @@ export async function GET(req: Request) {
     }
 
     if (status !== "success") {
+      if (status === "failure") after(() => notifyPaymentFailed(orderId))
       return NextResponse.redirect(`${appUrl}/order/${orderId}?payment=failed`)
     }
 
@@ -27,7 +29,8 @@ export async function GET(req: Request) {
     const bkashData = await executePayment(paymentID)
 
     if (bkashData.statusCode && bkashData.statusCode !== "0000") {
-      // Payment execution failed or was already executed
+      // Payment execution failed or was already executed (helper skips orders that are already paid)
+      after(() => notifyPaymentFailed(orderId))
       return NextResponse.redirect(`${appUrl}/order/${orderId}?payment=failed`)
     }
 
@@ -87,6 +90,7 @@ export async function GET(req: Request) {
     }
 
     if (!isDeposit) {
+      after(() => notifyPaymentReceived(orderId))
       after(() => activateGiftCardOrder(orderId).catch(console.error))
     }
 

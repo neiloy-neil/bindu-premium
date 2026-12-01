@@ -5,6 +5,7 @@ import AbandonedCartTracker from "@/components/store/AbandonedCartTracker";
 import PixelPageView from "@/components/store/PixelPageView";
 import { CompareBar } from "@/components/store/CompareBar";
 import MobileBottomNav from "@/components/store/MobileBottomNav";
+import WhatsAppConcierge from "@/components/store/WhatsAppConcierge";
 import { Suspense } from "react";
 import prisma from "@/lib/prisma";
 
@@ -18,6 +19,7 @@ const SETTING_KEYS = [
   "social_facebook",
   "social_instagram",
   "social_tiktok",
+  "whatsapp_concierge_number",
 ]
 
 export default async function StoreLayout({
@@ -84,6 +86,7 @@ export default async function StoreLayout({
       </main>
       <PremiumFooter branding={branding} categories={categories} />
       <CompareBar />
+      <WhatsAppConcierge phone={settingsMap.whatsapp_concierge_number || ""} />
       <MobileBottomNav />
     </div>
   );

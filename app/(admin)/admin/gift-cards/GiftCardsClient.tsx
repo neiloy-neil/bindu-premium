@@ -59,7 +59,7 @@ export default function GiftCardsClient({ data }: { data: GiftCard[] }) {
 
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         {[
           { label: "Cards issued", value: cards.length },
           { label: "Total value issued", value: `৳${totalIssued.toLocaleString()}` },
@@ -77,7 +77,7 @@ export default function GiftCardsClient({ data }: { data: GiftCard[] }) {
       </div>
 
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-w-md">
+        <DialogContent className="max-w-[calc(100%-1rem)] max-h-[90vh] overflow-y-auto">
           <DialogHeader><DialogTitle>Issue Gift Card</DialogTitle></DialogHeader>
           <div className="space-y-3 mt-2">
             <div>

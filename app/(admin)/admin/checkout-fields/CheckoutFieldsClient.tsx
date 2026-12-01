@@ -97,7 +97,7 @@ export default function CheckoutFieldsClient({ data }: { data: CheckoutField[] }
               <label className="text-sm font-medium">Placeholder</label>
               <Input value={form.placeholder} onChange={e => setForm({ ...form, placeholder: e.target.value })} placeholder="Write your gift message here..." />
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="text-sm font-medium">Field type</label>
                 <Select value={form.type} onValueChange={v => setForm({ ...form, type: v ?? form.type })}>
@@ -153,7 +153,7 @@ export default function CheckoutFieldsClient({ data }: { data: CheckoutField[] }
                 <TableCell className="text-sm">{f.isRequired ? "Yes" : "No"}</TableCell>
                 <TableCell><Switch checked={f.isActive} onCheckedChange={() => toggleActive(f)} /></TableCell>
                 <TableCell className="text-right">
-                  <div className="flex justify-end gap-1">
+                  <div className="flex flex-wrap justify-end gap-1">
                     <Button size="sm" variant="ghost" onClick={() => openEdit(f)}><Pencil className="w-4 h-4" /></Button>
                     <Button size="sm" variant="ghost" className="text-destructive" onClick={() => handleDelete(f.id)}><Trash2 className="w-4 h-4" /></Button>
                   </div>

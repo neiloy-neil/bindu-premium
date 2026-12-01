@@ -109,7 +109,7 @@ export default function EpisodeForm({ initialData, allProducts }: { initialData:
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap gap-2 items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold">{isNew ? "New Episode" : "Edit Episode"}</h1>
           {!isNew && (
@@ -118,7 +118,7 @@ export default function EpisodeForm({ initialData, allProducts }: { initialData:
             </a>
           )}
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           {!isNew && (
             <button onClick={handleDelete} disabled={deleting} className="px-4 py-2 rounded-md border border-red-200 text-red-600 text-sm font-medium hover:bg-red-50 transition-colors">
               {deleting ? "Deleting…" : "Delete"}
@@ -137,7 +137,7 @@ export default function EpisodeForm({ initialData, allProducts }: { initialData:
           {/* Identity */}
           <div className="bg-white border rounded-lg p-6 space-y-4">
             <h2 className="font-semibold text-sm">Identity</h2>
-            <div className="grid grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div className="col-span-2 space-y-1">
                 <label className="text-xs font-medium text-muted-foreground">Episode Name *</label>
                 <input
@@ -178,7 +178,7 @@ export default function EpisodeForm({ initialData, allProducts }: { initialData:
           {/* Artist Note */}
           <div className="bg-white border rounded-lg p-6 space-y-4">
             <h2 className="font-semibold text-sm">Artist Note</h2>
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-1">
                 <label className="text-xs font-medium text-muted-foreground">Artist Name</label>
                 <input value={form.artistName} onChange={set("artistName")} className="w-full h-9 rounded border px-3 text-sm" placeholder="Illustrated by Rafi Hasan" />
@@ -203,7 +203,7 @@ export default function EpisodeForm({ initialData, allProducts }: { initialData:
                   const product = allProducts.find((p) => p.id === ap.productId)
                   return (
                     <div key={ap.productId} className="py-3 space-y-2">
-                      <div className="flex items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex items-center gap-2">
                           <span className="text-xs font-mono text-muted-foreground w-5">{idx + 1}</span>
                           <span className="text-sm font-medium">{product?.name}</span>

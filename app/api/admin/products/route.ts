@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server"
+import { parseDhaka } from "@/lib/dhaka"
 import { revalidatePath } from "next/cache"
 import prisma from "@/lib/prisma"
 import { requireAdmin } from "@/lib/adminAuth"
@@ -66,7 +67,7 @@ export async function POST(req: Request) {
         tags,
         isActive,
         isFeatured,
-        releaseAt: releaseAt ? new Date(releaseAt) : null,
+        releaseAt: releaseAt ? parseDhaka(releaseAt) : null,
         metaTitle: metaTitle || null,
         metaDescription: metaDescription || null,
         ogImage: ogImage || null,

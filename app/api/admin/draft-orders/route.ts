@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server"
+import { parseDhaka } from "@/lib/dhaka"
 import prisma from "@/lib/prisma"
 import { requireAdmin } from "@/lib/adminAuth"
 
@@ -21,7 +22,7 @@ export async function POST(req: NextRequest) {
   const { userId, guestEmail, items, subtotal, discount, total, note, expiresAt } = body
 
   const draft = await prisma.draftOrder.create({
-    data: { userId, guestEmail, items: JSON.stringify(items), subtotal, discount, total, note, expiresAt: expiresAt ? new Date(expiresAt) : undefined },
+    data: { userId, guestEmail, items: JSON.stringify(items), subtotal, discount, total, note, expiresAt: expiresAt ? parseDhaka(expiresAt, { endOfDay: true }) : undefined },
   })
   return NextResponse.json(draft)
 }

@@ -1,4 +1,5 @@
 import { NextResponse, after } from "next/server"
+import { parseDhaka } from "@/lib/dhaka"
 import { revalidatePath } from "next/cache"
 import prisma from "@/lib/prisma"
 import { requireAdmin } from "@/lib/adminAuth"
@@ -49,7 +50,7 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
         metaTitle: metaTitle || null, metaDescription: metaDescription || null, ogImage: ogImage || null,
         seoTitle: seoTitle || null, seoDescription: seoDescription || null, seoKeywords: seoKeywords || null,
         videoUrl: videoUrl || null, sizeChartImage: sizeChartImage || null,
-        releaseAt: releaseAt ? new Date(releaseAt) : null,
+        releaseAt: releaseAt ? parseDhaka(releaseAt) : null,
       },
     })
 
@@ -169,7 +170,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     const { releaseAt } = await req.json()
     const product = await prisma.product.update({
       where: { id },
-      data: { releaseAt: releaseAt ? new Date(releaseAt) : null },
+      data: { releaseAt: releaseAt ? parseDhaka(releaseAt) : null },
     })
     return NextResponse.json(product)
   } catch (error: any) {

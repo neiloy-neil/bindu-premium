@@ -24,7 +24,7 @@ export default async function CampaignsPage() {
         title="Email Campaigns"
         actions={<Link href="/admin/campaigns/new"><Button>New Campaign</Button></Link>}
       />
-      <div className="border rounded-lg overflow-hidden">
+      <div className="border rounded-lg overflow-x-auto">
         <table className="w-full text-sm">
           <thead className="bg-muted"><tr>
             <th className="px-4 py-2 text-left">Name</th>

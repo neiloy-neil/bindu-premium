@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server"
+import { parseDhaka } from "@/lib/dhaka"
 import prisma from "@/lib/prisma"
 import { requireAdmin } from "@/lib/adminAuth"
 
@@ -14,7 +15,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
       data: {
         ...(category !== undefined && { category }),
         ...(amount !== undefined && { amount: Number(amount) }),
-        ...(date !== undefined && { date: new Date(date) }),
+        ...(date !== undefined && { date: parseDhaka(date) }),
         ...(note !== undefined && { note }),
       },
     })

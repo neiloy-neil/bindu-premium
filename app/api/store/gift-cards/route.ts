@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server"
+import { dhakaYear } from "@/lib/dhaka"
 import prisma from "@/lib/prisma"
 import { findOrCreateGiftCardVariant } from "@/lib/giftCardProduct"
 
@@ -56,7 +57,7 @@ export async function POST(req: Request) {
   const order = await prisma.$transaction(async (tx) => {
     const orderCount = await tx.order.count()
     const suffix = Math.random().toString(36).slice(2, 5).toUpperCase()
-    const orderNumber = `GC-${new Date().getFullYear()}-${String(orderCount + 1).padStart(4, "0")}-${suffix}`
+    const orderNumber = `GC-${dhakaYear()}-${String(orderCount + 1).padStart(4, "0")}-${suffix}`
 
     return tx.order.create({
       data: {

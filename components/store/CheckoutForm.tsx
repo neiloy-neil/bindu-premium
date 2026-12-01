@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect } from "react"
+import { dhakaDate, dhakaStartOfDay } from "@/lib/dhaka"
 import Image from "next/image"
 import { useCartStore } from "@/store/useCartStore"
 import { useRouter } from "next/navigation"
@@ -26,7 +27,7 @@ import {
   PhoneCall
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import { trackInitiateCheckout, trackAddPaymentInfo } from "@/lib/analytics"
+import { trackAddPaymentInfo } from "@/lib/analytics"
 import { BD_GEO } from "@/lib/bd-geo"
 
 type CheckoutField = {
@@ -70,6 +71,10 @@ export default function CheckoutForm({
   storeCreditBalance = 0,
   userId,
   userEmail = "",
+  bkashMerchantNumber = "",
+  nagadMerchantNumber = "",
+  hasBkashGateway = true,
+  hasNagadGateway = true,
 }: {
   freeShippingThreshold?: number | null
   shippingChargeAmount?: number
@@ -86,6 +91,10 @@ export default function CheckoutForm({
   storeCreditBalance?: number
   userId?: string
   userEmail?: string
+  bkashMerchantNumber?: string
+  nagadMerchantNumber?: string
+  hasBkashGateway?: boolean
+  hasNagadGateway?: boolean
 }) {
   const { items, clearCart, appliedCoupon: storeCoupon, setAppliedCoupon: setStoreCoupon } = useCartStore()
   const router = useRouter()
@@ -121,6 +130,30 @@ export default function CheckoutForm({
   const [paymentMethod, setPaymentMethod] = useState(
     enabledPaymentMethods.includes("COD") ? "COD" : enabledPaymentMethods[0] || "COD",
   )
+
+  // ── Manual payment (bKash/Nagad without a gateway) ──
+  const [manualTrxId, setManualTrxId] = useState("")
+  const [manualScreenshot, setManualScreenshot] = useState<File | null>(null)
+  const [manualScreenshotUrl, setManualScreenshotUrl] = useState("")
+  const [uploadingScreenshot, setUploadingScreenshot] = useState(false)
+  const isManualBkash = paymentMethod === "BKASH" && !hasBkashGateway && !!bkashMerchantNumber
+  const isManualNagad = paymentMethod === "NAGAD" && !hasNagadGateway && !!nagadMerchantNumber
+  const isManualPayment = isManualBkash || isManualNagad
+
+  async function uploadScreenshot(file: File): Promise<string> {
+    const fd = new FormData()
+    fd.append("file", file)
+    const res = await fetch("/api/store/upload-payment-screenshot", { method: "POST", body: fd })
+    const data = await res.json().catch(() => ({}))
+    if (!res.ok) throw new Error(data.error || "Screenshot upload failed")
+    return data.url
+  }
+
+  // ── Gift card ──
+  const [gcCode, setGcCode] = useState("")
+  const [appliedGC, setAppliedGC] = useState<{ code: string; balance: number } | null>(null)
+  const [gcError, setGcError] = useState("")
+  const [gcLoading, setGcLoading] = useState(false)
 
   // ── Delivery Speed ──
   const [deliverySpeed, setDeliverySpeed] = useState<"STANDARD" | "EXPRESS_RUSH">("STANDARD")
@@ -181,10 +214,12 @@ export default function CheckoutForm({
   const loyaltyDiscount = redeemPoints ? Math.min(pointsToRedeem, loyaltyMaxDiscount) : 0
   const creditDiscount = redeemCredit ? Math.min(creditToRedeem, storeCreditBalance) : 0
   const couponDiscount = appliedCoupon?.discount ?? 0
-  const total = Math.max(0, subtotal + shippingCharge + taxAmount + giftWrapAmount - loyaltyDiscount - creditDiscount - couponDiscount)
+  const preGiftCardTotal = Math.max(0, subtotal + shippingCharge + taxAmount + giftWrapAmount - loyaltyDiscount - creditDiscount - couponDiscount)
+  const gcDiscount = appliedGC ? Math.min(appliedGC.balance, preGiftCardTotal) : 0
+  const total = Math.max(0, preGiftCardTotal - gcDiscount)
 
-  const minDeliveryDate = (() => { const d = new Date(); d.setDate(d.getDate() + 1); return d.toISOString().split("T")[0] })()
-  const maxDeliveryDate = (() => { const d = new Date(); d.setDate(d.getDate() + 8); return d.toISOString().split("T")[0] })()
+  const minDeliveryDate = dhakaDate(dhakaStartOfDay(new Date(), 1))
+  const maxDeliveryDate = dhakaDate(dhakaStartOfDay(new Date(), 8))
 
   // ── Validation ──
   const step1Valid = !!(
@@ -229,13 +264,53 @@ export default function CheckoutForm({
     }
   }
 
+  // ── Gift card apply ──
+  const handleApplyGC = async () => {
+    const code = gcCode.trim().toUpperCase()
+    if (!code) return
+    setGcLoading(true)
+    setGcError("")
+    try {
+      const res = await fetch("/api/store/gift-card/validate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code }),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) {
+        setGcError(data.error || "Invalid gift card")
+        setAppliedGC(null)
+      } else {
+        setAppliedGC({ code: data.code, balance: Number(data.balance) })
+      }
+    } catch {
+      setGcError("Failed to check gift card")
+    } finally {
+      setGcLoading(false)
+    }
+  }
+
   // ── Place Order ──
   const handlePlaceOrder = async () => {
+    if (isManualPayment && !manualTrxId.trim()) {
+      alert("Please enter your payment transaction ID")
+      return
+    }
     setLoading(true)
-    trackInitiateCheckout({ value: total, items: items.map(i => ({ productId: i.productId, variantSku: i.variantId, name: i.name, price: i.price, quantity: i.quantity })) })
     trackAddPaymentInfo(total)
 
     try {
+      let screenshotUrl = manualScreenshotUrl
+      if (isManualPayment && manualScreenshot && !screenshotUrl) {
+        setUploadingScreenshot(true)
+        try {
+          screenshotUrl = await uploadScreenshot(manualScreenshot)
+          setManualScreenshotUrl(screenshotUrl)
+        } finally {
+          setUploadingScreenshot(false)
+        }
+      }
+
       const orderRes = await fetch("/api/store/checkout", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -259,6 +334,10 @@ export default function CheckoutForm({
           customFields: Object.keys(customFields).length > 0 ? customFields : null,
           couponId: appliedCoupon?.couponId || null,
           couponDiscount,
+          giftCardCode: appliedGC?.code || null,
+          giftCardDiscount: gcDiscount,
+          manualTrxId: isManualPayment ? manualTrxId.trim() : null,
+          manualScreenshotUrl: isManualPayment ? screenshotUrl || null : null,
           deliveryDate: deliveryDate || null,
           referralCode: referralCode.trim() || null,
           deliverySpeed,
@@ -271,7 +350,11 @@ export default function CheckoutForm({
       const orderData = await orderRes.json()
       if (!orderRes.ok) throw new Error(orderData.error)
 
-      if (paymentMethod === "BKASH") {
+      if (isManualPayment) {
+        // Order placed; admin verifies the transaction ID before confirming.
+        clearCart()
+        router.push(`/order/${orderData.orderId}?placed=1`)
+      } else if (paymentMethod === "BKASH") {
         const r = await fetch("/api/payments/bkash/create", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -635,6 +718,7 @@ export default function CheckoutForm({
 
                 {/* Option 2: bKash Direct */}
                 {enabledPaymentMethods.includes("BKASH") && (
+                  <div>
                   <label className={`p-4 border rounded-xl cursor-pointer transition-all flex items-center gap-3.5 ${
                     paymentMethod === "BKASH" ? "border-pink-500 bg-pink-50/50 ring-1 ring-pink-500 shadow-sm" : "border-slate-200 hover:border-slate-300"
                   }`}>
@@ -652,14 +736,29 @@ export default function CheckoutForm({
                           <span className="font-serif font-bold text-sm text-bindu-navy">bKash Online Payment</span>
                           <span className="text-[9px] bg-[#E2136E] text-white px-2 py-0.5 font-bold uppercase rounded font-mono">1-Click</span>
                         </div>
-                        <p className="text-xs text-slate-500 mt-0.5">Instant checkout with bKash gateway</p>
+                        <p className="text-xs text-slate-500 mt-0.5">{!hasBkashGateway && bkashMerchantNumber ? "Send money, then enter your transaction ID" : "Instant checkout with bKash gateway"}</p>
                       </div>
                     </div>
                   </label>
+                  {isManualBkash && (
+                    <ManualPaymentForm
+                      method="bKash"
+                      merchantNumber={bkashMerchantNumber}
+                      amount={total}
+                      trxId={manualTrxId}
+                      setTrxId={setManualTrxId}
+                      screenshot={manualScreenshot}
+                      setScreenshot={(f) => { setManualScreenshot(f); setManualScreenshotUrl("") }}
+                      uploading={uploadingScreenshot}
+                      uploadedUrl={manualScreenshotUrl}
+                    />
+                  )}
+                  </div>
                 )}
 
                 {/* Option 3: Nagad Direct */}
                 {enabledPaymentMethods.includes("NAGAD") && (
+                  <div>
                   <label className={`p-4 border rounded-xl cursor-pointer transition-all flex items-center gap-3.5 ${
                     paymentMethod === "NAGAD" ? "border-orange-500 bg-orange-50/50 ring-1 ring-orange-500 shadow-sm" : "border-slate-200 hover:border-slate-300"
                   }`}>
@@ -677,10 +776,24 @@ export default function CheckoutForm({
                           <span className="font-serif font-bold text-sm text-bindu-navy">Nagad Payment</span>
                           <span className="text-[9px] bg-[#F7931E] text-white px-2 py-0.5 font-bold uppercase rounded font-mono">Fast</span>
                         </div>
-                        <p className="text-xs text-slate-500 mt-0.5">Instant checkout with Nagad wallet</p>
+                        <p className="text-xs text-slate-500 mt-0.5">{!hasNagadGateway && nagadMerchantNumber ? "Send money, then enter your transaction ID" : "Instant checkout with Nagad wallet"}</p>
                       </div>
                     </div>
                   </label>
+                  {isManualNagad && (
+                    <ManualPaymentForm
+                      method="Nagad"
+                      merchantNumber={nagadMerchantNumber}
+                      amount={total}
+                      trxId={manualTrxId}
+                      setTrxId={setManualTrxId}
+                      screenshot={manualScreenshot}
+                      setScreenshot={(f) => { setManualScreenshot(f); setManualScreenshotUrl("") }}
+                      uploading={uploadingScreenshot}
+                      uploadedUrl={manualScreenshotUrl}
+                    />
+                  )}
+                  </div>
                 )}
 
                 {/* Option 4: SSLCommerz / Cards */}
@@ -759,6 +872,36 @@ export default function CheckoutForm({
                     {couponError && <p className="text-xs text-rose-600 mt-1">{couponError}</p>}
                   </div>
                 )}
+              </div>
+
+              {/* Gift card */}
+              <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-3">
+                <span className="text-xs font-bold text-bindu-navy uppercase tracking-wider flex items-center gap-1.5">
+                  <Tag className="w-3.5 h-3.5 text-bindu-orange" /> Have a Gift Card?
+                </span>
+                {appliedGC ? (
+                  <div className="flex items-center justify-between bg-emerald-50 border border-emerald-300 p-3 rounded">
+                    <div>
+                      <p className="font-bold text-xs text-emerald-900 font-mono">{appliedGC.code}</p>
+                      <p className="text-[11px] text-emerald-700">৳{appliedGC.balance.toLocaleString()} available · ৳{gcDiscount.toLocaleString()} applied</p>
+                    </div>
+                    <button type="button" onClick={() => { setAppliedGC(null); setGcCode("") }} className="text-xs font-bold text-rose-600 hover:underline">Remove</button>
+                  </div>
+                ) : (
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      value={gcCode}
+                      onChange={e => { setGcCode(e.target.value.toUpperCase()); setGcError("") }}
+                      placeholder="Gift card code"
+                      className={`${inputCls} flex-1 font-mono uppercase`}
+                    />
+                    <button type="button" onClick={handleApplyGC} disabled={gcLoading || !gcCode.trim()} className="px-5 py-2.5 bg-bindu-navy text-white text-xs font-bold uppercase tracking-wider rounded disabled:opacity-50">
+                      {gcLoading ? "..." : "Apply"}
+                    </button>
+                  </div>
+                )}
+                {gcError && <p className="text-xs text-rose-600">{gcError}</p>}
               </div>
 
               {/* Place Order CTA Button */}
@@ -845,6 +988,12 @@ export default function CheckoutForm({
                 <span className="font-mono">-৳{couponDiscount.toLocaleString()}</span>
               </div>
             )}
+            {gcDiscount > 0 && (
+              <div className="flex justify-between text-emerald-700 font-semibold">
+                <span>Gift Card:</span>
+                <span className="font-mono">-৳{gcDiscount.toLocaleString()}</span>
+              </div>
+            )}
             <div className="flex justify-between font-serif font-bold text-lg text-bindu-navy border-t border-slate-200 pt-3">
               <span>Total Payable:</span>
               <span>৳{total.toLocaleString()}</span>
@@ -853,6 +1002,70 @@ export default function CheckoutForm({
         </div>
       </div>
 
+    </div>
+  )
+}
+
+function ManualPaymentForm({
+  method, merchantNumber, amount, trxId, setTrxId, screenshot, setScreenshot, uploading, uploadedUrl,
+}: {
+  method: string
+  merchantNumber: string
+  amount: number
+  trxId: string
+  setTrxId: (v: string) => void
+  screenshot: File | null
+  setScreenshot: (f: File | null) => void
+  uploading: boolean
+  uploadedUrl: string
+}) {
+  return (
+    <div className="mt-2 p-4 border border-slate-200 rounded-xl bg-white space-y-4">
+      <div className="bg-pink-50 border border-pink-200 rounded-lg p-3 text-xs text-pink-800 space-y-1">
+        <p className="font-bold">How to pay via {method}:</p>
+        <ol className="list-decimal list-inside space-y-1">
+          <li>Open your {method} app and choose <strong>Send Money</strong></li>
+          <li>Send <strong>৳{amount.toLocaleString()}</strong> to <strong>{merchantNumber}</strong></li>
+          <li>Copy the Transaction ID from the confirmation screen</li>
+          <li>Paste it below (attach a screenshot if you can)</li>
+        </ol>
+      </div>
+
+      <div className="flex items-center justify-between bg-bindu-light-grey rounded-lg px-4 py-3">
+        <span className="text-[11px] text-bindu-text-muted uppercase tracking-widest font-bold">{method} Number</span>
+        <span className="font-mono font-bold text-bindu-navy text-base select-all">{merchantNumber}</span>
+      </div>
+
+      <div className="space-y-1.5">
+        <label className="text-xs font-bold uppercase tracking-widest text-bindu-text-muted">
+          Transaction ID <span className="text-bindu-red">*</span>
+        </label>
+        <input
+          type="text"
+          value={trxId}
+          onChange={(e) => setTrxId(e.target.value)}
+          placeholder="e.g. 8N7A3K2X1M"
+          className="w-full bg-[#FAF9F6] border border-bindu-border-grey focus:border-bindu-navy rounded px-4 py-3 text-base sm:text-sm outline-none font-mono"
+        />
+      </div>
+
+      <div className="space-y-1.5">
+        <label className="text-xs font-bold uppercase tracking-widest text-bindu-text-muted">
+          Payment Screenshot <span className="text-[10px] font-normal normal-case">(optional, recommended)</span>
+        </label>
+        {uploadedUrl ? (
+          <div className="flex items-center gap-2 text-xs text-green-700 bg-green-50 border border-green-200 rounded px-3 py-2">
+            <span>✓ Screenshot uploaded</span>
+            <button type="button" onClick={() => setScreenshot(null)} className="underline">change</button>
+          </div>
+        ) : (
+          <label className={`flex flex-col items-center justify-center gap-1 border-2 border-dashed rounded-lg py-4 cursor-pointer transition-colors ${screenshot ? "border-bindu-orange bg-bindu-orange/5" : "border-bindu-border-grey hover:border-bindu-orange"}`}>
+            <input type="file" accept="image/*" className="hidden" onChange={(e) => setScreenshot(e.target.files?.[0] || null)} />
+            <p className="text-xs text-bindu-text-muted">{screenshot ? screenshot.name : "Tap to attach screenshot"}</p>
+          </label>
+        )}
+        {uploading && <p className="text-xs text-bindu-text-muted animate-pulse">Uploading screenshot…</p>}
+      </div>
     </div>
   )
 }

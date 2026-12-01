@@ -9,6 +9,7 @@ import { User, Package, MapPin, Gift, LogOut, Wallet, Link2, RotateCcw, X, Copy,
 import { toast } from "sonner"
 import AddressList from "@/components/store/account/AddressList"
 import VipMembershipCard from "@/components/store/account/VipMembershipCard"
+import PartnerPortalTab from "@/components/store/PartnerPortalTab"
 
 const RETURN_REASONS: { value: string; label: string }[] = [
   { value: "WRONG_SIZE", label: "Wrong size" },
@@ -262,6 +263,14 @@ export default function AccountPage() {
           >
             <Link2 className="w-4 h-4" /> Referral
           </button>
+          <button
+            onClick={() => setActiveTab("partner")}
+            className={`w-full flex items-center gap-3 px-4 py-3 rounded-none text-sm font-medium transition-colors ${
+              activeTab === "partner" ? "bg-bindu-navy text-white" : "hover:bg-bindu-light-grey text-bindu-text-muted hover:text-bindu-navy"
+            }`}
+          >
+            <TrendingUp className="w-4 h-4" /> Partner &amp; Reseller
+          </button>
           <div className="pt-8 mt-8 border-t border-bindu-border-grey">
             <button
               onClick={handleSignOut}
@@ -398,6 +407,8 @@ export default function AccountPage() {
               <p className="text-sm text-bindu-text-muted">Store credit never expires and can be used toward any purchase. You'll see the option to apply it in step 3 of checkout.</p>
             </div>
           )}
+
+          {activeTab === "partner" && <PartnerPortalTab />}
 
           {activeTab === "affiliate" && (
             <div className="space-y-8">

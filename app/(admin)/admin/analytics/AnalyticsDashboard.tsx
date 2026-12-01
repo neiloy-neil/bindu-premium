@@ -21,6 +21,8 @@ interface Props {
   topSearches: { query: string; count: number }[]
   zeroResultSearches: { query: string; count: number }[]
   ordersByStatus: { status: string; count: number }[]
+  placed30d: number
+  pipeline30d: number
 }
 
 // Brand palette values (see --color-bindu-* in globals.css); recharts needs literal colours.
@@ -37,6 +39,7 @@ const STATUS: Record<string, { label: string; color: string }> = {
   PACKED: { label: "Packed", color: "#2F4B7C" },
   SHIPPED: { label: "Shipped", color: NAVY },
   DELIVERED: { label: "Delivered", color: GREEN },
+  PARTIALLY_DELIVERED: { label: "Partial delivery", color: "#14B8A6" },
   CANCELLED: { label: "Cancelled", color: RED },
   RETURNED: { label: "Returned", color: ORANGE },
 }
@@ -52,7 +55,7 @@ const taka = (n: number) => `৳${n.toLocaleString()}`
 
 function Kpi({ label, value, sub, icon: Icon }: { label: string; value: string; sub?: string; icon: React.ElementType }) {
   return (
-    <Card>
+    <Card className="min-w-0">
       <CardContent className="p-5">
         <div className="mb-3 flex h-9 w-9 items-center justify-center rounded-lg bg-bindu-navy/5 text-bindu-navy">
           <Icon className="h-4 w-4" aria-hidden="true" />
@@ -67,9 +70,9 @@ function Kpi({ label, value, sub, icon: Icon }: { label: string; value: string; 
 
 function Panel({ title, href, linkLabel, children }: { title: string; href?: string; linkLabel?: string; children: React.ReactNode }) {
   return (
-    <Card>
+    <Card className="min-w-0">
       <CardContent className="p-5">
-        <div className="mb-4 flex items-center justify-between gap-3">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-sm font-bold text-bindu-navy">{title}</h2>
           {href && (
             <Link href={href} className="inline-flex items-center gap-1 text-xs font-medium text-bindu-orange hover:text-bindu-navy transition-colors">
@@ -129,8 +132,8 @@ export default function AnalyticsDashboard(p: Props) {
   return (
     <div className="space-y-6">
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <Kpi label="Revenue (30 days)" value={taka(p.revenue30d)} sub={`${taka(p.revenue7d)} in the last 7 days`} icon={TrendingUp} />
-        <Kpi label="Orders (30 days)" value={String(p.orderCount30d)} sub={`Average order ${taka(p.aov)}`} icon={ShoppingCart} />
+        <Kpi label="Net Sales (30 days)" value={taka(p.revenue30d)} sub={`${taka(p.revenue7d)} in the last 7 days`} icon={TrendingUp} />
+        <Kpi label="Delivered orders (30 days)" value={String(p.orderCount30d)} sub={`Average ${taka(p.aov)} · ${p.placed30d} placed, ${p.pipeline30d} in pipeline`} icon={ShoppingCart} />
         <Kpi label="New customers (30 days)" value={String(p.newCustomers)} sub={`${p.totalCustomers.toLocaleString()} total`} icon={UserPlus} />
         <Kpi
           label="Repeat customers"
@@ -140,7 +143,7 @@ export default function AnalyticsDashboard(p: Props) {
         />
       </div>
 
-      <Card>
+      <Card className="min-w-0">
         <CardContent className="p-5">
           <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
             <div>
@@ -180,7 +183,7 @@ export default function AnalyticsDashboard(p: Props) {
           <div className="space-y-3">
             {funnelRows.map((step, i) => (
               <div key={step.key}>
-                <div className="mb-1 flex items-center justify-between">
+                <div className="mb-1 flex flex-wrap gap-2 items-center justify-between">
                   <span className="text-xs font-medium text-muted-foreground">{step.label}</span>
                   <span className="flex items-center gap-3">
                     {i > 0 && (
@@ -240,7 +243,7 @@ export default function AnalyticsDashboard(p: Props) {
         <Panel title="Top search queries (all time)" href="/admin/analytics/search" linkLabel="Search analytics">
           <RankList rows={p.topSearches.map((r) => ({ label: r.query, count: r.count }))} color={NAVY} />
         </Panel>
-        <Card>
+        <Card className="min-w-0">
           <CardContent className="p-5">
             <div className="mb-4 flex items-center gap-2">
               <AlertCircle className="h-4 w-4 text-bindu-error" aria-hidden="true" />
@@ -252,7 +255,7 @@ export default function AnalyticsDashboard(p: Props) {
               <>
                 <ul>
                   {p.zeroResultSearches.map((s) => (
-                    <li key={s.query} className="flex items-center justify-between border-b py-1.5 last:border-0">
+                    <li key={s.query} className="flex flex-wrap gap-2 items-center justify-between border-b py-1.5 last:border-0">
                       <span className="flex-1 truncate text-xs">{s.query}</span>
                       <span className="ml-4 shrink-0 text-xs font-semibold text-bindu-error">{s.count}×</span>
                     </li>

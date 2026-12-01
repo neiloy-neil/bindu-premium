@@ -37,7 +37,7 @@ export default function StockAlertActions({
   }
 
   return (
-    <div className="flex items-center justify-end gap-1">
+    <div className="flex flex-wrap items-center justify-end gap-1">
       {inStock && (
         <Button size="sm" variant="outline" className="gap-1" disabled={!!loading} onClick={() => run("notify")}>
           {loading === "notify" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}

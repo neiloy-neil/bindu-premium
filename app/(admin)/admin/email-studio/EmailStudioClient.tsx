@@ -112,7 +112,7 @@ export default function EmailStudioClient({ providers }: { providers: string[] }
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         {kpis.map((k) => (
           <Card key={k.label}>
-            <CardContent className="p-4 flex items-start justify-between gap-3">
+            <CardContent className="p-4 flex flex-wrap items-start justify-between gap-3">
               <div className="min-w-0">
                 <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">{k.label}</p>
                 <p className="text-2xl font-bold text-bindu-navy mt-1">{k.value}</p>
@@ -123,7 +123,7 @@ export default function EmailStudioClient({ providers }: { providers: string[] }
           </Card>
         ))}
         <Card className={configured ? undefined : "border-bindu-orange/50"}>
-          <CardContent className="p-4 flex items-start justify-between gap-3">
+          <CardContent className="p-4 flex flex-wrap items-start justify-between gap-3">
             <div className="min-w-0">
               <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Email provider</p>
               <p className={cn("text-2xl font-bold mt-1", configured ? "text-bindu-success" : "text-bindu-orange")}>{configured ? "Configured" : "Not set up"}</p>
@@ -169,7 +169,7 @@ export default function EmailStudioClient({ providers }: { providers: string[] }
                       selected === t.key ? "bg-muted/60 border-bindu-orange" : "border-transparent hover:bg-muted/40"
                     )}
                   >
-                    <div className="flex items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
                       <span className="text-sm font-semibold text-bindu-navy truncate">{t.label}</span>
                       <Badge variant="outline" className={cn("text-[10px] uppercase", CATEGORY_STYLE[t.category])}>{CATEGORY_LABEL[t.category]}</Badge>
                     </div>

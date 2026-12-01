@@ -68,7 +68,7 @@ export default function ProductImportClient() {
   return (
     <div className="space-y-6">
       {/* Template download */}
-      <div className="flex items-center justify-between p-4 border rounded-lg bg-muted/20">
+      <div className="flex flex-wrap gap-2 items-center justify-between p-4 border rounded-lg bg-muted/20">
         <div>
           <p className="text-sm font-medium">CSV Template</p>
           <p className="text-xs text-muted-foreground">Required: {REQUIRED_COLS.join(", ")}</p>
@@ -98,7 +98,7 @@ export default function ProductImportClient() {
       {/* Preview */}
       {rows.length > 0 && (
         <div className="space-y-4">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap gap-2 items-center justify-between">
             <p className="text-sm font-medium">{rows.length} rows detected</p>
             {missingCols.length > 0 && (
               <p className="text-sm text-destructive">Missing required columns: {missingCols.join(", ")}</p>
@@ -119,7 +119,7 @@ export default function ProductImportClient() {
             {rows.length > 5 && <p className="text-xs text-muted-foreground px-3 py-2">…and {rows.length - 5} more rows</p>}
           </div>
 
-          <div className="flex gap-3">
+          <div className="flex flex-wrap gap-3">
             <Button variant="outline" onClick={() => run(true)} disabled={loading || missingCols.length > 0}>
               {loading ? "Running..." : "Dry Run (preview)"}
             </Button>

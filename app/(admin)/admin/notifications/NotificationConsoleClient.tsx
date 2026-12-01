@@ -198,7 +198,7 @@ export function NotificationConsoleClient({ initialLogs }: { initialLogs: Notifi
             <div className="w-full bg-[#1A1A1A] p-3 rounded-[36px] shadow-2xl border-4 border-slate-700">
               
               {/* Screen Top Bar */}
-              <div className="bg-black text-white text-[10px] px-5 pt-2 pb-1 rounded-t-[26px] flex justify-between items-center font-mono">
+              <div className="bg-black text-white text-[10px] px-5 pt-2 pb-1 rounded-t-[26px] flex flex-wrap gap-2 justify-between items-center font-mono">
                 <span>09:41</span>
                 <div className="w-16 h-3 bg-black rounded-full border border-slate-800" />
                 <span>5G 100%</span>
@@ -412,7 +412,7 @@ export function NotificationConsoleClient({ initialLogs }: { initialLogs: Notifi
 
           {/* Raw Template Text Inspector */}
           <div className="bg-white border border-bindu-border-grey p-6 rounded-lg shadow-sm space-y-4">
-            <h3 className="font-serif text-base font-bold text-bindu-navy flex items-center justify-between">
+            <h3 className="font-serif text-base font-bold text-bindu-navy flex flex-wrap gap-2 items-center justify-between">
               <span>Bilingual Template Text Inspector</span>
               <span className="text-[10px] font-mono font-normal text-slate-400">UTF-8 • Unicode Supported</span>
             </h3>
@@ -444,7 +444,7 @@ export function NotificationConsoleClient({ initialLogs }: { initialLogs: Notifi
 
       {/* TRANSACTIONAL DELIVERY LOGS TABLE */}
       <div className="bg-white border border-bindu-border-grey rounded-lg overflow-hidden shadow-sm">
-        <div className="p-5 border-b border-bindu-border-grey flex items-center justify-between">
+        <div className="p-5 border-b border-bindu-border-grey flex flex-wrap gap-2 items-center justify-between">
           <div>
             <h3 className="font-serif text-lg font-bold text-bindu-navy">
               Live Notification Dispatch Logs

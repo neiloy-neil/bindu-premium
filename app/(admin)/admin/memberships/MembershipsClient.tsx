@@ -88,7 +88,7 @@ export default function MembershipsClient({ data }: { data: MembershipPlan[] }) 
       </div>
 
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-w-lg">
+        <DialogContent className="max-w-[calc(100%-1rem)] max-h-[90vh] overflow-y-auto">
           <DialogHeader><DialogTitle>{editing ? "Edit Plan" : "Create Membership Plan"}</DialogTitle></DialogHeader>
           <div className="space-y-3 mt-2">
             <div>
@@ -99,7 +99,7 @@ export default function MembershipsClient({ data }: { data: MembershipPlan[] }) 
               <label className="text-sm font-medium">Description</label>
               <Input value={form.description} onChange={e => setForm({ ...form, description: e.target.value })} />
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="text-sm font-medium">Price (৳) *</label>
                 <Input type="number" value={form.price} onChange={e => setForm({ ...form, price: e.target.value })} placeholder="499" />
@@ -151,7 +151,7 @@ export default function MembershipsClient({ data }: { data: MembershipPlan[] }) 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-4">
         {plans.map(p => (
           <div key={p.id} className="border rounded-xl p-4 bg-white space-y-2">
-            <div className="flex items-start justify-between">
+            <div className="flex flex-wrap gap-2 items-start justify-between">
               <div>
                 <h3 className="font-semibold">{p.name}</h3>
                 <p className="text-sm text-muted-foreground">{cycleLabel(p.billingCycle)}</p>
@@ -167,7 +167,7 @@ export default function MembershipsClient({ data }: { data: MembershipPlan[] }) 
               ))}
             </ul>
             <p className="text-xs text-muted-foreground">{p._count?.subscriptions ?? 0} active subscribers</p>
-            <div className="flex gap-2 pt-1">
+            <div className="flex flex-wrap gap-2 pt-1">
               <Button size="sm" variant="outline" className="flex-1" onClick={() => openEdit(p)}><Pencil className="w-3 h-3 mr-1" />Edit</Button>
               <Switch checked={p.isActive} onCheckedChange={() => toggleActive(p)} />
               <Button size="sm" variant="ghost" className="text-destructive" onClick={() => handleDelete(p.id)}><Trash2 className="w-4 h-4" /></Button>

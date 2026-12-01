@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect, useRef } from "react"
+import { BD_GEO, getDistrictsByDivision, getUpazilasByDistrict } from "@/lib/bd-geo"
 import { useRouter } from "next/navigation"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
@@ -231,12 +232,44 @@ export default function ManualOrderForm() {
         <Card>
           <CardHeader><CardTitle>Customer & Shipping</CardTitle></CardHeader>
           <CardContent className="space-y-4">
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <Input placeholder="Full Name" value={address.name} onChange={(e) => setAddress({ ...address, name: e.target.value })} />
               <Input placeholder="Phone Number" value={address.phone} onChange={(e) => setAddress({ ...address, phone: e.target.value })} />
-              <Input placeholder="Division" value={address.division} onChange={(e) => setAddress({ ...address, division: e.target.value })} />
-              <Input placeholder="District" value={address.district} onChange={(e) => setAddress({ ...address, district: e.target.value })} />
-              <Input placeholder="Area / Thana" value={address.area} onChange={(e) => setAddress({ ...address, area: e.target.value })} className="col-span-2" />
+              <select
+                aria-label="Division"
+                value={address.division}
+                onChange={(e) => setAddress({ ...address, division: e.target.value, district: "", area: "" })}
+                className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
+              >
+                <option value="">Division…</option>
+                {BD_GEO.map((d) => (
+                  <option key={d.name} value={d.name}>{d.name}</option>
+                ))}
+              </select>
+              <select
+                aria-label="District"
+                value={address.district}
+                disabled={!address.division}
+                onChange={(e) => setAddress({ ...address, district: e.target.value, area: "" })}
+                className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm disabled:opacity-50"
+              >
+                <option value="">{address.division ? "District…" : "Choose a division first"}</option>
+                {getDistrictsByDivision(address.division).map((d) => (
+                  <option key={d.name} value={d.name}>{d.name}</option>
+                ))}
+              </select>
+              <Input
+                placeholder="Area / Thana"
+                list="manual-order-areas"
+                value={address.area}
+                onChange={(e) => setAddress({ ...address, area: e.target.value })}
+                className="col-span-2"
+              />
+              <datalist id="manual-order-areas">
+                {getUpazilasByDistrict(address.division, address.district).map((u) => (
+                  <option key={u} value={u} />
+                ))}
+              </datalist>
               <Input placeholder="Full Address" value={address.fullAddress} onChange={(e) => setAddress({ ...address, fullAddress: e.target.value })} className="col-span-2" />
             </div>
 

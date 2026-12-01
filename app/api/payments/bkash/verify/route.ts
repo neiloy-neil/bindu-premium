@@ -1,5 +1,6 @@
-import { NextResponse } from "next/server"
+import { NextResponse, after } from "next/server"
 import prisma from "@/lib/prisma"
+import { notifyPaymentReceived, notifyPaymentFailed } from "@/lib/paymentNotices"
 import { queryPayment } from "@/lib/bkash"
 import { awardPoints } from "@/lib/loyalty"
 import { processReferral } from "@/lib/referral"
@@ -48,6 +49,8 @@ export async function POST(req: Request) {
           status: "CONFIRMED",
         }
       })
+
+      after(() => notifyPaymentReceived(orderId))
 
       if (order.userId) {
         try {

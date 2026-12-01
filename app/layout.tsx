@@ -10,6 +10,7 @@ import { SpeedInsights } from "@vercel/speed-insights/next";
 import prisma from "@/lib/prisma";
 import NextTopLoader from "nextjs-toploader";
 import ScrollReset from "@/components/ScrollReset";
+import DhakaTime from "@/components/DhakaTime";
 import Script from "next/script";
 import Image from "next/image";
 
@@ -108,6 +109,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
           <span className="bindu-splash-bar" />
         </div>
         <NextTopLoader color="#FF6A00" height={3} showSpinner={false} shadow="0 0 10px #FF6A00,0 0 5px #FF6A00" />
+        <DhakaTime />
         <ScrollReset />
         <Analytics />
         <VercelAnalytics />

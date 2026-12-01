@@ -57,9 +57,9 @@ export default async function StockAlertsPage({
             <TableHeader>
               <TableRow>
                 <TableHead>Product</TableHead>
-                <TableHead>Customer email</TableHead>
-                <TableHead>Requested</TableHead>
-                <TableHead>Stock now</TableHead>
+                <TableHead className="hidden sm:table-cell">Customer email</TableHead>
+                <TableHead className="hidden md:table-cell">Requested</TableHead>
+                <TableHead className="hidden sm:table-cell">Stock now</TableHead>
                 <TableHead className="text-right">{status === "pending" ? "Actions" : "Status"}</TableHead>
               </TableRow>
             </TableHeader>
@@ -87,12 +87,13 @@ export default async function StockAlertsPage({
                         {a.variant?.size} / {a.variant?.color}
                         {a.variant?.sku ? ` · ${a.variant.sku}` : ""}
                       </p>
+                      <p className="sm:hidden text-xs text-muted-foreground break-all">{a.email} · {stock > 0 ? `${stock} in stock` : "out of stock"}</p>
                     </TableCell>
-                    <TableCell>{a.email}</TableCell>
-                    <TableCell className="text-muted-foreground">
+                    <TableCell className="hidden sm:table-cell">{a.email}</TableCell>
+                    <TableCell className="hidden md:table-cell text-muted-foreground">
                       {a.createdAt.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })}
                     </TableCell>
-                    <TableCell>
+                    <TableCell className="hidden sm:table-cell">
                       {stock > 0 ? (
                         <Badge variant="outline" className="border-bindu-success text-bindu-success">{stock} in stock</Badge>
                       ) : (

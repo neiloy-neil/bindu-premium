@@ -61,7 +61,7 @@ async function replaceAllItems(id: string, body: any) {
   const order = await prisma.order.findUnique({ where: { id }, include: { items: true } })
   if (!order) return NextResponse.json({ error: "Order not found" }, { status: 404 })
 
-  if (["SHIPPED", "DELIVERED", "CANCELLED"].includes(order.status)) {
+  if (["SHIPPED", "DELIVERED", "PARTIALLY_DELIVERED", "CANCELLED"].includes(order.status)) {
     return NextResponse.json(
       { error: `Cannot edit items for an order that is already ${order.status}.` },
       { status: 400 }

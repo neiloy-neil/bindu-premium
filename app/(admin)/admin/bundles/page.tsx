@@ -79,7 +79,7 @@ export default function BundlesPage() {
                   ))}
                 </div>
               </div>
-              <div className="flex items-center gap-2 shrink-0">
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
                 <button onClick={() => toggleActive(b)} className="text-muted-foreground hover:text-black transition-colors">
                   {b.isActive ? <ToggleRight className="h-5 w-5 text-green-600" /> : <ToggleLeft className="h-5 w-5" />}
                 </button>

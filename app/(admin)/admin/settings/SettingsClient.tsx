@@ -93,6 +93,31 @@ export function SettingsClient({
   const [isFraudSaving, setIsFraudSaving] = useState(false)
   const [isFraudTesting, setIsFraudTesting] = useState(false)
 
+  const [steadfastBaseUrl, setSteadfastBaseUrl] = useState(initialSettings["steadfast_base_url"] || "https://portal.packzy.com/api/v1")
+  const [isSteadfastTesting, setIsSteadfastTesting] = useState(false)
+
+  const [bkashUsername, setBkashUsername] = useState(initialSettings["bkash_username"] || "")
+  const [bkashPassword, setBkashPassword] = useState(initialSettings["bkash_password"] || "")
+  const [bkashAppKey, setBkashAppKey] = useState(initialSettings["bkash_app_key"] || "")
+  const [bkashAppSecret, setBkashAppSecret] = useState(initialSettings["bkash_app_secret"] || "")
+  const [bkashBaseUrl, setBkashBaseUrl] = useState(initialSettings["bkash_base_url"] || "")
+  const [showBkashSecret, setShowBkashSecret] = useState(false)
+
+  const [smsProvider, setSmsProvider] = useState(initialSettings["sms_provider"] || "console")
+  const [smsApiKey, setSmsApiKey] = useState(initialSettings["sms_api_key"] || "")
+  const [smsAccountSid, setSmsAccountSid] = useState(initialSettings["sms_account_sid"] || "")
+  const [smsSenderId, setSmsSenderId] = useState(initialSettings["sms_sender_id"] || "")
+  const [showSmsKey, setShowSmsKey] = useState(false)
+  const [smsTestTo, setSmsTestTo] = useState("")
+  const [isSmsSaving, setIsSmsSaving] = useState(false)
+  const [isSmsTesting, setIsSmsTesting] = useState(false)
+
+  const [abandonedCartEmail, setAbandonedCartEmail] = useState(initialSettings["abandoned_cart_email_enabled"] !== "false")
+  const [exchangeWindowDays, setExchangeWindowDays] = useState(initialSettings["exchange_window_days"] || "7")
+  const [whatsappNumber, setWhatsappNumber] = useState(initialSettings["whatsapp_concierge_number"] || "")
+  const [whatsappMessage, setWhatsappMessage] = useState(initialSettings["whatsapp_default_message"] || "Hi Bindu Premium, I need help with")
+  const [isStoreOpsSaving, setIsStoreOpsSaving] = useState(false)
+
   // SMTP
   const [smtpHost, setSmtpHost] = useState(initialSettings["smtp_host"] || "")
   const [smtpPort, setSmtpPort] = useState(initialSettings["smtp_port"] || "587")
@@ -152,6 +177,11 @@ export function SettingsClient({
         ].filter(Boolean).join(","),
         bkash_merchant_number: bkashNumber,
         nagad_merchant_number: nagadNumber,
+        bkash_username: bkashUsername.trim(),
+        bkash_password: bkashPassword.trim(),
+        bkash_app_key: bkashAppKey.trim(),
+        bkash_app_secret: bkashAppSecret.trim(),
+        bkash_base_url: bkashBaseUrl.trim(),
         uddoktapay_base_url: uddoktapayBaseUrl,
         uddoktapay_api_key: uddoktapayApiKey,
         cod_deposit_enabled: codDepositEnabled,
@@ -208,10 +238,69 @@ export function SettingsClient({
         steadfast_api_key: steadfastApiKey,
         steadfast_secret_key: steadfastSecretKey,
         steadfast_webhook_token: steadfastWebhookToken,
+        steadfast_webhook_secret: steadfastWebhookToken,
+        steadfast_base_url: steadfastBaseUrl.trim(),
       })
       ok ? toast.success("Steadfast settings saved") : toast.error("Failed to save")
       if (ok) router.refresh()
     } catch { toast.error("Error saving") } finally { setIsSteadfastSaving(false) }
+  }
+
+  const handleTestSteadfast = async () => {
+    if (!steadfastApiKey.trim() || !steadfastSecretKey.trim()) return toast.error("Enter the API key and secret key first")
+    setIsSteadfastTesting(true)
+    try {
+      const res = await fetch("/api/admin/courier/steadfast/test", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ apiKey: steadfastApiKey.trim(), secretKey: steadfastSecretKey.trim(), baseUrl: steadfastBaseUrl.trim() }),
+      })
+      const data = await res.json().catch(() => ({}))
+      data.success ? toast.success(data.message || "Steadfast connection works") : toast.error(data.message || "Steadfast test failed")
+    } catch { toast.error("Could not reach Steadfast") } finally { setIsSteadfastTesting(false) }
+  }
+
+  const handleSaveSms = async () => {
+    setIsSmsSaving(true)
+    try {
+      const ok = await patch({
+        sms_provider: smsProvider,
+        sms_api_key: smsApiKey.trim(),
+        sms_account_sid: smsAccountSid.trim(),
+        sms_sender_id: smsSenderId.trim(),
+      })
+      ok ? toast.success("SMS settings saved") : toast.error("Failed to save SMS settings")
+      if (ok) router.refresh()
+    } catch { toast.error("Error saving SMS settings") } finally { setIsSmsSaving(false) }
+  }
+
+  const handleTestSms = async () => {
+    if (!smsTestTo.trim()) return toast.error("Enter a phone number to send the test to")
+    setIsSmsTesting(true)
+    try {
+      const res = await fetch("/api/admin/settings/test-sms", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ to: smsTestTo.trim() }),
+      })
+      const d = await res.json().catch(() => ({}))
+      res.ok && d.ok ? toast.success(d.message || "Test SMS sent") : toast.error(d.error || "Test SMS failed")
+    } catch { toast.error("Error sending test SMS") } finally { setIsSmsTesting(false) }
+  }
+
+  const handleSaveStoreOps = async () => {
+    setIsStoreOpsSaving(true)
+    try {
+      const days = parseInt(exchangeWindowDays, 10)
+      const ok = await patch({
+        abandoned_cart_email_enabled: abandonedCartEmail ? "true" : "false",
+        exchange_window_days: String(Number.isFinite(days) && days > 0 ? days : 7),
+        whatsapp_concierge_number: whatsappNumber.replace(/[^\d]/g, ""),
+        whatsapp_default_message: whatsappMessage.trim(),
+      })
+      ok ? toast.success("Store settings saved") : toast.error("Failed to save")
+      if (ok) router.refresh()
+    } catch { toast.error("Error saving") } finally { setIsStoreOpsSaving(false) }
   }
 
   const handleSaveSmtp = async () => {
@@ -284,7 +373,7 @@ export function SettingsClient({
   const activeTabData = TABS.find(t => t.id === activeTab)!
 
   return (
-    <div className="flex flex-col min-h-full -m-6 lg:-m-8">
+    <div className="flex flex-col min-h-full -m-3 sm:-m-6 lg:-m-8">
 
       {/* ── Horizontal tab bar — all screen sizes ────────────── */}
       <div className="bg-slate-900 border-b border-slate-800 flex overflow-x-auto shrink-0">
@@ -296,7 +385,7 @@ export function SettingsClient({
               key={tab.id}
               onClick={() => setActiveTab(tab.id)}
               className={cn(
-                "flex-shrink-0 flex flex-col items-center gap-1.5 px-5 py-3.5 text-[10px] font-semibold uppercase tracking-widest border-b-2 transition-colors",
+                "flex-shrink-0 flex flex-col items-center gap-1.5 px-4 sm:px-5 py-3.5 text-[10px] font-semibold uppercase tracking-widest border-b-2 transition-colors",
                 active
                   ? "border-amber-500 text-amber-400"
                   : "border-transparent text-slate-500 hover:text-slate-300"
@@ -312,7 +401,7 @@ export function SettingsClient({
       {/* ── Main content ─────────────────────────────────────── */}
       <div className="flex-1 min-w-0 flex flex-col">
         {/* Active tab header */}
-        <div className="border-b border-border bg-white px-6 lg:px-8 py-5 flex items-center gap-3 shrink-0">
+        <div className="border-b border-border bg-white px-4 sm:px-6 lg:px-8 py-4 sm:py-5 flex items-center gap-3 shrink-0">
           {(() => { const Icon = activeTabData.icon; return <div className="h-8 w-8 rounded-lg bg-slate-100 flex items-center justify-center shrink-0"><Icon className="h-4 w-4 text-slate-600" /></div> })()}
           <div>
             <h1 className="text-base font-semibold text-slate-900 leading-none">{activeTabData.label}</h1>
@@ -321,7 +410,7 @@ export function SettingsClient({
         </div>
 
         {/* Scrollable form area */}
-        <div className="flex-1 overflow-y-auto p-6 lg:p-8 bg-slate-50">
+        <div className="flex-1 overflow-y-auto p-3 sm:p-6 lg:p-8 bg-slate-50">
           <div className="max-w-2xl space-y-6">
 
             {/* ── General ── */}
@@ -350,7 +439,7 @@ export function SettingsClient({
                 </Section>
 
                 <Section title="Contact" icon={Phone}>
-                  <div className="grid grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <Field label="Support Email">
                       <Input type="email" value={supportEmail} onChange={(e) => setSupportEmail(e.target.value)} placeholder="support@store.com" />
                     </Field>
@@ -373,6 +462,25 @@ export function SettingsClient({
                 </Section>
 
                 <SaveBar onClick={handleSaveGeneral} loading={isSaving} />
+
+                <Section title="Store Operations" icon={Zap} description="Abandoned-cart emails, exchange policy and the WhatsApp chat button.">
+                  <GatewayRow
+                    label="Send abandoned-cart reminder emails"
+                    description="The daily job emails customers who left items in their cart"
+                    color="bg-blue-500"
+                    checked={abandonedCartEmail} onChange={setAbandonedCartEmail}
+                  />
+                  <Field label="Exchange Window (days)" hint="How many days after delivery a customer can request an exchange.">
+                    <Input type="number" min="1" value={exchangeWindowDays} onChange={(e) => setExchangeWindowDays(e.target.value)} />
+                  </Field>
+                  <Field label="WhatsApp Number" hint="Digits with country code, e.g. 8801XXXXXXXXX. Leave blank to hide the chat button on the storefront.">
+                    <Input value={whatsappNumber} onChange={(e) => setWhatsappNumber(e.target.value)} placeholder="8801XXXXXXXXX" />
+                  </Field>
+                  <Field label="WhatsApp Greeting" hint="Pre-filled in the customer's chat.">
+                    <Input value={whatsappMessage} onChange={(e) => setWhatsappMessage(e.target.value)} />
+                  </Field>
+                </Section>
+                <SaveBar onClick={handleSaveStoreOps} loading={isStoreOpsSaving} label="Save Store Operations" />
               </>
             )}
 
@@ -396,6 +504,16 @@ export function SettingsClient({
                     <div className="ml-4 pl-4 border-l-2 border-pink-200 pb-1">
                       <Field label="bKash Merchant Number">
                         <Input value={bkashNumber} onChange={(e) => setBkashNumber(e.target.value)} placeholder="01XXXXXXXXX" />
+                      </Field>
+                      <p className="text-xs text-muted-foreground mt-3 mb-2">Tokenized Checkout credentials (only needed for the live bKash gateway):</p>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <Field label="Username"><Input value={bkashUsername} onChange={(e) => setBkashUsername(e.target.value)} /></Field>
+                        <Field label="Password"><PasswordInput value={bkashPassword} onChange={setBkashPassword} show={showBkashSecret} onToggle={() => setShowBkashSecret(v => !v)} placeholder="" /></Field>
+                        <Field label="App Key"><Input value={bkashAppKey} onChange={(e) => setBkashAppKey(e.target.value)} /></Field>
+                        <Field label="App Secret"><PasswordInput value={bkashAppSecret} onChange={setBkashAppSecret} show={showBkashSecret} onToggle={() => setShowBkashSecret(v => !v)} placeholder="" /></Field>
+                      </div>
+                      <Field label="Base URL" hint="Leave blank for the default. Use the sandbox URL while testing.">
+                        <Input value={bkashBaseUrl} onChange={(e) => setBkashBaseUrl(e.target.value)} className="font-mono text-xs" placeholder="https://tokenized.pay.bka.sh/v1.2.0-beta" />
                       </Field>
                     </div>
                   )}
@@ -451,7 +569,7 @@ export function SettingsClient({
             {activeTab === "shipping" && (
               <>
                 <Section title="Shipping Rates" icon={Truck}>
-                  <div className="grid grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <Field label="Flat Shipping Charge (৳)">
                       <Input type="number" min="0" value={shippingChargeAmount} onChange={(e) => setShippingChargeAmount(e.target.value)} />
                     </Field>
@@ -469,7 +587,7 @@ export function SettingsClient({
                     checked={taxEnabled} onChange={setTaxEnabled}
                   />
                   {taxEnabled && (
-                    <div className="grid grid-cols-2 gap-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <Field label="Tax Rate (%)">
                         <Input type="number" min="0" max="100" step="0.01" value={taxRate} onChange={(e) => setTaxRate(e.target.value)} placeholder="e.g. 5" />
                       </Field>
@@ -496,6 +614,14 @@ export function SettingsClient({
                     <Field label="Secret Key">
                       <PasswordInput value={steadfastSecretKey} onChange={setSteadfastSecretKey} show={showSteadfastSecret} onToggle={() => setShowSteadfastSecret(v => !v)} placeholder="Your Steadfast Secret-Key" />
                     </Field>
+                    <Field label="API Base URL" hint="Leave as it is unless Steadfast / Packzy gave you another address.">
+                      <Input value={steadfastBaseUrl} onChange={(e) => setSteadfastBaseUrl(e.target.value)} className="font-mono text-xs" />
+                    </Field>
+                    <div>
+                      <Button type="button" variant="outline" onClick={handleTestSteadfast} disabled={isSteadfastTesting}>
+                        {isSteadfastTesting ? "Testing…" : "Test Connection"}
+                      </Button>
+                    </div>
                   </Section>
 
                   <Section title="Steadfast Webhook" icon={Webhook} description="Set this URL in your Steadfast dashboard → Webhook Integration.">
@@ -508,6 +634,48 @@ export function SettingsClient({
                   </Section>
 
                   <SaveBar onClick={handleSaveSteadfast} loading={isSteadfastSaving} label="Save Steadfast Settings" />
+                </div>
+
+                <div className="pt-2">
+                  <div className="flex items-center gap-2 mb-4">
+                    <div className="h-px flex-1 bg-border" />
+                    <span className="text-[11px] font-semibold uppercase tracking-widest text-muted-foreground px-2">SMS</span>
+                    <div className="h-px flex-1 bg-border" />
+                  </div>
+
+                  <Section title="Order SMS" icon={Phone} description="Texts customers when an order is confirmed, shipped, delivered or cancelled. With “Off” nothing is sent.">
+                    <Field label="Provider">
+                      <Select value={smsProvider} onValueChange={(v) => setSmsProvider(v || "console")}>
+                        <SelectTrigger><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="console">Off (log only)</SelectItem>
+                          <SelectItem value="sslwireless">SSL Wireless</SelectItem>
+                          <SelectItem value="twilio">Twilio</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </Field>
+                    {smsProvider === "twilio" && (
+                      <Field label="Account SID"><Input value={smsAccountSid} onChange={(e) => setSmsAccountSid(e.target.value)} className="font-mono text-xs" /></Field>
+                    )}
+                    {smsProvider !== "console" && (
+                      <>
+                        <Field label={smsProvider === "twilio" ? "Auth Token" : "API Token"}>
+                          <PasswordInput value={smsApiKey} onChange={setSmsApiKey} show={showSmsKey} onToggle={() => setShowSmsKey(v => !v)} placeholder="" />
+                        </Field>
+                        <Field label={smsProvider === "twilio" ? "From Number" : "Sender ID (SID)"}>
+                          <Input value={smsSenderId} onChange={(e) => setSmsSenderId(e.target.value)} />
+                        </Field>
+                        <div className="flex flex-col sm:flex-row gap-2">
+                          <Input value={smsTestTo} onChange={(e) => setSmsTestTo(e.target.value)} placeholder="Phone for a test SMS, e.g. 01XXXXXXXXX" />
+                          <Button type="button" variant="outline" onClick={handleTestSms} disabled={isSmsTesting}>
+                            {isSmsTesting ? "Sending…" : "Send Test SMS"}
+                          </Button>
+                        </div>
+                      </>
+                    )}
+                  </Section>
+
+                  <SaveBar onClick={handleSaveSms} loading={isSmsSaving} label="Save SMS Settings" />
                 </div>
 
                 <div className="pt-2">
@@ -547,7 +715,7 @@ export function SettingsClient({
             {activeTab === "email" && (
               <>
                 <Section title="SMTP Server" icon={Mail} description="All transactional emails route through this config. Leave blank to use the built-in Resend relay.">
-                  <div className="grid grid-cols-3 gap-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                     <div className="col-span-2">
                       <Field label="SMTP Host"><Input value={smtpHost} onChange={(e) => setSmtpHost(e.target.value)} placeholder="smtp.gmail.com" /></Field>
                     </div>
@@ -559,7 +727,7 @@ export function SettingsClient({
                     color="bg-sky-500"
                     checked={smtpSecure} onChange={setSmtpSecure}
                   />
-                  <div className="grid grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <Field label="SMTP Username">
                       <Input value={smtpUser} onChange={(e) => setSmtpUser(e.target.value)} placeholder="noreply@store.com" />
                     </Field>
@@ -570,7 +738,7 @@ export function SettingsClient({
                 </Section>
 
                 <Section title="Sender Details" icon={Building2}>
-                  <div className="grid grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <Field label="From Name"><Input value={smtpFromName} onChange={(e) => setSmtpFromName(e.target.value)} placeholder="Bindu Premium" /></Field>
                     <Field label="From Email"><Input type="email" value={smtpFromEmail} onChange={(e) => setSmtpFromEmail(e.target.value)} placeholder="noreply@store.com" /></Field>
                   </div>
@@ -582,7 +750,7 @@ export function SettingsClient({
                 <SaveBar onClick={handleSaveSmtp} loading={isSmtpSaving} label="Save SMTP Settings" />
 
                 <Section title="Test Email" icon={Zap} description="Verify your config by sending a test. Save settings above first.">
-                  <div className="flex gap-2">
+                  <div className="flex flex-wrap gap-2">
                     <Input type="email" value={testEmailTo} onChange={(e) => setTestEmailTo(e.target.value)} placeholder="your@email.com" className="flex-1" />
                     <Button variant="outline" onClick={handleSendTestEmail} disabled={isSendingTest} className="shrink-0">
                       {isSendingTest ? "Sending…" : "Send Test →"}
@@ -640,7 +808,7 @@ export function SettingsClient({
             {/* ── Staff ── */}
             {activeTab === "staff" && (
               <>
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap gap-2 items-center justify-between">
                   <div>
                     <h3 className="text-sm font-semibold text-slate-900">Team Members</h3>
                     <p className="text-xs text-muted-foreground mt-0.5">Manage admin and staff access to this panel.</p>
@@ -825,7 +993,7 @@ function InstructionBox({ title, steps }: { title: string; steps: string[] }) {
 function SaveBar({ onClick, loading, label = "Save Changes" }: { onClick: () => void; loading: boolean; label?: string }) {
   return (
     <div className="flex items-center justify-end pt-2">
-      <Button onClick={onClick} disabled={loading} size="sm" className="gap-2 min-w-[140px]">
+      <Button onClick={onClick} disabled={loading} size="sm" className="gap-2 w-full sm:w-auto sm:min-w-[140px] h-10 sm:h-8">
         {loading ? (
           <span className="flex items-center gap-2"><span className="h-3.5 w-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin" />Saving…</span>
         ) : (

@@ -87,7 +87,7 @@ export default function SubscriptionsClient({ data }: { data: SubscriptionRow[] 
 
       <Card>
         <CardContent className="p-0">
-          <Table>
+          <Table className="max-md:[&_:is(th,td):nth-child(3)]:hidden max-md:[&_:is(th,td):nth-child(4)]:hidden max-md:[&_:is(th,td):nth-child(5)]:hidden">
             <TableHeader>
               <TableRow>
                 <TableHead>Customer</TableHead>

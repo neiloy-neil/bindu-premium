@@ -104,10 +104,10 @@ export default function WorkflowsClient({ data }: { data: Workflow[] }) {
       </div>
 
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+        <DialogContent className="max-w-[calc(100%-1rem)] max-h-[90vh] overflow-y-auto">
           <DialogHeader><DialogTitle>{editing ? "Edit Workflow" : "Create Workflow"}</DialogTitle></DialogHeader>
           <div className="space-y-4 mt-2">
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="col-span-2">
                 <label className="text-sm font-medium">Workflow name *</label>
                 <Input value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} placeholder="Send thank-you email after order" />
@@ -122,13 +122,13 @@ export default function WorkflowsClient({ data }: { data: Workflow[] }) {
             </div>
 
             <div>
-              <div className="flex items-center justify-between mb-2">
+              <div className="flex flex-wrap gap-2 items-center justify-between mb-2">
                 <label className="text-sm font-medium">Actions</label>
                 <Button size="sm" variant="outline" onClick={addAction}><PlusCircle className="w-3 h-3 mr-1" />Add action</Button>
               </div>
               {form.actions.map((action, idx) => (
                 <div key={idx} className="border rounded-lg p-3 space-y-2 mb-2">
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <Select value={action.type} onValueChange={v => updateAction(idx, "type", v ?? action.type)}>
                       <SelectTrigger className="flex-1"><SelectValue /></SelectTrigger>
                       <SelectContent>{ACTION_TYPES.map(a => <SelectItem key={a.value} value={a.value}>{a.label}</SelectItem>)}</SelectContent>
@@ -142,7 +142,7 @@ export default function WorkflowsClient({ data }: { data: Workflow[] }) {
                     <Input placeholder="Tag name (e.g. VIP)" value={action.config.tag || ""} onChange={e => updateAction(idx, "tag", e.target.value)} />
                   )}
                   {action.type === "ADD_STORE_CREDIT" && (
-                    <div className="grid grid-cols-2 gap-2">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                       <Input type="number" placeholder="Amount (৳)" value={action.config.amount || ""} onChange={e => updateAction(idx, "amount", e.target.value)} />
                       <Input placeholder="Reason" value={action.config.reason || ""} onChange={e => updateAction(idx, "reason", e.target.value)} />
                     </div>
@@ -186,7 +186,7 @@ export default function WorkflowsClient({ data }: { data: Workflow[] }) {
                 <TableCell className="text-sm">{w._count.runs}</TableCell>
                 <TableCell><Switch checked={w.isActive} onCheckedChange={() => toggleActive(w)} /></TableCell>
                 <TableCell className="text-right">
-                  <div className="flex justify-end gap-1">
+                  <div className="flex flex-wrap justify-end gap-1">
                     <Button size="sm" variant="ghost" onClick={() => openEdit(w)}><Pencil className="w-4 h-4" /></Button>
                     <Button size="sm" variant="ghost" className="text-destructive" onClick={() => handleDelete(w.id)}><Trash2 className="w-4 h-4" /></Button>
                   </div>

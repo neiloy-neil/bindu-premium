@@ -1,6 +1,7 @@
 "use client"
 
 import { useState } from "react"
+import { dhakaDate } from "@/lib/dhaka"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { toast } from "sonner"
@@ -60,7 +61,7 @@ export default function BookingForm({ serviceId }: { serviceId: string }) {
       <div className="grid grid-cols-2 gap-3">
         <div>
           <label className="text-sm font-medium">Date *</label>
-          <Input type="date" value={form.bookingDate} min={new Date().toISOString().split("T")[0]} onChange={e => setForm({ ...form, bookingDate: e.target.value })} />
+          <Input type="date" value={form.bookingDate} min={dhakaDate()} onChange={e => setForm({ ...form, bookingDate: e.target.value })} />
         </div>
         <div>
           <label className="text-sm font-medium">Time</label>

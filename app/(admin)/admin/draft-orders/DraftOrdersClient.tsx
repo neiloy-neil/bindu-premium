@@ -116,9 +116,9 @@ export default function DraftOrdersClient({
             <TableRow>
               <TableHead>Order</TableHead>
               <TableHead>Customer</TableHead>
-              <TableHead>Items</TableHead>
+              <TableHead className="hidden md:table-cell">Items</TableHead>
               <TableHead>Total</TableHead>
-              <TableHead>Created</TableHead>
+              <TableHead className="hidden md:table-cell">Created</TableHead>
               <TableHead className="text-right">Actions</TableHead>
             </TableRow>
           </TableHeader>
@@ -132,16 +132,19 @@ export default function DraftOrdersClient({
             )}
             {quotes.map((q) => (
               <TableRow key={q.id}>
-                <TableCell className="font-mono font-medium">#{q.orderNumber}</TableCell>
-                <TableCell>
-                  <p className="font-medium">{q.customer}</p>
-                  <p className="text-xs text-muted-foreground">{q.phone}{q.email ? ` · ${q.email}` : ""}</p>
+                <TableCell className="font-mono font-medium">
+                  #{q.orderNumber}
+                  <p className="md:hidden font-sans text-[11px] font-normal text-muted-foreground">{q.itemCount} item{q.itemCount === 1 ? "" : "s"} · {fmtDate(q.createdAt)}</p>
                 </TableCell>
-                <TableCell>{q.itemCount}</TableCell>
+                <TableCell className="max-w-[140px] sm:max-w-none">
+                  <p className="font-medium truncate">{q.customer}</p>
+                  <p className="text-xs text-muted-foreground truncate">{q.phone}{q.email ? ` · ${q.email}` : ""}</p>
+                </TableCell>
+                <TableCell className="hidden md:table-cell">{q.itemCount}</TableCell>
                 <TableCell className="font-medium">৳{q.total.toLocaleString()}</TableCell>
-                <TableCell className="text-muted-foreground">{fmtDate(q.createdAt)}</TableCell>
+                <TableCell className="hidden md:table-cell text-muted-foreground">{fmtDate(q.createdAt)}</TableCell>
                 <TableCell className="text-right">
-                  <div className="flex items-center justify-end gap-1">
+                  <div className="flex flex-wrap items-center justify-end gap-1">
                     <Button variant="ghost" size="icon" onClick={() => copyLink(q.id)} title="Copy customer confirmation link">
                       <Copy className="h-4 w-4" />
                     </Button>
@@ -163,10 +166,10 @@ export default function DraftOrdersClient({
           <TableHeader>
             <TableRow>
               <TableHead>Customer</TableHead>
-              <TableHead>Items</TableHead>
+              <TableHead className="hidden md:table-cell">Items</TableHead>
               <TableHead>Total</TableHead>
               <TableHead>Status</TableHead>
-              <TableHead>Expires</TableHead>
+              <TableHead className="hidden md:table-cell">Expires</TableHead>
               <TableHead className="text-right">Actions</TableHead>
             </TableRow>
           </TableHeader>
@@ -180,20 +183,23 @@ export default function DraftOrdersClient({
             )}
             {carts.map((c) => (
               <TableRow key={c.id}>
-                <TableCell>
-                  <p className="font-medium">{c.customer}</p>
-                  {c.email && c.email !== c.customer && <p className="text-xs text-muted-foreground">{c.email}</p>}
+                <TableCell className="max-w-[140px] sm:max-w-none">
+                  <p className="font-medium truncate">{c.customer}</p>
+                  {c.email && c.email !== c.customer && <p className="text-xs text-muted-foreground truncate">{c.email}</p>}
+                  <button className="md:hidden mt-0.5 text-xs text-bindu-navy underline underline-offset-4" onClick={() => setViewCart(c)}>
+                    {c.items.length} item{c.items.length === 1 ? "" : "s"}
+                  </button>
                 </TableCell>
-                <TableCell>
+                <TableCell className="hidden md:table-cell">
                   <button className="text-sm text-bindu-navy underline underline-offset-4 hover:text-bindu-orange" onClick={() => setViewCart(c)}>
                     {c.items.length} item{c.items.length === 1 ? "" : "s"}
                   </button>
                 </TableCell>
                 <TableCell className="font-medium">৳{c.total.toLocaleString()}</TableCell>
                 <TableCell><CartStatus cart={c} /></TableCell>
-                <TableCell className="text-muted-foreground">{c.expiresAt ? fmtDate(c.expiresAt) : "—"}</TableCell>
+                <TableCell className="hidden md:table-cell text-muted-foreground">{c.expiresAt ? fmtDate(c.expiresAt) : "—"}</TableCell>
                 <TableCell className="text-right">
-                  <div className="flex items-center justify-end gap-1">
+                  <div className="flex flex-wrap items-center justify-end gap-1">
                     {c.status === "OPEN" && (
                       <Button variant="ghost" size="sm" className="gap-1" disabled={busyId === c.id} onClick={() => cancelCart(c)}>
                         <XCircle className="h-4 w-4" /> Cancel

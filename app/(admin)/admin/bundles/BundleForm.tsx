@@ -86,7 +86,7 @@ export default function BundleForm({ bundleId }: { bundleId?: string }) {
       </div>
 
       <div className="space-y-4 border rounded-xl p-5 bg-white">
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div className="space-y-1 col-span-2">
             <label className="text-sm font-medium">Bundle Name *</label>
             <input value={name} onChange={e => { setName(e.target.value); if (!isEdit) setSlug(e.target.value.toLowerCase().replace(/\s+/g, "-").replace(/[^a-z0-9-]/g, "")) }}
@@ -140,7 +140,7 @@ export default function BundleForm({ bundleId }: { bundleId?: string }) {
         </div>
         <div className="space-y-2">
           {items.map(item => (
-            <div key={item.productId} className="flex items-center gap-3 border rounded-lg px-3 py-2">
+            <div key={item.productId} className="flex flex-wrap items-center gap-3 border rounded-lg px-3 py-2">
               <span className="flex-1 text-sm">{item.productName}</span>
               <input type="number" min={1} value={item.quantity}
                 onChange={e => setItems(prev => prev.map(i => i.productId === item.productId ? { ...i, quantity: Number(e.target.value) } : i))}
@@ -152,7 +152,7 @@ export default function BundleForm({ bundleId }: { bundleId?: string }) {
         </div>
       </div>
 
-      <div className="flex gap-3">
+      <div className="flex flex-wrap gap-3">
         <button onClick={() => router.back()} className="flex-1 border rounded-lg py-2 text-sm font-medium hover:bg-muted transition-colors">Cancel</button>
         <button onClick={handleSubmit} disabled={loading} className="flex-1 bg-black text-white rounded-lg py-2 text-sm font-medium hover:bg-neutral-800 transition-colors disabled:opacity-50">
           {loading ? "Saving..." : isEdit ? "Save Changes" : "Create Bundle"}

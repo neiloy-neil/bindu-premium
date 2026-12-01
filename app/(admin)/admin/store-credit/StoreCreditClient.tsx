@@ -36,7 +36,7 @@ export default function StoreCreditClient({ data, customers }: { data: Credit[];
 
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div className="bg-muted/40 rounded-xl p-4"><div className="text-xs text-muted-foreground uppercase tracking-wide">Customers with credit</div><div className="text-2xl font-bold mt-1">{credits.length}</div></div>
         <div className="bg-muted/40 rounded-xl p-4"><div className="text-xs text-muted-foreground uppercase tracking-wide">Total outstanding</div><div className="text-2xl font-bold mt-1">৳{totalOutstanding.toLocaleString()}</div></div>
       </div>
@@ -46,7 +46,7 @@ export default function StoreCreditClient({ data, customers }: { data: Credit[];
       </div>
 
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-w-md">
+        <DialogContent className="max-w-[calc(100%-1rem)] max-h-[90vh] overflow-y-auto">
           <DialogHeader><DialogTitle>Issue / Adjust Store Credit</DialogTitle></DialogHeader>
           <div className="space-y-3 mt-2">
             <div>
@@ -58,7 +58,7 @@ export default function StoreCreditClient({ data, customers }: { data: Credit[];
                 </SelectContent>
               </Select>
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="text-sm font-medium">Type</label>
                 <Select value={form.type} onValueChange={v => setForm({ ...form, type: v ?? form.type })}>

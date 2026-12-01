@@ -26,7 +26,7 @@ export default function ProductAnalyticsClient() {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap gap-2 items-center justify-between">
         <p className="text-sm text-muted-foreground">{rows.length} products · last {period} days</p>
         <Select value={period} onValueChange={v => setPeriod(v ?? period)}>
           <SelectTrigger className="w-36"><SelectValue /></SelectTrigger>

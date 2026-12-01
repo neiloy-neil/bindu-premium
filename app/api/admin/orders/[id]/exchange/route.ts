@@ -49,15 +49,19 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       where: { id },
       include: {
         items: true,
-        statusLogs: { where: { status: "DELIVERED" }, orderBy: { createdAt: "desc" }, take: 1 },
+        statusLogs: { where: { status: { in: ["DELIVERED", "PARTIALLY_DELIVERED"] } }, orderBy: { createdAt: "desc" }, take: 1 },
       },
     })
     if (!parent) return NextResponse.json({ error: "Order not found" }, { status: 404 })
     if (parent.orderType === "EXCHANGE") {
       return NextResponse.json({ error: "An exchange order cannot itself be exchanged. Use the original order." }, { status: 400 })
     }
-    if (parent.status !== "DELIVERED") {
+    const isPartial = parent.status === "PARTIALLY_DELIVERED"
+    if (parent.status !== "DELIVERED" && !isPartial) {
       return NextResponse.json({ error: "Only delivered orders can be exchanged" }, { status: 400 })
+    }
+    if (isPartial && !parent.partialSettledAt) {
+      return NextResponse.json({ error: "Settle the partial delivery first so we know which items the customer kept." }, { status: 400 })
     }
 
     // Time window, counted from the DELIVERED log (falls back to last update).
@@ -76,8 +80,9 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     for (const r of returns) {
       const it = itemById.get(r.orderItemId)
       if (!it) return NextResponse.json({ error: "Item not found on this order" }, { status: 404 })
-      if (qtyOf(r.quantity) > it.quantity) {
-        return NextResponse.json({ error: `${it.productName}: only ${it.quantity} bought` }, { status: 400 })
+      const owned = isPartial ? (it.deliveredQuantity ?? it.quantity) : it.quantity
+      if (qtyOf(r.quantity) > owned) {
+        return NextResponse.json({ error: `${it.productName}: only ${owned} ${isPartial ? "delivered" : "bought"}` }, { status: 400 })
       }
     }
     const open = await prisma.orderItem.findFirst({

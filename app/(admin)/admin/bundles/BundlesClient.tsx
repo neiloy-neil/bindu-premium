@@ -104,10 +104,10 @@ export default function BundlesClient({ data, products }: { data: Bundle[]; prod
       </div>
 
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+        <DialogContent className="max-w-[calc(100%-1rem)] max-h-[90vh] overflow-y-auto">
           <DialogHeader><DialogTitle>{editing ? "Edit Bundle" : "Create Bundle"}</DialogTitle></DialogHeader>
           <div className="space-y-4 mt-2">
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="text-sm font-medium">Bundle Name *</label>
                 <Input value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} placeholder="Summer Essentials" />
@@ -121,7 +121,7 @@ export default function BundlesClient({ data, products }: { data: Bundle[]; prod
               <label className="text-sm font-medium">Description</label>
               <Textarea value={form.description} onChange={e => setForm({ ...form, description: e.target.value })} rows={2} />
             </div>
-            <div className="grid grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div>
                 <label className="text-sm font-medium">Bundle Price (৳) *</label>
                 <Input type="number" value={form.price} onChange={e => setForm({ ...form, price: e.target.value })} />
@@ -135,7 +135,7 @@ export default function BundlesClient({ data, products }: { data: Bundle[]; prod
                 <Input type="number" value={form.discountPct} onChange={e => setForm({ ...form, discountPct: e.target.value })} />
               </div>
             </div>
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="text-sm font-medium">Type</label>
                 <Select value={form.type} onValueChange={v => setForm({ ...form, type: v ?? form.type })}>
@@ -152,7 +152,7 @@ export default function BundlesClient({ data, products }: { data: Bundle[]; prod
               </div>
             </div>
             {form.type === "PICK_N" && (
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="text-sm font-medium">Min Items</label>
                   <Input type="number" value={form.minItems} onChange={e => setForm({ ...form, minItems: e.target.value })} />
@@ -165,7 +165,7 @@ export default function BundlesClient({ data, products }: { data: Bundle[]; prod
             )}
 
             <div>
-              <div className="flex items-center justify-between mb-2">
+              <div className="flex flex-wrap gap-2 items-center justify-between mb-2">
                 <label className="text-sm font-medium">Products in Bundle</label>
                 <Button size="sm" variant="outline" onClick={addItem}><PlusCircle className="w-3 h-3 mr-1" />Add Product</Button>
               </div>
@@ -233,7 +233,7 @@ export default function BundlesClient({ data, products }: { data: Bundle[]; prod
                 <TableCell>{b.items.length} products</TableCell>
                 <TableCell><Badge variant={b.isActive ? "default" : "secondary"}>{b.isActive ? "Active" : "Draft"}</Badge></TableCell>
                 <TableCell className="text-right">
-                  <div className="flex justify-end gap-2">
+                  <div className="flex flex-wrap justify-end gap-2">
                     <a href={`/shop/bundle/${b.slug}`} target="_blank" className="inline-flex items-center justify-center h-8 w-8 rounded-md hover:bg-accent hover:text-accent-foreground"><ExternalLink className="w-4 h-4" /></a>
                     <Button size="sm" variant="ghost" onClick={() => openEdit(b)}><Pencil className="w-4 h-4" /></Button>
                     <Button size="sm" variant="ghost" className="text-destructive" onClick={() => handleDelete(b.id)}><Trash2 className="w-4 h-4" /></Button>

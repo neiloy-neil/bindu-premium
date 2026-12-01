@@ -85,7 +85,8 @@ function OrderTrackingContent() {
       case "CONFIRMED": return 1
       case "PACKED": return 2
       case "SHIPPED": return 3
-      case "DELIVERED": return 4
+      case "DELIVERED":
+      case "PARTIALLY_DELIVERED": return 4
       default: return 1
     }
   }

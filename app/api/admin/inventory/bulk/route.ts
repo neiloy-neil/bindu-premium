@@ -8,17 +8,32 @@ import { revalidatePath } from "next/cache"
 // POST /api/admin/inventory/bulk
 // Body: { rows: [{ variantId: string, stock: number }] }
 // OR multipart CSV with columns: variantId,stock
+function buildData(r: { stock: number; price?: number | null; costPrice?: number; comparePrice?: number | null }) {
+  const data: any = { stock: r.stock }
+  if (r.price !== undefined) data.price = r.price === null ? null : Number(r.price)
+  if (r.costPrice !== undefined && r.costPrice !== null) data.costPrice = Number(r.costPrice)
+  if (r.comparePrice !== undefined) data.comparePrice = r.comparePrice === null ? null : Number(r.comparePrice)
+  return data
+}
+
 export async function POST(req: Request) {
   const { error } = await requireAdmin()
   if (error) return error
 
   const contentType = req.headers.get("content-type") || ""
 
-  let rows: { variantId: string; stock: number }[] = []
+  type BulkRow = { variantId: string; stock: number; price?: number | null; costPrice?: number; comparePrice?: number | null }
+  let rows: BulkRow[] = []
 
   if (contentType.includes("application/json")) {
     const body = await req.json()
-    rows = body.rows || []
+    rows = (Array.isArray(body.rows) ? body.rows : []).filter(
+      (r: any) =>
+        r && typeof r.variantId === "string" && Number.isInteger(r.stock) && r.stock >= 0 &&
+        (r.price == null || (Number.isFinite(Number(r.price)) && Number(r.price) >= 0)) &&
+        (r.costPrice == null || (Number.isFinite(Number(r.costPrice)) && Number(r.costPrice) >= 0)) &&
+        (r.comparePrice == null || (Number.isFinite(Number(r.comparePrice)) && Number(r.comparePrice) >= 0))
+    )
   } else {
     // Parse CSV text body
     const text = await req.text()
@@ -45,8 +60,8 @@ export async function POST(req: Request) {
   const prevStock = new Map(before.map(v => [v.id, v.stock]))
 
   const results = await Promise.allSettled(
-    rows.map(({ variantId, stock }) =>
-      prisma.productVariant.update({ where: { id: variantId }, data: { stock } })
+    rows.map(({ variantId }, idx) =>
+      prisma.productVariant.update({ where: { id: variantId }, data: buildData(rows[idx]) })
     )
   )
 

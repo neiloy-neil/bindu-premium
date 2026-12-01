@@ -1,4 +1,5 @@
-import { NextResponse } from "next/server"
+import { NextResponse, after } from "next/server"
+import { sendPartnerDecision, sendAdminPartnerApplication } from "@/lib/email"
 import prisma from "@/lib/prisma"
 import { auth } from "@/lib/auth"
 
@@ -83,6 +84,12 @@ export async function POST(req: Request) {
         bankRouting: bankRouting || null,
         isActive: true,
       },
+    })
+
+    // Applications are auto-approved, so tell the applicant they're in and alert the admin.
+    after(async () => {
+      await sendPartnerDecision({ to: partner.email, name: partner.name, approved: true }).catch(() => {})
+      await sendAdminPartnerApplication({ name: partner.name, email: partner.email, phone: partner.phone || undefined }).catch(() => {})
     })
 
     return NextResponse.json({ ok: true, partner })

@@ -1,6 +1,7 @@
 ﻿import { NextRequest, NextResponse, after } from "next/server"
 import { APP_URL } from "@/lib/appUrl"
 import prisma from "@/lib/prisma"
+import { notifyPaymentReceived, notifyPaymentFailed } from "@/lib/paymentNotices"
 import { awardPoints } from "@/lib/loyalty"
 import { processReferral } from "@/lib/referral"
 import { activateGiftCardOrder } from "@/lib/activateGiftCardOrder"
@@ -50,6 +51,7 @@ export async function POST(req: NextRequest) {
     }
 
     after(() => activateGiftCardOrder(orderId).catch(console.error))
+    after(() => notifyPaymentReceived(orderId))
   }
 
   return NextResponse.redirect(`${siteUrl}/order/${orderId}?ssl=success`, 303)

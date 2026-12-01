@@ -1,9 +1,9 @@
 "use client"
 
-import { useEffect, useMemo, useRef, useState } from "react"
+import { Fragment, useEffect, useMemo, useRef, useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { Edit, Trash2, X } from "lucide-react"
+import { Edit, Trash2, X, ChevronDown, ChevronRight, ShoppingCart } from "lucide-react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
@@ -11,6 +11,8 @@ import { Input } from "@/components/ui/input"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { DuplicateButton } from "./DuplicateButton"
+import VariantInlineEditor, { type VariantRow } from "./VariantInlineEditor"
+import QuickPOModal from "@/components/admin/QuickPOModal"
 
 export type ProductRow = {
   id: string
@@ -20,6 +22,7 @@ export type ProductRow = {
   totalStock: number
   variantCount: number
   isActive: boolean
+  variants: VariantRow[]
 }
 
 const TYPED_CONFIRM_THRESHOLD = 10
@@ -30,6 +33,8 @@ export default function ProductsTable({ products }: { products: ProductRow[] }) 
   const [open, setOpen] = useState(false)
   const [typed, setTyped] = useState("")
   const [busy, setBusy] = useState(false)
+  const [expanded, setExpanded] = useState<string | null>(null)
+  const [poProduct, setPoProduct] = useState<ProductRow | null>(null)
   const headerCheckbox = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
@@ -92,9 +97,9 @@ export default function ProductsTable({ products }: { products: ProductRow[] }) 
   return (
     <>
       {selected.size > 0 && (
-        <div className="flex items-center justify-between gap-3 px-4 py-3 bg-muted/60 border-y" role="status" aria-live="polite">
+        <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3 px-3 sm:px-4 py-3 bg-muted/60 border-y" role="status" aria-live="polite">
           <span className="text-sm font-medium">{selected.size} selected</span>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Button variant="ghost" size="sm" onClick={() => setSelected(new Set())} className="gap-1">
               <X className="h-4 w-4" /> Clear
             </Button>
@@ -105,6 +110,57 @@ export default function ProductsTable({ products }: { products: ProductRow[] }) 
         </div>
       )}
 
+      {/* Mobile: stacked cards */}
+      <div className="md:hidden divide-y">
+        {products.length === 0 && (
+          <p className="py-6 text-center text-sm text-muted-foreground">No products found.</p>
+        )}
+        {products.map((product) => (
+          <div key={product.id} className="flex items-start gap-3 p-3" data-state={selected.has(product.id) ? "selected" : undefined}>
+            <input
+              type="checkbox"
+              checked={selected.has(product.id)}
+              onChange={() => toggle(product.id)}
+              aria-label={`Select ${product.name}`}
+              className="mt-1 h-5 w-5 shrink-0 cursor-pointer accent-[#071B3B]"
+            />
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <p className="font-medium leading-snug break-words">{product.name}</p>
+                <Badge variant={product.isActive ? "default" : "secondary"} className="shrink-0">{product.isActive ? "Active" : "Inactive"}</Badge>
+              </div>
+              <p className="mt-0.5 text-xs text-muted-foreground truncate">{product.categoryName}</p>
+              <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+                <div className="text-sm">
+                  <span className="font-semibold">৳{product.price.toLocaleString()}</span>
+                  <span className="ml-2 text-xs text-muted-foreground">{product.totalStock} in stock · {product.variantCount} variants</span>
+                </div>
+                <div className="flex shrink-0 items-center">
+                  <Button variant="ghost" size="sm" className="h-9 gap-1 px-2 text-xs" onClick={() => setExpanded(expanded === product.id ? null : product.id)}>
+                    {expanded === product.id ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />} Variants
+                  </Button>
+                  <Button variant="ghost" size="icon" className="h-9 w-9 text-indigo-700" title="Quick restock purchase order" onClick={() => setPoProduct(product)}>
+                    <ShoppingCart className="h-4 w-4" />
+                  </Button>
+                  <DuplicateButton productId={product.id} />
+                  <Link href={`/admin/products/${product.id}`}>
+                    <Button variant="ghost" size="icon" className="h-9 w-9">
+                      <Edit className="h-4 w-4" />
+                    </Button>
+                  </Link>
+                </div>
+              </div>
+              {expanded === product.id && (
+                <div className="-mx-3 mt-3 sm:mx-0">
+                  <VariantInlineEditor key={product.id} productId={product.id} variants={product.variants} />
+                </div>
+              )}
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <div className="hidden md:block">
       <Table>
         <TableHeader>
           <TableRow>
@@ -136,7 +192,8 @@ export default function ProductsTable({ products }: { products: ProductRow[] }) 
             </TableRow>
           )}
           {products.map((product) => (
-            <TableRow key={product.id} data-state={selected.has(product.id) ? "selected" : undefined}>
+            <Fragment key={product.id}>
+            <TableRow data-state={selected.has(product.id) ? "selected" : undefined}>
               <TableCell>
                 <input
                   type="checkbox"
@@ -156,6 +213,12 @@ export default function ProductsTable({ products }: { products: ProductRow[] }) 
                 <Badge variant={product.isActive ? "default" : "secondary"}>{product.isActive ? "Active" : "Inactive"}</Badge>
               </TableCell>
               <TableCell className="text-right">
+                <Button variant="ghost" size="sm" className="gap-1" onClick={() => setExpanded(expanded === product.id ? null : product.id)}>
+                  {expanded === product.id ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />} Variants
+                </Button>
+<Button variant="ghost" size="sm" className="gap-1 text-indigo-700" title="Quick restock purchase order" onClick={() => setPoProduct(product)}>
+                  <ShoppingCart className="h-4 w-4" /> Reorder
+                </Button>
                 <DuplicateButton productId={product.id} />
                 <Link href={`/admin/products/${product.id}`}>
                   <Button variant="ghost" size="icon">
@@ -164,9 +227,22 @@ export default function ProductsTable({ products }: { products: ProductRow[] }) 
                 </Link>
               </TableCell>
             </TableRow>
+            {expanded === product.id && (
+              <TableRow>
+                <TableCell colSpan={7} className="p-0">
+                  <VariantInlineEditor key={product.id} productId={product.id} variants={product.variants} />
+                </TableCell>
+              </TableRow>
+            )}
+            </Fragment>
           ))}
         </TableBody>
       </Table>
+      </div>
+
+      {poProduct && (
+        <QuickPOModal product={poProduct} isOpen onClose={() => setPoProduct(null)} />
+      )}
 
       <Dialog open={open} onOpenChange={(v) => { if (!busy) { setOpen(v); if (!v) setTyped("") } }}>
         <DialogContent>

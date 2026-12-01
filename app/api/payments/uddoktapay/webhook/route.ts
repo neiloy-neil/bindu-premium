@@ -1,5 +1,6 @@
 import { NextResponse, after } from "next/server"
 import prisma from "@/lib/prisma"
+import { notifyPaymentReceived, notifyPaymentFailed } from "@/lib/paymentNotices"
 import { getUddoktaPayConfig } from "@/lib/uddoktapay"
 import { activateGiftCardOrder } from "@/lib/activateGiftCardOrder"
 import { awardPoints } from "@/lib/loyalty"
@@ -58,6 +59,7 @@ export async function POST(req: Request) {
     }
 
     after(() => activateGiftCardOrder(orderId).catch(console.error))
+    after(() => notifyPaymentReceived(orderId))
 
     return NextResponse.json({ received: true })
   } catch (error: any) {

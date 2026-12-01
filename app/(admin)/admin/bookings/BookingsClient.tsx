@@ -46,7 +46,7 @@ function ServiceForm({ editing, onSave, onClose }: { editing: Service | null; on
   return (
     <div className="space-y-3">
       <div><label className="text-sm font-medium">Service name *</label><Input value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} placeholder="Personal Styling Session" /></div>
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div><label className="text-sm font-medium">Price (৳)</label><Input type="number" value={form.price} onChange={e => setForm({ ...form, price: e.target.value })} /></div>
         <div><label className="text-sm font-medium">Duration (mins)</label><Input type="number" value={form.durationMins} onChange={e => setForm({ ...form, durationMins: e.target.value })} /></div>
       </div>
@@ -92,7 +92,7 @@ export default function BookingsClient({ bookings: initialBookings, services: in
 
   return (
     <Tabs defaultValue="bookings">
-      <TabsList>
+      <TabsList className="max-w-full justify-start overflow-x-auto">
         <TabsTrigger value="bookings"><Calendar className="w-4 h-4 mr-1" />Bookings ({bookings.length})</TabsTrigger>
         <TabsTrigger value="services">Services ({services.length})</TabsTrigger>
       </TabsList>
@@ -118,7 +118,7 @@ export default function BookingsClient({ bookings: initialBookings, services: in
                   <TableCell className="text-sm">{b.guestName || "—"}<br /><span className="text-xs text-muted-foreground">{b.guestEmail || ""}</span></TableCell>
                   <TableCell><span className={`text-xs font-medium px-2 py-0.5 rounded-full ${STATUS_COLORS[b.status] || ""}`}>{b.status}</span></TableCell>
                   <TableCell className="text-right">
-                    <div className="flex justify-end gap-1">
+                    <div className="flex flex-wrap justify-end gap-1">
                       <Button size="sm" variant="ghost" onClick={() => { setEditingBooking(b); setNewStatus(b.status); setAdminNote(b.adminNote || "") }}><Pencil className="w-4 h-4" /></Button>
                       <Button size="sm" variant="ghost" className="text-destructive" onClick={() => deleteBooking(b.id)}><Trash2 className="w-4 h-4" /></Button>
                     </div>
@@ -137,13 +137,13 @@ export default function BookingsClient({ bookings: initialBookings, services: in
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {services.map(s => (
             <div key={s.id} className="border rounded-xl p-4 bg-white space-y-2">
-              <div className="flex items-start justify-between">
+              <div className="flex flex-wrap gap-2 items-start justify-between">
                 <h3 className="font-semibold">{s.name}</h3>
                 <Badge variant={s.isActive ? "default" : "secondary"}>{s.isActive ? "Active" : "Off"}</Badge>
               </div>
               <p className="text-xl font-bold">৳{Number(s.price).toLocaleString()}</p>
               <p className="text-sm text-muted-foreground">{s.durationMins} minutes per session</p>
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
                 <Button size="sm" variant="outline" className="flex-1" onClick={() => { setEditingService(s); setServiceDialog(true) }}><Pencil className="w-3 h-3 mr-1" />Edit</Button>
                 <Button size="sm" variant="ghost" className="text-destructive" onClick={() => deleteService(s.id)}><Trash2 className="w-4 h-4" /></Button>
               </div>

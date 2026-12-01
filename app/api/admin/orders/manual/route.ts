@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server"
+import { dhakaYear } from "@/lib/dhaka"
 import prisma from "@/lib/prisma"
 import { requireAdmin } from "@/lib/adminAuth"
 
@@ -70,7 +71,7 @@ export async function POST(req: Request) {
       }
 
       const orderCount = await tx.order.count()
-      const orderNumber = `ORD-${new Date().getFullYear()}-${String(orderCount + 1).padStart(4, "0")}`
+      const orderNumber = `ORD-${dhakaYear()}-${String(orderCount + 1).padStart(4, "0")}`
 
       const created = await tx.order.create({
         data: {

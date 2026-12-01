@@ -96,7 +96,7 @@ export default function OrderBumpsClient({ data, products }: { data: OrderBump[]
               <label className="text-sm font-medium">Description</label>
               <Input value={form.description} onChange={e => setForm({ ...form, description: e.target.value })} placeholder="Optional short description" />
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="text-sm font-medium">Discount %</label>
                 <Input type="number" value={form.discountPct} onChange={e => setForm({ ...form, discountPct: e.target.value })} placeholder="0" />
@@ -137,7 +137,7 @@ export default function OrderBumpsClient({ data, products }: { data: OrderBump[]
                 <TableCell className="text-sm">{b.triggerMinTotal ? `৳${b.triggerMinTotal}` : "—"}</TableCell>
                 <TableCell><Switch checked={b.isActive} onCheckedChange={() => toggleActive(b)} /></TableCell>
                 <TableCell className="text-right">
-                  <div className="flex justify-end gap-1">
+                  <div className="flex flex-wrap justify-end gap-1">
                     <Button size="sm" variant="ghost" onClick={() => openEdit(b)}><Pencil className="w-4 h-4" /></Button>
                     <Button size="sm" variant="ghost" className="text-destructive" onClick={() => handleDelete(b.id)}><Trash2 className="w-4 h-4" /></Button>
                   </div>

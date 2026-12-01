@@ -98,7 +98,7 @@ export default function EditSmartCollectionPage() {
 
       <div className="space-y-4 border rounded-lg p-5">
         <h2 className="font-semibold text-sm">Details</h2>
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div className="space-y-1">
             <label className="text-sm font-medium">Name</label>
             <Input value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))} placeholder="Under ৳1000" />
@@ -112,7 +112,7 @@ export default function EditSmartCollectionPage() {
           <label className="text-sm font-medium">Description (optional)</label>
           <Input value={form.description} onChange={e => setForm(f => ({ ...f, description: e.target.value }))} placeholder="Products under ৳1000" />
         </div>
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div className="space-y-1">
             <label className="text-sm font-medium">Sort products by</label>
             <select value={form.sortBy} onChange={e => setForm(f => ({ ...f, sortBy: e.target.value }))} className="w-full h-10 rounded-md border border-input bg-transparent px-3 text-sm focus:outline-none focus:ring-1 focus:ring-ring">
@@ -132,7 +132,7 @@ export default function EditSmartCollectionPage() {
       </div>
 
       <div className="space-y-4 border rounded-lg p-5">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap gap-2 items-center justify-between">
           <div>
             <h2 className="font-semibold text-sm">Rules</h2>
             <p className="text-xs text-muted-foreground mt-0.5">Products must match
@@ -150,7 +150,7 @@ export default function EditSmartCollectionPage() {
           {rules.map((rule, i) => {
             const ops = OPERATORS[rule.field] || OPERATORS.default
             return (
-              <div key={i} className="flex items-center gap-2">
+              <div key={i} className="flex flex-wrap items-center gap-2">
                 <select value={rule.field} onChange={e => updateRule(i, { field: e.target.value, operator: (OPERATORS[e.target.value] || OPERATORS.default)[0].value })} className="flex-1 h-9 rounded-md border border-input bg-transparent px-2 text-sm focus:outline-none focus:ring-1 focus:ring-ring">
                   {FIELDS.map(f => <option key={f.value} value={f.value}>{f.label}</option>)}
                 </select>
@@ -165,7 +165,7 @@ export default function EditSmartCollectionPage() {
         </div>
       </div>
 
-      <div className="flex gap-3">
+      <div className="flex flex-wrap gap-3">
         <Button onClick={handleSave} disabled={saving}>{saving ? "Saving…" : "Save Changes"}</Button>
         <Button variant="outline" onClick={() => router.push("/admin/smart-collections")}>Cancel</Button>
       </div>

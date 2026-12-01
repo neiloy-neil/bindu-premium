@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server"
 import prisma from "@/lib/prisma"
 import { auth } from "@/lib/auth"
+import { sendPayoutUpdate } from "@/lib/email"
 
 export async function POST(req: Request) {
   try {
@@ -93,6 +94,9 @@ export async function POST(req: Request) {
         },
       })
 
+      if (partner.email) {
+        sendPayoutUpdate({ to: partner.email, name: partner.name, amount: withdrawAmount, status: "PAID", note: `Converted to store credit (৳${creditTotal} incl. bonus).` }).catch(() => {})
+      }
       return NextResponse.json({ ok: true, payoutRequest: payoutReq, storeCreditAdded: creditTotal })
     }
 
@@ -119,6 +123,9 @@ export async function POST(req: Request) {
       },
     })
 
+    if (partner.email) {
+      sendPayoutUpdate({ to: partner.email, name: partner.name, amount: withdrawAmount, status: "REQUESTED", note: "We'll process it shortly." }).catch(() => {})
+    }
     return NextResponse.json({ ok: true, payoutRequest: payoutReq })
   } catch (err: any) {
     return NextResponse.json({ error: err.message }, { status: 500 })

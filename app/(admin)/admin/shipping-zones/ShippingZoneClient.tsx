@@ -71,7 +71,7 @@ function DistrictPicker({ selected, onChange }: { selected: Set<string>; onChang
 
   return (
     <div className="space-y-2">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap gap-2 items-center justify-between">
         <label className="text-sm font-medium">Districts / Coverage Area</label>
         {totalSelected > 0 && (
           <span className="text-xs text-muted-foreground">{totalSelected} district{totalSelected !== 1 ? "s" : ""} selected</span>
@@ -211,7 +211,7 @@ export default function ShippingZoneClient({ data }: { data: Zone[] }) {
       </div>
 
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
+        <DialogContent className="max-w-[calc(100%-1rem)] max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <MapPin className="h-4 w-4" />
@@ -226,7 +226,7 @@ export default function ShippingZoneClient({ data }: { data: Zone[] }) {
 
             <DistrictPicker selected={selectedDistricts} onChange={setSelectedDistricts} />
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="text-sm font-medium">Delivery Charge (৳)</label>
                 <Input type="number" min={0} value={form.charge} onChange={e => setForm({ ...form, charge: Number(e.target.value) })} required />
@@ -236,7 +236,7 @@ export default function ShippingZoneClient({ data }: { data: Zone[] }) {
                 <Input type="number" min={0} value={form.freeShippingAbove ?? ""} onChange={e => setForm({ ...form, freeShippingAbove: e.target.value ? Number(e.target.value) : null })} placeholder="Leave blank = global" />
               </div>
             </div>
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-3">
               <input type="checkbox" id="active" checked={form.isActive} onChange={e => setForm({ ...form, isActive: e.target.checked })} className="w-4 h-4" />
               <label htmlFor="active" className="text-sm font-medium">Active</label>
             </div>

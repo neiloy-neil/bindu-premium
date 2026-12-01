@@ -121,9 +121,9 @@ export function SupplierClient({ data }: { data: Supplier[] }) {
           <TableHeader>
             <TableRow>
               <TableHead>Name</TableHead>
-              <TableHead>Phone</TableHead>
-              <TableHead>Email</TableHead>
-              <TableHead>Purchase Orders</TableHead>
+              <TableHead className="hidden sm:table-cell">Phone</TableHead>
+              <TableHead className="hidden md:table-cell">Email</TableHead>
+              <TableHead className="hidden sm:table-cell">Purchase Orders</TableHead>
               <TableHead className="text-right">Actions</TableHead>
             </TableRow>
           </TableHeader>
@@ -135,14 +135,17 @@ export function SupplierClient({ data }: { data: Supplier[] }) {
             ) : (
               data.map((s) => (
                 <TableRow key={s.id}>
-                  <TableCell className="font-medium">{s.name}</TableCell>
-                  <TableCell>{s.phone || "—"}</TableCell>
-                  <TableCell>{s.email || "—"}</TableCell>
-                  <TableCell>{s.purchaseOrderCount}</TableCell>
-                  <TableCell className="text-right space-x-2">
+                  <TableCell className="font-medium max-w-[140px] sm:max-w-none">
+                    <p className="truncate">{s.name}</p>
+                    <p className="sm:hidden text-xs font-normal text-muted-foreground truncate">{s.phone || s.email || "—"} · {s.purchaseOrderCount} PO</p>
+                  </TableCell>
+                  <TableCell className="hidden sm:table-cell">{s.phone || "—"}</TableCell>
+                  <TableCell className="hidden md:table-cell">{s.email || "—"}</TableCell>
+                  <TableCell className="hidden sm:table-cell">{s.purchaseOrderCount}</TableCell>
+                  <TableCell className="text-right"><div className="flex flex-wrap justify-end gap-2">
                     <Button variant="outline" size="sm" onClick={() => openEdit(s)}>Edit</Button>
                     <Button variant="destructive" size="sm" onClick={() => handleDelete(s.id, s.name)}>Delete</Button>
-                  </TableCell>
+                  </div></TableCell>
                 </TableRow>
               ))
             )}

@@ -17,6 +17,8 @@ type Category = {
   attr1Label: string; attr2Label: string
   attr1Hint: string; attr2Hint: string
   image?: string; description?: string
+  parentId?: string; showOnNavbar?: boolean; showOnHomepage?: boolean
+  guide?: { unit: string; columns: string[]; rows: string[][]; notes: string } | null
 }
 
 function toSlug(name: string) {
@@ -36,17 +38,22 @@ export function CategoryClient({ data }: { data: Category[] }) {
   const [catDescription, setCatDescription] = useState("")
   const [catSortOrder, setCatSortOrder] = useState(0)
   const [catActive, setCatActive] = useState(true)
+  const [catParent, setCatParent] = useState("")
+  const [catNavbar, setCatNavbar] = useState(true)
+  const [catHome, setCatHome] = useState(true)
   const [catSaving, setCatSaving] = useState(false)
 
   function openNew() {
     setCatEditing(null)
     setCatName(""); setCatSlug(""); setCatImage(""); setCatDescription(""); setCatSortOrder(categories.length); setCatActive(true)
+    setCatParent(""); setCatNavbar(true); setCatHome(true)
     setCatDialog(true)
   }
 
   function openEditCat(c: Category) {
     setCatEditing(c)
     setCatName(c.name); setCatSlug(c.slug); setCatImage(c.image || ""); setCatDescription(c.description || ""); setCatSortOrder(c.sortOrder); setCatActive(c.isActive)
+    setCatParent(c.parentId || ""); setCatNavbar(c.showOnNavbar ?? true); setCatHome(c.showOnHomepage ?? true)
     setCatDialog(true)
   }
 
@@ -54,7 +61,7 @@ export function CategoryClient({ data }: { data: Category[] }) {
     e.preventDefault()
     setCatSaving(true)
     try {
-      const payload = { name: catName, slug: catSlug, image: catImage || null, description: catDescription || null, sortOrder: catSortOrder, isActive: catActive }
+      const payload = { name: catName, slug: catSlug, image: catImage || null, description: catDescription || null, sortOrder: catSortOrder, isActive: catActive, parentId: catParent || null, showOnNavbar: catNavbar, showOnHomepage: catHome }
       const res = catEditing
         ? await fetch(`/api/admin/categories/${catEditing.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) })
         : await fetch("/api/admin/categories", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) })
@@ -106,6 +113,44 @@ export function CategoryClient({ data }: { data: Category[] }) {
     } finally { setAttrSaving(false) }
   }
 
+  // ── Size guide dialog ─────────────────────────────────────────
+  const [guideOpen, setGuideOpen] = useState(false)
+  const [guideCat, setGuideCat] = useState<Category | null>(null)
+  const [guideUnit, setGuideUnit] = useState("cm")
+  const [guideCols, setGuideCols] = useState("")
+  const [guideRows, setGuideRows] = useState("")
+  const [guideNotes, setGuideNotes] = useState("")
+  const [guideSaving, setGuideSaving] = useState(false)
+
+  function openGuide(c: Category) {
+    setGuideCat(c)
+    setGuideUnit(c.guide?.unit || "cm")
+    setGuideCols((c.guide?.columns ?? ["Size", "Chest", "Length"]).join(", "))
+    setGuideRows((c.guide?.rows ?? []).map((r) => r.join(", ")).join("\n"))
+    setGuideNotes(c.guide?.notes || "")
+    setGuideOpen(true)
+  }
+
+  async function saveGuide(e: React.FormEvent) {
+    e.preventDefault()
+    if (!guideCat) return
+    const columns = guideCols.split(",").map((s) => s.trim()).filter(Boolean)
+    const rows = guideRows.split("\n").map((l) => l.split(",").map((s) => s.trim())).filter((r) => r.some(Boolean))
+    if (columns.length === 0) { toast.error("Add at least one column"); return }
+    setGuideSaving(true)
+    try {
+      const res = await fetch("/api/admin/size-guide", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ categoryId: guideCat.id, unit: guideUnit, columns, rows, notes: guideNotes }),
+      })
+      if (res.ok) { toast.success("Size guide saved"); setGuideOpen(false); router.refresh() }
+      else { const d = await res.json().catch(() => ({})); toast.error(d.error || "Failed") }
+    } finally { setGuideSaving(false) }
+  }
+
+  const parentName = (id?: string) => categories.find((c) => c.id === id)?.name
+
   return (
     <div className="space-y-4">
 
@@ -118,7 +163,7 @@ export function CategoryClient({ data }: { data: Category[] }) {
 
       {/* Category create/edit dialog */}
       <Dialog open={catDialog} onOpenChange={setCatDialog}>
-        <DialogContent className="max-w-md">
+        <DialogContent className="max-w-[calc(100%-1rem)] max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>{catEditing ? `Edit "${catEditing.name}"` : "New Category"}</DialogTitle>
           </DialogHeader>
@@ -132,6 +177,19 @@ export function CategoryClient({ data }: { data: Category[] }) {
               <Input value={catSlug} onChange={(e) => setCatSlug(e.target.value)} placeholder="kitchen-accessories" required />
             </div>
             <div className="space-y-1">
+              <label className="text-sm font-medium">Parent category</label>
+              <select
+                value={catParent}
+                onChange={(e) => setCatParent(e.target.value)}
+                className="h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm"
+              >
+                <option value="">None (top level)</option>
+                {categories.filter((c) => c.id !== catEditing?.id).map((c) => (
+                  <option key={c.id} value={c.id}>{c.name}</option>
+                ))}
+              </select>
+            </div>
+            <div className="space-y-1">
               <label className="text-sm font-medium">Image</label>
               <ImageUploadInput value={catImage} onChange={setCatImage} placeholder="Click or drag to upload category image" />
             </div>
@@ -139,15 +197,23 @@ export function CategoryClient({ data }: { data: Category[] }) {
               <label className="text-sm font-medium">Description</label>
               <Input value={catDescription} onChange={(e) => setCatDescription(e.target.value)} placeholder="Optional description" />
             </div>
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-1">
                 <label className="text-sm font-medium">Sort Order</label>
                 <Input type="number" value={catSortOrder} onChange={(e) => setCatSortOrder(Number(e.target.value))} />
               </div>
-              <div className="flex items-end gap-2 pb-1">
+              <div className="flex flex-wrap items-end gap-2 pb-1">
                 <input type="checkbox" id="catActive" checked={catActive} onChange={(e) => setCatActive(e.target.checked)} className="h-4 w-4" />
                 <label htmlFor="catActive" className="text-sm font-medium cursor-pointer">Active</label>
               </div>
+            </div>
+            <div className="flex flex-wrap gap-x-6 gap-y-2">
+              <label className="flex items-center gap-2 text-sm font-medium cursor-pointer">
+                <input type="checkbox" checked={catNavbar} onChange={(e) => setCatNavbar(e.target.checked)} className="h-4 w-4" /> Show in navbar
+              </label>
+              <label className="flex items-center gap-2 text-sm font-medium cursor-pointer">
+                <input type="checkbox" checked={catHome} onChange={(e) => setCatHome(e.target.checked)} className="h-4 w-4" /> Show on homepage
+              </label>
             </div>
             <Button type="submit" className="w-full" disabled={catSaving}>
               {catSaving ? "Saving..." : catEditing ? "Update Category" : "Create Category"}
@@ -158,7 +224,7 @@ export function CategoryClient({ data }: { data: Category[] }) {
 
       {/* Attribute config dialog */}
       <Dialog open={attrOpen} onOpenChange={setAttrOpen}>
-        <DialogContent className="max-w-md">
+        <DialogContent className="max-w-[calc(100%-1rem)] max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <Tag className="h-4 w-4" /> Configure "{attrEditing?.name}" Attributes
@@ -168,7 +234,7 @@ export function CategoryClient({ data }: { data: Category[] }) {
             Set what "Size" and "Color" columns mean for this category — e.g. for Gadgets: "Storage" and "Color".
           </p>
           <form onSubmit={saveAttr} className="space-y-4 mt-2">
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="text-sm font-medium">Attribute 1 Label</label>
                 <Input value={attr1Label} onChange={(e) => setAttr1Label(e.target.value)} placeholder="Size" />
@@ -195,6 +261,42 @@ export function CategoryClient({ data }: { data: Category[] }) {
         </DialogContent>
       </Dialog>
 
+      {/* Size guide dialog */}
+      <Dialog open={guideOpen} onOpenChange={setGuideOpen}>
+        <DialogContent className="max-w-[calc(100%-1rem)] max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Size guide: {guideCat?.name}</DialogTitle>
+          </DialogHeader>
+          <form onSubmit={saveGuide} className="space-y-4 mt-2">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div className="space-y-1">
+                <label className="text-sm font-medium">Unit</label>
+                <Input value={guideUnit} onChange={(e) => setGuideUnit(e.target.value)} placeholder="cm" />
+              </div>
+              <div className="space-y-1 sm:col-span-2">
+                <label className="text-sm font-medium">Columns (comma separated)</label>
+                <Input value={guideCols} onChange={(e) => setGuideCols(e.target.value)} placeholder="Size, Chest, Length" />
+              </div>
+            </div>
+            <div className="space-y-1">
+              <label className="text-sm font-medium">Rows (one per line, values comma separated)</label>
+              <textarea
+                value={guideRows}
+                onChange={(e) => setGuideRows(e.target.value)}
+                rows={6}
+                placeholder={"S, 96, 68\nM, 100, 70"}
+                className="w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm font-mono"
+              />
+            </div>
+            <div className="space-y-1">
+              <label className="text-sm font-medium">Notes</label>
+              <Input value={guideNotes} onChange={(e) => setGuideNotes(e.target.value)} placeholder="Optional fit notes" />
+            </div>
+            <Button type="submit" className="w-full" disabled={guideSaving}>{guideSaving ? "Saving..." : "Save size guide"}</Button>
+          </form>
+        </DialogContent>
+      </Dialog>
+
       {/* Table */}
       <div className="rounded-md border bg-white dark:bg-neutral-950">
         <Table>
@@ -211,7 +313,13 @@ export function CategoryClient({ data }: { data: Category[] }) {
           <TableBody>
             {categories.map((c) => (
               <TableRow key={c.id}>
-                <TableCell className="font-medium">{c.name}</TableCell>
+                <TableCell className="font-medium">
+                  {c.parentId ? <span className="text-muted-foreground font-normal">{parentName(c.parentId)} › </span> : null}{c.name}
+                  <div className="mt-1 flex flex-wrap gap-1">
+                    {c.showOnNavbar === false && <Badge variant="outline">Not in navbar</Badge>}
+                    {c.showOnHomepage === false && <Badge variant="outline">Not on homepage</Badge>}
+                  </div>
+                </TableCell>
                 <TableCell>{c.productCount}</TableCell>
                 <TableCell className="text-sm">
                   <span className="font-medium">{c.attr1Label}</span>
@@ -225,7 +333,10 @@ export function CategoryClient({ data }: { data: Category[] }) {
                   <Badge variant={c.isActive ? "default" : "secondary"}>{c.isActive ? "Active" : "Hidden"}</Badge>
                 </TableCell>
                 <TableCell className="text-right">
-                  <div className="flex items-center justify-end gap-2">
+                  <div className="flex flex-wrap items-center justify-end gap-2">
+                    <Button variant="outline" size="sm" onClick={() => openGuide(c)}>
+                      Size guide
+                    </Button>
                     <Button variant="outline" size="sm" onClick={() => openAttr(c)}>
                       <Tag className="h-3.5 w-3.5 mr-1" /> Attrs
                     </Button>

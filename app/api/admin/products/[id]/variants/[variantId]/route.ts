@@ -14,7 +14,7 @@ export async function PATCH(
   try {
     const { id: productId, variantId } = await params
     const body = await req.json()
-    const { stock, price, costPrice, sku } = body
+    const { stock, price, costPrice, comparePrice, sku } = body
 
     const existing = await prisma.productVariant.findUnique({
       where: { id: variantId },
@@ -27,7 +27,15 @@ export async function PATCH(
     const updateData: any = {}
     if (stock !== undefined) updateData.stock = Math.max(0, parseInt(stock) || 0)
     if (price !== undefined) updateData.price = price === null || price === "" ? null : Number(price)
-    if (costPrice !== undefined) updateData.costPrice = costPrice === null || costPrice === "" ? null : Number(costPrice)
+    if (costPrice !== undefined) {
+      const c = costPrice === null || costPrice === "" ? 0 : Number(costPrice)
+      if (!Number.isFinite(c) || c < 0) return NextResponse.json({ error: "Invalid cost price" }, { status: 400 })
+      updateData.costPrice = c
+    }
+    if (comparePrice !== undefined) updateData.comparePrice = comparePrice === null || comparePrice === "" ? null : Number(comparePrice)
+    if (updateData.price !== undefined && updateData.price !== null && (!Number.isFinite(updateData.price) || updateData.price < 0)) {
+      return NextResponse.json({ error: "Invalid price" }, { status: 400 })
+    }
     if (sku !== undefined) updateData.sku = sku ? String(sku).trim() : null
 
     const updated = await prisma.productVariant.update({

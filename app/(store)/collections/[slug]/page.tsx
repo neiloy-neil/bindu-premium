@@ -2,6 +2,24 @@ import prisma from "@/lib/prisma"
 import { notFound } from "next/navigation"
 import { serialize } from "@/lib/utils"
 import ProductCard from "@/components/store/ProductCard"
+import type { Metadata } from "next"
+import { APP_URL } from "@/lib/appUrl"
+
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const { slug } = await params
+  const c = await prisma.smartCollection.findUnique({ where: { slug, isActive: true } }).catch(() => null)
+  if (!c) return { title: "Collection Not Found" }
+  const title = `${c.name} | Bindu Premium`
+  const description = c.description || `Shop the ${c.name} collection at Bindu Premium.`
+  const img = `${APP_URL}/api/og?title=${encodeURIComponent(c.name)}${c.image ? `&image=${encodeURIComponent(c.image)}` : ""}`
+  return {
+    title,
+    description,
+    alternates: { canonical: `${APP_URL}/collections/${slug}` },
+    openGraph: { title, description, url: `${APP_URL}/collections/${slug}`, images: [{ url: img, width: 1200, height: 630, alt: c.name }] },
+    twitter: { card: "summary_large_image", title, description, images: [img] },
+  }
+}
 
 export default async function CollectionPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params

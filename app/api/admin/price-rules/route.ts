@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server"
+import { parseDhaka } from "@/lib/dhaka"
 import prisma from "@/lib/prisma"
 import { requireAdmin } from "@/lib/auth"
 
@@ -26,8 +27,8 @@ export async function POST(req: NextRequest) {
       discountType: body.discountType || "PERCENTAGE",
       discountValue: Number(body.discountValue),
       isActive: body.isActive ?? true,
-      startsAt: body.startsAt ? new Date(body.startsAt) : null,
-      endsAt: body.endsAt ? new Date(body.endsAt) : null,
+      startsAt: body.startsAt ? parseDhaka(body.startsAt) : null,
+      endsAt: body.endsAt ? parseDhaka(body.endsAt) : null,
     },
   })
   return NextResponse.json(rule)

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server"
+import { parseDhaka } from "@/lib/dhaka"
 import prisma from "@/lib/prisma"
 import { revalidateStoreData } from "@/lib/revalidateStore"
 import { requireAdmin } from "@/lib/adminAuth"
@@ -37,8 +38,8 @@ export async function POST(req: Request) {
         scope: scope || "SITEWIDE",
         productId: scope === "PRODUCT" ? productId : null,
         categoryId: scope === "CATEGORY" ? categoryId : null,
-        startsAt: new Date(startsAt),
-        endsAt: new Date(endsAt),
+        startsAt: parseDhaka(startsAt),
+        endsAt: parseDhaka(endsAt),
         isActive: isActive ?? true,
       },
     })

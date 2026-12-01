@@ -2,9 +2,10 @@ import prisma from "@/lib/prisma"
 import { requireAdmin } from "@/lib/adminAuth"
 import { redirect } from "next/navigation"
 import PageHeader from "@/components/admin/PageHeader"
+import { dhakaDayStart } from "@/lib/salesMetrics"
 
 async function getFunnelData(days: number) {
-  const since = new Date(Date.now() - days * 24 * 60 * 60 * 1000)
+  const since = dhakaDayStart(days - 1) // same Dhaka-day window as the Analytics page
   const events = await prisma.funnelEvent.groupBy({
     by: ["event"],
     where: { createdAt: { gte: since } },
@@ -25,6 +26,8 @@ export default async function FunnelPage() {
   if (error) redirect("/admin/login")
 
   const data30 = await getFunnelData(30)
+  // Real orders placed in the same window (browser tracking can miss some, e.g. ad blockers)
+  const ordersPlaced = await prisma.order.count({ where: { createdAt: { gte: dhakaDayStart(29) }, status: { not: "DRAFT" }, orderType: { not: "EXCHANGE" } } }).catch(() => 0)
 
   const steps = [
     { label: "Product Views", count: data30.product_view, color: "bg-blue-500" },
@@ -37,7 +40,10 @@ export default async function FunnelPage() {
 
   return (
     <div className="space-y-8">
-      <PageHeader title="Conversion Funnel" description="Last 30 days" />
+      <PageHeader
+        title="Conversion Funnel"
+        description={`Last 30 days · ${ordersPlaced.toLocaleString()} orders placed in your store records (the funnel counts browser events, so it can be slightly lower)`}
+      />
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {steps.map((step, i) => (
@@ -59,7 +65,7 @@ export default async function FunnelPage() {
         ))}
       </div>
 
-      <div className="border rounded-lg overflow-hidden">
+      <div className="border rounded-lg overflow-x-auto">
         <table className="w-full text-sm">
           <thead className="bg-muted"><tr>
             <th className="px-4 py-2 text-left">Stage</th>

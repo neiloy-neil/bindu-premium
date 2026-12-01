@@ -1,5 +1,6 @@
-import { NextRequest, NextResponse } from "next/server"
+import { NextRequest, NextResponse, after } from "next/server"
 import prisma from "@/lib/prisma"
+import { notifyPaymentReceived, notifyPaymentFailed } from "@/lib/paymentNotices"
 import { validateSslPayment } from "@/lib/sslcommerz"
 
 // IPN — server-to-server payment notification (fallback if redirect fails)
@@ -33,6 +34,7 @@ export async function POST(req: NextRequest) {
         },
       },
     })
+    after(() => notifyPaymentReceived(orderId))
   }
 
   return NextResponse.json({ ok: true })

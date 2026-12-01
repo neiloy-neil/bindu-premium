@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
+import { dhakaDate, parseDhaka } from "@/lib/dhaka"
 import prisma from "@/lib/prisma"
+import { fetchSaleRows } from "@/lib/salesMetrics"
 import { requireAdmin } from "@/lib/auth"
 
 export async function GET(req: NextRequest) {
@@ -18,8 +20,8 @@ export async function GET(req: NextRequest) {
     if (status) where.status = status
     if (from || to) {
       where.createdAt = {}
-      if (from) where.createdAt.gte = new Date(from)
-      if (to) { const d = new Date(to); d.setHours(23, 59, 59, 999); where.createdAt.lte = d }
+      if (from) where.createdAt.gte = parseDhaka(from)
+      if (to) { where.createdAt.lte = parseDhaka(to, { endOfDay: true }) }
     }
   }
 
@@ -33,8 +35,10 @@ export async function GET(req: NextRequest) {
     take: 5000,
   })
 
+  const saleById = new Map((await fetchSaleRows({ id: { in: orders.map((o) => o.id) } })).map((s) => [s.id, s]))
+
   const rows: string[] = [
-    "orderNumber,date,customerName,customerEmail,phone,address,area,district,division,items,subtotal,shipping,discount,total,paymentMethod,paymentStatus,status,deliveryDate,note",
+    "orderNumber,date,customerName,customerEmail,phone,address,area,district,division,items,subtotal,shipping,discount,total,reportRevenue,paymentMethod,paymentStatus,status,deliveryDate,note",
   ]
 
   for (const o of orders) {
@@ -56,6 +60,7 @@ export async function GET(req: NextRequest) {
       csv(String(Number(o.shippingCharge))),
       csv(String(Number(o.discount))),
       csv(String(Number(o.total))),
+      csv(String(Math.round(saleById.get(o.id)?.revenue ?? 0))),
       csv(o.paymentMethod),
       csv(o.paymentStatus),
       csv(o.status),
@@ -67,7 +72,7 @@ export async function GET(req: NextRequest) {
   return new NextResponse(rows.join("\n"), {
     headers: {
       "Content-Type": "text/csv; charset=utf-8",
-      "Content-Disposition": `attachment; filename="orders-${new Date().toISOString().split("T")[0]}.csv"`,
+      "Content-Disposition": `attachment; filename="orders-${dhakaDate()}.csv"`,
     },
   })
 }

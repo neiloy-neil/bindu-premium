@@ -1,11 +1,8 @@
 import { NextRequest, NextResponse } from "next/server"
 import prisma from "@/lib/prisma"
 import { requireAdmin } from "@/lib/adminAuth"
-import type { DeliveryStatus, OrderStatus } from "@prisma/client"
 import { createConsignment, getConsignmentStatus, mapSteadfastStatus } from "@/lib/steadfast"
-import { sendOrderDelivered, sendOrderStatusUpdate } from "@/lib/email"
-import { clawbackPointsForOrder } from "@/lib/loyalty"
-import { createAdminNotification } from "@/lib/adminNotifications"
+import { applySteadfastStatus } from "@/lib/steadfastSync"
 
 export const dynamic = "force-dynamic"
 
@@ -47,6 +44,9 @@ export async function POST(req: NextRequest) {
 
     if (!order) {
       return NextResponse.json({ error: "Order not found" }, { status: 404 })
+    }
+    if (order.status === "PARTIALLY_DELIVERED") {
+      return NextResponse.json({ error: "This order was partially delivered; settle it or create an exchange instead of re-dispatching." }, { status: 409 })
     }
 
     if (!order.shippingPhone) {
@@ -124,85 +124,11 @@ export async function GET(req: NextRequest) {
 
   try {
     const result = await getConsignmentStatus(consignmentId)
-
-    // Map Steadfast statuses to our internal statuses. Per Steadfast's own
-    // docs: "pending" = booked but not yet attempted, "in_review" = just
-    // created, awaiting their approval (every parcel starts here), "hold" =
-    // an address/payment problem needs attention -- none of these mean the
-    // parcel has actually been picked up, so none of them should read as
-    // "SHIPPED" (this previously caused orders to show Shipped, with a
-    // tracking link that 404s on Steadfast's own site, while the parcel was
-    // still just sitting in their queue unprocessed). Matches the mapping
-    // the webhook handler already uses correctly.
-    const statusMap: Record<string, string> = {
-      delivered: "DELIVERED",
-      partial_delivered: "DELIVERED",
-      cancelled: "CANCELLED",
-      returned: "RETURNED",
-      partial_returned: "RETURNED",
-      in_transit: "SHIPPED",
-      picked_up: "SHIPPED",
-      in_review: "PENDING",
-      pending: "PENDING",
-      hold: "HOLD",
-    }
-    const internalStatus = statusMap[result.status?.toLowerCase()] ?? "SHIPPED"
-    const sfKey = result.status?.toLowerCase() ?? ""
-    const deliveryStatus: DeliveryStatus =
-      sfKey === "partial_returned" || sfKey === "returned"
-        ? "RETURNED"
-        : sfKey === "in_transit" || sfKey === "picked_up"
-          ? "IN_TRANSIT"
-          : mapSteadfastStatus(sfKey)
-
     const delivery = await prisma.delivery.findFirst({ where: { consignmentId } })
 
-    // Update delivery record
-    await prisma.delivery.updateMany({
-      where: { consignmentId },
-      data: { status: deliveryStatus },
-    })
-
-    // Keep the order's own status in sync, and notify the customer on delivery
-    if (delivery && (internalStatus === "DELIVERED" || internalStatus === "RETURNED")) {
-      const order = await prisma.order.update({
-        where: { id: delivery.orderId },
-        data: { status: internalStatus as OrderStatus },
-        include: {
-          user: { select: { email: true, name: true } },
-          items: { take: 1, include: { product: { select: { name: true } } } },
-        },
-      })
-      const toEmail = order.user?.email || order.guestEmail
-      if (toEmail && internalStatus === "DELIVERED") {
-        sendOrderDelivered({
-          to: toEmail,
-          customerName: order.user?.name || order.shippingName || "Customer",
-          orderNumber: order.orderNumber,
-          productName: order.items[0]?.product?.name || "your order",
-        }).catch(() => {})
-      }
-      if (toEmail && internalStatus === "RETURNED") {
-        sendOrderStatusUpdate({
-          to: toEmail,
-          customerName: order.user?.name || order.shippingName || "Customer",
-          orderNumber: order.orderNumber,
-          status: "RETURNED",
-        }).catch(() => {})
-      }
-      if (internalStatus === "RETURNED") {
-        clawbackPointsForOrder(order.id).catch(() => {})
-        createAdminNotification({
-          type: "order_returned",
-          title: `Order #${order.orderNumber} returned`,
-          message: `${order.user?.name || order.shippingName || "Customer"}'s order was returned (Steadfast)`,
-          link: `/admin/orders/${order.id}`,
-          entityId: order.id,
-        })
-      }
-    }
-
-    return NextResponse.json({ status: result.status, internalStatus })
+    // Same mapping + idempotent update as the webhook and the Delivery "sync" button (lib/steadfastSync)
+    const applied = delivery ? await applySteadfastStatus(delivery.id, result.status || "") : null
+    return NextResponse.json({ status: result.status, internalStatus: applied?.orderStatus ?? null })
   } catch (err: any) {
     console.error("[Steadfast Status Check Error]:", err)
     return NextResponse.json(

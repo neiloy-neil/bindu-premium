@@ -106,7 +106,7 @@ export default function ShippingLabelsClient({
           <TableRow>
             <TableHead>Order</TableHead>
             <TableHead>Recipient</TableHead>
-            <TableHead>COD</TableHead>
+            <TableHead className="hidden sm:table-cell">COD</TableHead>
             <TableHead>Courier</TableHead>
             <TableHead className="text-right">Action</TableHead>
           </TableRow>
@@ -122,14 +122,15 @@ export default function ShippingLabelsClient({
           {pendingOrders.map((o) => (
             <TableRow key={o.id}>
               <TableCell className="font-mono font-medium">#{o.orderNumber}</TableCell>
-              <TableCell>
-                <p className="font-medium">{o.recipient}</p>
-                <p className="text-xs text-muted-foreground">{o.phone} · {o.district}</p>
+              <TableCell className="max-w-[150px] sm:max-w-none">
+                <p className="font-medium truncate">{o.recipient}</p>
+                <p className="text-xs text-muted-foreground truncate">{o.phone} · {o.district}</p>
+                <p className="sm:hidden text-xs font-medium">{o.cod !== null ? `COD ৳${o.cod.toLocaleString()}` : "Prepaid"}</p>
               </TableCell>
-              <TableCell>{o.cod !== null ? <span className="font-medium">৳{o.cod.toLocaleString()}</span> : <span className="text-xs text-muted-foreground">Prepaid</span>}</TableCell>
+              <TableCell className="hidden sm:table-cell">{o.cod !== null ? <span className="font-medium">৳{o.cod.toLocaleString()}</span> : <span className="text-xs text-muted-foreground">Prepaid</span>}</TableCell>
               <TableCell>
                 <select
-                  className={selectClass}
+                  className={`${selectClass} max-w-[130px] sm:max-w-none`}
                   value={courier[o.id] || "STEADFAST"}
                   onChange={(e) => setCourier((c) => ({ ...c, [o.id]: e.target.value }))}
                   aria-label={`Courier for order ${o.orderNumber}`}
@@ -157,11 +158,11 @@ export default function ShippingLabelsClient({
       <TableHeader>
         <TableRow>
           <TableHead>Order</TableHead>
-          <TableHead>Courier</TableHead>
-          <TableHead>Consignment</TableHead>
+          <TableHead className="hidden sm:table-cell">Courier</TableHead>
+          <TableHead className="hidden md:table-cell">Consignment</TableHead>
           <TableHead>Tracking code</TableHead>
           <TableHead>Status</TableHead>
-          <TableHead>Created</TableHead>
+          <TableHead className="hidden md:table-cell">Created</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -176,16 +177,17 @@ export default function ShippingLabelsClient({
           const draft = tracking[l.id] ?? ""
           return (
             <TableRow key={l.id}>
-              <TableCell>
+              <TableCell className="max-w-[120px] sm:max-w-none">
                 <p className="font-mono font-medium">{l.orderNumber ? `#${l.orderNumber}` : "—"}</p>
-                {l.recipient && <p className="text-xs text-muted-foreground">{l.recipient}</p>}
+                {l.recipient && <p className="text-xs text-muted-foreground truncate">{l.recipient}</p>}
+                <p className="sm:hidden text-[11px] text-muted-foreground">{l.courier}{l.consignmentId ? ` · ${l.consignmentId}` : ""}</p>
               </TableCell>
-              <TableCell>
+              <TableCell className="hidden sm:table-cell">
                 <span className="inline-flex items-center gap-1.5">
                   <Truck className="h-3.5 w-3.5 text-muted-foreground" /> {l.courier}
                 </span>
               </TableCell>
-              <TableCell className="font-mono text-xs text-muted-foreground">{l.consignmentId || "—"}</TableCell>
+              <TableCell className="hidden md:table-cell font-mono text-xs text-muted-foreground">{l.consignmentId || "—"}</TableCell>
               <TableCell>
                 {l.trackingCode ? (
                   <span className="font-mono text-xs">{l.trackingCode}</span>
@@ -201,7 +203,7 @@ export default function ShippingLabelsClient({
                       value={draft}
                       onChange={(e) => setTracking((t) => ({ ...t, [l.id]: e.target.value }))}
                       placeholder="Enter tracking…"
-                      className="h-8 w-36 text-xs"
+                      className="h-9 sm:h-8 w-28 sm:w-36 text-xs"
                       aria-label="Tracking code"
                     />
                     <Button type="submit" size="icon" variant="ghost" disabled={!draft.trim() || savingId === l.id} title="Save tracking code">
@@ -211,7 +213,7 @@ export default function ShippingLabelsClient({
                 )}
               </TableCell>
               <TableCell>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <StatusBadge status={l.status} />
                   <select
                     className={`${selectClass} h-8 text-xs`}
@@ -226,7 +228,7 @@ export default function ShippingLabelsClient({
                   </select>
                 </div>
               </TableCell>
-              <TableCell className="text-xs text-muted-foreground">
+              <TableCell className="hidden md:table-cell text-xs text-muted-foreground">
                 {new Date(l.createdAt).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })}
               </TableCell>
             </TableRow>

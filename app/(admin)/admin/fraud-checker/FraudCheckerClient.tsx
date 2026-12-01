@@ -38,7 +38,7 @@ export default function FraudCheckerClient() {
 
   return (
     <div className="mx-auto max-w-xl space-y-5">
-      <form onSubmit={check} className="flex gap-2">
+      <form onSubmit={check} className="flex flex-col gap-2 sm:flex-row">
         <Input
           value={phone}
           onChange={(e) => setPhone(e.target.value)}
@@ -48,7 +48,7 @@ export default function FraudCheckerClient() {
           aria-label="Customer phone number"
           className="h-11 flex-1 bg-white font-mono"
         />
-        <Button type="submit" disabled={loading || !phone.trim()} className="h-11 gap-2 px-5">
+        <Button type="submit" disabled={loading || !phone.trim()} className="h-11 w-full gap-2 px-5 sm:w-auto">
           {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
           {loading ? "Checking…" : "Check"}
         </Button>

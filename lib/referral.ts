@@ -1,4 +1,5 @@
 import prisma from "./prisma"
+import { sendReferralReward } from "./email"
 
 const REFEREE_CREDIT = 100
 const REFERRER_POINTS = 500
@@ -61,4 +62,27 @@ export async function processReferral(refereeId: string, referralCode: string, o
       data: { referredByCode: code },
     }),
   ])
+
+  // Best-effort reward emails to both sides.
+  try {
+    const [referrerUser, refereeUser] = await Promise.all([
+      prisma.user.findUnique({ where: { id: referrer.id }, select: { email: true, name: true } }),
+      prisma.user.findUnique({ where: { id: refereeId }, select: { email: true, name: true } }),
+    ])
+    if (referrerUser?.email) {
+      await sendReferralReward({
+        to: referrerUser.email,
+        customerName: referrerUser.name || "there",
+        friend: refereeUser?.name || undefined,
+        reward: `${REFERRER_POINTS} loyalty points`,
+      }).catch(() => {})
+    }
+    if (refereeUser?.email) {
+      await sendReferralReward({
+        to: refereeUser.email,
+        customerName: refereeUser.name || "there",
+        reward: `৳${REFEREE_CREDIT} store credit`,
+      }).catch(() => {})
+    }
+  } catch {}
 }

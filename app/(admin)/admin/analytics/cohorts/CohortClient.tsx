@@ -140,7 +140,7 @@ export default function CohortClient() {
       {/* Top Metric Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
         <div className="bg-white border border-bindu-border-grey p-5 rounded-lg shadow-sm">
-          <div className="flex items-center justify-between text-slate-500 mb-2">
+          <div className="flex flex-wrap gap-2 items-center justify-between text-slate-500 mb-2">
             <span className="text-[10px] font-bold uppercase tracking-widest">Cumulative LTV (Top 200)</span>
             <DollarSign className="w-4 h-4 text-amber-600" />
           </div>
@@ -153,7 +153,7 @@ export default function CohortClient() {
         </div>
 
         <div className="bg-white border border-bindu-border-grey p-5 rounded-lg shadow-sm">
-          <div className="flex items-center justify-between text-slate-500 mb-2">
+          <div className="flex flex-wrap gap-2 items-center justify-between text-slate-500 mb-2">
             <span className="text-[10px] font-bold uppercase tracking-widest">VIP Arc Gold Members</span>
             <Crown className="w-4 h-4 text-amber-500" />
           </div>
@@ -166,7 +166,7 @@ export default function CohortClient() {
         </div>
 
         <div className="bg-white border border-bindu-border-grey p-5 rounded-lg shadow-sm">
-          <div className="flex items-center justify-between text-slate-500 mb-2">
+          <div className="flex flex-wrap gap-2 items-center justify-between text-slate-500 mb-2">
             <span className="text-[10px] font-bold uppercase tracking-widest">Loyal Repeat Buyers</span>
             <ShieldCheck className="w-4 h-4 text-blue-600" />
           </div>
@@ -179,7 +179,7 @@ export default function CohortClient() {
         </div>
 
         <div className="bg-white border border-bindu-border-grey p-5 rounded-lg shadow-sm">
-          <div className="flex items-center justify-between text-slate-500 mb-2">
+          <div className="flex flex-wrap gap-2 items-center justify-between text-slate-500 mb-2">
             <span className="text-[10px] font-bold uppercase tracking-widest">At-Risk Churn (&gt;90d)</span>
             <AlertTriangle className="w-4 h-4 text-rose-600" />
           </div>
@@ -425,7 +425,7 @@ export default function CohortClient() {
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in duration-200">
           <div className="bg-white w-full max-w-lg border border-slate-200 shadow-2xl rounded-xl overflow-hidden flex flex-col">
             
-            <div className="bg-bindu-navy text-white px-6 py-4 flex items-center justify-between">
+            <div className="bg-bindu-navy text-white px-6 py-4 flex flex-wrap gap-2 items-center justify-between">
               <div className="flex items-center gap-2">
                 <Crown className="w-5 h-5 text-amber-400" />
                 <div>
@@ -440,7 +440,7 @@ export default function CohortClient() {
 
             <div className="p-6 space-y-4">
               <div className="p-3 bg-amber-50 border border-amber-200 rounded-lg text-xs space-y-1">
-                <div className="flex justify-between font-bold text-amber-950">
+                <div className="flex flex-wrap gap-2 justify-between font-bold text-amber-950">
                   <span>Recipient: {selectedCustomer.name}</span>
                   <span className="font-mono">{selectedCustomer.phone}</span>
                 </div>

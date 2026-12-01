@@ -223,7 +223,7 @@ export function WholesaleManagerClient({ initialQuotes }: { initialQuotes: Whole
       {/* KPI METRICS */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
         <div className="bg-white border border-bindu-border-grey p-5 rounded-lg shadow-sm">
-          <div className="flex items-center justify-between text-slate-500 mb-2">
+          <div className="flex flex-wrap gap-2 items-center justify-between text-slate-500 mb-2">
             <span className="text-[10px] font-bold uppercase tracking-widest">Total Wholesale Pipeline</span>
             <DollarSign className="w-4 h-4 text-emerald-600" />
           </div>
@@ -236,7 +236,7 @@ export function WholesaleManagerClient({ initialQuotes }: { initialQuotes: Whole
         </div>
 
         <div className="bg-white border border-bindu-border-grey p-5 rounded-lg shadow-sm">
-          <div className="flex items-center justify-between text-slate-500 mb-2">
+          <div className="flex flex-wrap gap-2 items-center justify-between text-slate-500 mb-2">
             <span className="text-[10px] font-bold uppercase tracking-widest">Advance Received (Bank)</span>
             <CheckCircle2 className="w-4 h-4 text-emerald-600" />
           </div>
@@ -249,7 +249,7 @@ export function WholesaleManagerClient({ initialQuotes }: { initialQuotes: Whole
         </div>
 
         <div className="bg-white border border-bindu-border-grey p-5 rounded-lg shadow-sm">
-          <div className="flex items-center justify-between text-slate-500 mb-2">
+          <div className="flex flex-wrap gap-2 items-center justify-between text-slate-500 mb-2">
             <span className="text-[10px] font-bold uppercase tracking-widest">Balance Receivables (COD/Cargo)</span>
             <Clock className="w-4 h-4 text-amber-600" />
           </div>
@@ -262,7 +262,7 @@ export function WholesaleManagerClient({ initialQuotes }: { initialQuotes: Whole
         </div>
 
         <div className="bg-white border border-bindu-border-grey p-5 rounded-lg shadow-sm">
-          <div className="flex items-center justify-between text-slate-500 mb-2">
+          <div className="flex flex-wrap gap-2 items-center justify-between text-slate-500 mb-2">
             <span className="text-[10px] font-bold uppercase tracking-widest">Total Bulk Garment Units</span>
             <Package className="w-4 h-4 text-blue-600" />
           </div>
@@ -425,7 +425,7 @@ export function WholesaleManagerClient({ initialQuotes }: { initialQuotes: Whole
           <div className="bg-white w-full max-w-4xl border border-slate-200 shadow-2xl rounded-xl overflow-hidden flex flex-col max-h-[90vh]">
             
             {/* Modal Header */}
-            <div className="bg-bindu-navy text-white px-6 py-4 flex items-center justify-between">
+            <div className="bg-bindu-navy text-white px-6 py-4 flex flex-wrap gap-2 items-center justify-between">
               <div className="flex items-center gap-2">
                 <Building2 className="w-5 h-5 text-amber-400" />
                 <div>
@@ -479,7 +479,7 @@ export function WholesaleManagerClient({ initialQuotes }: { initialQuotes: Whole
 
               {/* Multi-Item SKU Matrix */}
               <div>
-                <div className="flex justify-between items-center border-b border-slate-200 pb-2 mb-3">
+                <div className="flex flex-wrap gap-2 justify-between items-center border-b border-slate-200 pb-2 mb-3">
                   <h4 className="text-[11px] font-bold uppercase tracking-widest text-bindu-navy">
                     2. Garments & Bulk Size Matrix
                   </h4>
@@ -491,7 +491,7 @@ export function WholesaleManagerClient({ initialQuotes }: { initialQuotes: Whole
                 <div className="space-y-4">
                   {builderItems.map((item, index) => (
                     <div key={item.id} className="p-4 border rounded-lg bg-slate-50 space-y-3">
-                      <div className="flex justify-between items-center">
+                      <div className="flex flex-wrap gap-2 justify-between items-center">
                         <div className="flex-1 max-w-xs">
                           <label className="text-[9px] font-bold uppercase text-slate-500 block mb-1">Product SKU</label>
                           <select
@@ -545,7 +545,7 @@ export function WholesaleManagerClient({ initialQuotes }: { initialQuotes: Whole
                         <span className="text-[9px] font-bold uppercase tracking-wider text-slate-500 block mb-1.5">
                           Quantity per Size ({item.totalUnits} Total Units):
                         </span>
-                        <div className="grid grid-cols-5 gap-2">
+                        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
                           {["38", "40", "42", "44", "46"].map((sz) => (
                             <div key={sz} className="text-center bg-white p-1.5 border rounded">
                               <span className="text-[9px] font-bold block text-slate-500 mb-1">Size {sz}</span>
@@ -609,7 +609,7 @@ export function WholesaleManagerClient({ initialQuotes }: { initialQuotes: Whole
               </div>
 
               {/* Action Buttons */}
-              <div className="pt-3 flex justify-end gap-3 border-t border-slate-200">
+              <div className="pt-3 flex flex-wrap justify-end gap-3 border-t border-slate-200">
                 <Button type="button" variant="outline" onClick={() => setCreateModalOpen(false)} className="text-xs font-bold uppercase">
                   Cancel
                 </Button>
@@ -628,7 +628,7 @@ export function WholesaleManagerClient({ initialQuotes }: { initialQuotes: Whole
           <div className="bg-white w-full max-w-4xl border border-slate-200 shadow-2xl rounded-xl overflow-hidden flex flex-col max-h-[90vh]">
             
             {/* Modal Actions Header */}
-            <div className="bg-bindu-navy text-white px-6 py-4 flex items-center justify-between">
+            <div className="bg-bindu-navy text-white px-6 py-4 flex flex-wrap gap-2 items-center justify-between">
               <div className="flex items-center gap-2">
                 <FileText className="w-5 h-5 text-amber-400" />
                 <span className="text-sm font-bold uppercase tracking-widest">
@@ -653,7 +653,7 @@ export function WholesaleManagerClient({ initialQuotes }: { initialQuotes: Whole
             <div className="p-8 md:p-12 overflow-y-auto flex-1 bg-white space-y-8 print:p-0">
               
               {/* Top Letterhead */}
-              <div className="flex justify-between items-start border-b-2 border-bindu-navy pb-6">
+              <div className="flex flex-wrap gap-2 justify-between items-start border-b-2 border-bindu-navy pb-6">
                 <div>
                   <h2 className="font-extrabold text-2xl text-bindu-navy tracking-tight uppercase">
                     BINDU PREMIUM
@@ -680,7 +680,7 @@ export function WholesaleManagerClient({ initialQuotes }: { initialQuotes: Whole
               </div>
 
               {/* Bill To / Consignee */}
-              <div className="grid grid-cols-2 gap-6 bg-[#FAF9F6] p-5 border border-slate-200 rounded-lg text-xs">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 bg-[#FAF9F6] p-5 border border-slate-200 rounded-lg text-xs">
                 <div>
                   <span className="text-[9px] uppercase font-bold text-slate-400 block mb-1">CONSIGNEE / STOCKIST:</span>
                   <strong className="text-sm text-bindu-navy block">{viewProformaModal.retailer.businessName}</strong>
@@ -702,7 +702,7 @@ export function WholesaleManagerClient({ initialQuotes }: { initialQuotes: Whole
               </div>
 
               {/* Items Table */}
-              <table className="w-full text-left text-xs border border-slate-200">
+              <div className="overflow-x-auto"><table className="w-full text-left text-xs border border-slate-200">
                 <thead className="bg-slate-100 text-slate-700 font-bold uppercase text-[9px] border-b border-slate-200">
                   <tr>
                     <th className="p-3">Item Description & SKU</th>
@@ -734,10 +734,10 @@ export function WholesaleManagerClient({ initialQuotes }: { initialQuotes: Whole
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </table></div>
 
               {/* Summary & Bank Routing */}
-              <div className="grid grid-cols-2 gap-8 pt-2">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-8 pt-2">
                 
                 {/* Bank Account Details */}
                 <div className="p-4 bg-slate-50 border border-slate-200 rounded text-xs space-y-1.5">
@@ -755,23 +755,23 @@ export function WholesaleManagerClient({ initialQuotes }: { initialQuotes: Whole
 
                 {/* Totals */}
                 <div className="space-y-2 text-xs border-t border-slate-200 pt-2">
-                  <div className="flex justify-between text-slate-600">
+                  <div className="flex flex-wrap gap-2 justify-between text-slate-600">
                     <span>Subtotal ({viewProformaModal.items.reduce((a, b) => a + b.totalUnits, 0)} Units):</span>
                     <span className="font-mono font-semibold">৳{viewProformaModal.subtotal.toLocaleString()}</span>
                   </div>
-                  <div className="flex justify-between text-slate-600">
+                  <div className="flex flex-wrap gap-2 justify-between text-slate-600">
                     <span>Steadfast Cargo Transport Fee:</span>
                     <span className="font-mono font-semibold">৳{viewProformaModal.transportFee.toLocaleString()}</span>
                   </div>
-                  <div className="flex justify-between font-bold text-sm text-bindu-navy border-t border-slate-300 pt-2">
+                  <div className="flex flex-wrap gap-2 justify-between font-bold text-sm text-bindu-navy border-t border-slate-300 pt-2">
                     <span>Total Proforma Value:</span>
                     <span className="font-serif text-lg">৳{viewProformaModal.totalAmount.toLocaleString()}</span>
                   </div>
-                  <div className="flex justify-between text-emerald-700 font-semibold pt-1 border-t border-slate-200">
+                  <div className="flex flex-wrap gap-2 justify-between text-emerald-700 font-semibold pt-1 border-t border-slate-200">
                     <span>Advance Received:</span>
                     <span className="font-mono">৳{viewProformaModal.advancePaid.toLocaleString()}</span>
                   </div>
-                  <div className="flex justify-between text-amber-900 font-bold bg-amber-50 p-2 rounded">
+                  <div className="flex flex-wrap gap-2 justify-between text-amber-900 font-bold bg-amber-50 p-2 rounded">
                     <span>Balance Due on Delivery:</span>
                     <span className="font-mono text-sm">৳{viewProformaModal.balanceDue.toLocaleString()}</span>
                   </div>
@@ -779,7 +779,7 @@ export function WholesaleManagerClient({ initialQuotes }: { initialQuotes: Whole
               </div>
 
               {/* Signatures & Seal */}
-              <div className="pt-12 flex justify-between items-end text-center text-xs border-t border-slate-200">
+              <div className="pt-12 flex flex-wrap gap-2 justify-between items-end text-center text-xs border-t border-slate-200">
                 <div>
                   <div className="w-40 border-b border-slate-400 mb-1" />
                   <span className="text-[10px] text-slate-500 uppercase font-semibold">Consignee Acceptance</span>

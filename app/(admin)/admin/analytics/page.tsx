@@ -1,37 +1,25 @@
 import prisma from "@/lib/prisma"
 import { requireAdmin } from "@/lib/adminAuth"
 import { redirect } from "next/navigation"
-import type { OrderStatus } from "@prisma/client"
+import { dayKeys, dhakaDayStart, fetchBreakdown, fetchSaleRows, SALE_STATUSES, REVENUE_NOTE, revenueByDay as sumByDay, summarise } from "@/lib/salesMetrics"
 import PageHeader from "@/components/admin/PageHeader"
 import AnalyticsDashboard from "./AnalyticsDashboard"
 
 export const dynamic = "force-dynamic"
 
-const EXCLUDED: OrderStatus[] = ["CANCELLED", "DRAFT"]
-const dayKey = (d: Date) => d.toLocaleDateString("en-CA", { timeZone: "Asia/Dhaka" })
-
-function daysAgo(n: number) {
-  const d = new Date()
-  d.setDate(d.getDate() - n)
-  d.setHours(0, 0, 0, 0)
-  return d
-}
+// Repeat customers = customers with more than one delivered order (same population as Net Sales).
 
 export default async function AnalyticsPage() {
   const { error } = await requireAdmin()
   if (error) redirect("/admin/login")
 
-  const d7 = daysAgo(6)
-  const d30 = daysAgo(29)
-  const d90 = daysAgo(89)
-  const counted = { status: { notIn: EXCLUDED }, orderType: { not: "EXCHANGE" } }
+  const d7 = dhakaDayStart(6)
+  const d30 = dhakaDayStart(29)
+  const d90 = dhakaDayStart(89)
 
   const [
-    revenueOrders,
-    revenue7,
-    revenue30,
-    revenue90,
-    aov,
+    saleRows90,
+    breakdown30,
     ordersByStatus,
     newCustomers,
     totalCustomers,
@@ -42,18 +30,15 @@ export default async function AnalyticsPage() {
     topSearches,
     zeroSearchRows,
   ] = await Promise.all([
-    prisma.order.findMany({ where: { createdAt: { gte: d30 }, ...counted }, select: { createdAt: true, total: true } }).catch(() => []),
-    prisma.order.aggregate({ where: { createdAt: { gte: d7 }, ...counted }, _sum: { total: true } }).catch(() => null),
-    prisma.order.aggregate({ where: { createdAt: { gte: d30 }, ...counted }, _sum: { total: true } }).catch(() => null),
-    prisma.order.aggregate({ where: { createdAt: { gte: d90 }, ...counted }, _sum: { total: true } }).catch(() => null),
-    prisma.order.aggregate({ where: { createdAt: { gte: d30 }, ...counted }, _avg: { total: true }, _count: { _all: true } }).catch(() => null),
+    fetchSaleRows({ createdAt: { gte: d90 } }).catch(() => []),
+    fetchBreakdown({ createdAt: { gte: d30 } }).catch(() => null),
     prisma.order.groupBy({ by: ["status"], where: { status: { not: "DRAFT" } }, _count: { _all: true } }).catch(() => []),
     prisma.user.count({ where: { role: "CUSTOMER", createdAt: { gte: d30 } } }).catch(() => 0),
     prisma.user.count({ where: { role: "CUSTOMER" } }).catch(() => 0),
     prisma.order
       .groupBy({
         by: ["userId"],
-        where: { userId: { not: null }, status: { notIn: EXCLUDED } },
+        where: { userId: { not: null }, status: { in: [...SALE_STATUSES] } },
         _count: { _all: true },
         having: { userId: { _count: { gt: 1 } } },
       })
@@ -83,15 +68,14 @@ export default async function AnalyticsPage() {
     prisma.searchAnalytic.findMany({ where: { resultsCount: 0, createdAt: { gte: d30 } }, select: { query: true } }).catch(() => []),
   ])
 
-  const byDay = new Map<string, number>()
-  for (const o of revenueOrders) byDay.set(dayKey(o.createdAt), (byDay.get(dayKey(o.createdAt)) ?? 0) + Number(o.total))
-  const revenueByDay = Array.from({ length: 30 }, (_, i) => {
-    const d = new Date(d30.getTime() + i * 86400000)
-    return {
-      date: d.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "Asia/Dhaka" }),
-      total: byDay.get(dayKey(d)) ?? 0,
-    }
-  })
+  const rows30 = saleRows90.filter((r) => r.createdAt >= d30)
+  const rows7 = saleRows90.filter((r) => r.createdAt >= d7)
+  const s30 = summarise(rows30)
+  const byDay = sumByDay(rows30)
+  const revenueByDay = dayKeys(29).map(({ key, date }) => ({
+    date: date.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "Asia/Dhaka" }),
+    total: byDay.get(key) ?? 0,
+  }))
 
   const productIds = Array.from(
     new Set([...viewGroups, ...cartGroups].map((r) => r.productId).filter((id): id is string => !!id))
@@ -106,14 +90,16 @@ export default async function AnalyticsPage() {
 
   return (
     <div className="space-y-4">
-      <PageHeader title="Analytics" description="Store overview — last 30 days unless noted" />
+      <PageHeader title="Analytics" description={`Store overview — last 30 days unless noted. ${REVENUE_NOTE}`} />
       <AnalyticsDashboard
         revenueByDay={revenueByDay}
-        revenue7d={Number(revenue7?._sum.total ?? 0)}
-        revenue30d={Number(revenue30?._sum.total ?? 0)}
-        revenue90d={Number(revenue90?._sum.total ?? 0)}
-        aov={Math.round(Number(aov?._avg.total ?? 0))}
-        orderCount30d={aov?._count._all ?? 0}
+        revenue7d={summarise(rows7).revenue}
+        revenue30d={s30.revenue}
+        revenue90d={summarise(saleRows90).revenue}
+        aov={Math.round(s30.aov)}
+        orderCount30d={s30.orders}
+        placed30d={breakdown30?.placed.count ?? 0}
+        pipeline30d={breakdown30?.pipeline.count ?? 0}
         newCustomers={newCustomers}
         totalCustomers={totalCustomers}
         repeatCustomers={repeatGroups.length}

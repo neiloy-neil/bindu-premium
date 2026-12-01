@@ -1,6 +1,7 @@
 "use client"
 
 import { useState } from "react"
+import { dhakaDateTimeInput, parseDhaka } from "@/lib/dhaka"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
 import {
@@ -16,6 +17,19 @@ import { Zap } from "lucide-react"
 type FlashSale = {
   id: string; name: string; discountType: string; discountValue: number
   scope: string; targetName: string; startsAt: string; endsAt: string; isActive: boolean
+}
+
+const DURATIONS: { label: string; hours: number }[] = [
+  { label: "1h", hours: 1 },
+  { label: "6h", hours: 6 },
+  { label: "24h", hours: 24 },
+  { label: "3d", hours: 72 },
+  { label: "7d", hours: 168 },
+]
+
+// datetime-local value in Dhaka time
+function toLocalInput(d: Date) {
+  return dhakaDateTimeInput(d)
 }
 
 function isLive(s: FlashSale) {
@@ -40,9 +54,15 @@ export function FlashSaleClient({
   const [scope, setScope] = useState("SITEWIDE")
   const [productId, setProductId] = useState("")
   const [categoryId, setCategoryId] = useState("")
-  const [startsAt, setStartsAt] = useState(new Date().toISOString().slice(0, 16))
+  const [startsAt, setStartsAt] = useState(dhakaDateTimeInput())
   const [endsAt, setEndsAt] = useState("")
   const [saving, setSaving] = useState(false)
+
+  function applyDuration(hours: number) {
+    const start = startsAt ? parseDhaka(startsAt) : new Date()
+    if (isNaN(start.getTime())) return
+    setEndsAt(toLocalInput(new Date(start.getTime() + hours * 3600_000)))
+  }
 
   async function handleCreate(e: React.FormEvent) {
     e.preventDefault()
@@ -51,7 +71,7 @@ export function FlashSaleClient({
       const res = await fetch("/api/admin/flash-sales", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, discountType, discountValue, scope, productId, categoryId, startsAt, endsAt }),
+        body: JSON.stringify({ name, discountType, discountValue, scope, productId, categoryId, startsAt: parseDhaka(startsAt).toISOString(), endsAt: parseDhaka(endsAt).toISOString() }),
       })
       if (res.ok) {
         toast.success("Flash sale created")
@@ -87,14 +107,14 @@ export function FlashSaleClient({
     <div className="space-y-4">
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogTrigger render={<Button className="gap-2"><Zap className="h-4 w-4" /> New Flash Sale</Button>} />
-        <DialogContent className="max-w-lg">
+        <DialogContent className="max-w-[calc(100%-1rem)] max-h-[90vh] overflow-y-auto">
           <DialogHeader><DialogTitle>Create Flash Sale</DialogTitle></DialogHeader>
           <form onSubmit={handleCreate} className="space-y-4 mt-4">
             <div>
               <label className="text-sm font-medium">Sale Name</label>
               <Input required value={name} onChange={(e) => setName(e.target.value)} placeholder="Eid Mega Sale" />
             </div>
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="text-sm font-medium">Discount Type</label>
                 <Select value={discountType} onValueChange={(v) => setDiscountType(v || "PERCENTAGE")}>
@@ -140,7 +160,7 @@ export function FlashSaleClient({
                 </Select>
               </div>
             )}
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="text-sm font-medium">Starts At</label>
                 <Input required type="datetime-local" value={startsAt} onChange={(e) => setStartsAt(e.target.value)} />
@@ -149,6 +169,14 @@ export function FlashSaleClient({
                 <label className="text-sm font-medium">Ends At</label>
                 <Input required type="datetime-local" value={endsAt} onChange={(e) => setEndsAt(e.target.value)} />
               </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-xs text-muted-foreground">Duration:</span>
+              {DURATIONS.map((d) => (
+                <Button key={d.label} type="button" size="sm" variant="outline" className="h-8 px-3" onClick={() => applyDuration(d.hours)}>
+                  {d.label}
+                </Button>
+              ))}
             </div>
             <Button type="submit" className="w-full" disabled={saving}>
               {saving ? "Creating..." : "Create Flash Sale"}
@@ -187,14 +215,14 @@ export function FlashSaleClient({
                     ? <Badge className="bg-green-100 text-green-800 border-green-200 gap-1"><Zap className="h-3 w-3" /> LIVE</Badge>
                     : s.isActive
                     ? <Badge variant="secondary">Scheduled</Badge>
-                    : <Badge variant="outline">Inactive</Badge>}
+                    : <Badge variant="outline">Paused</Badge>}
                 </TableCell>
-                <TableCell className="text-right space-x-2">
+                <TableCell className="text-right"><div className="flex flex-wrap justify-end gap-2">
                   <Button variant="outline" size="sm" onClick={() => toggleActive(s.id, s.isActive)}>
-                    {s.isActive ? "Disable" : "Enable"}
+                    {s.isActive ? "Pause" : "Resume"}
                   </Button>
                   <Button variant="destructive" size="sm" onClick={() => handleDelete(s.id)}>Delete</Button>
-                </TableCell>
+                </div></TableCell>
               </TableRow>
             ))}
           </TableBody>

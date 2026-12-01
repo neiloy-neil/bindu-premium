@@ -108,7 +108,7 @@ export default async function PayoutsPage({
         title="Partner Payouts"
         description="Review withdrawal requests from affiliates and resellers. Send the money from your bKash, Nagad or bank account first, then record the transaction ID here."
         actions={
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <Link href="/admin/resellers">
               <Button variant="outline">Resellers</Button>
             </Link>

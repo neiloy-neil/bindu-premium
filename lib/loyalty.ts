@@ -1,4 +1,6 @@
+import { fetchSaleRows } from "@/lib/salesMetrics"
 import prisma from "./prisma"
+import { sendLoyaltyPointsEarned, sendLoyaltyTierUpgrade } from "./email"
 
 export type VipTier = "MEMBER" | "SILVER" | "GOLD"
 
@@ -24,15 +26,9 @@ export const TIER_THRESHOLDS = {
 }
 
 export async function getCustomerTier(userId: string): Promise<CustomerTierInfo> {
-  const orderAgg = await prisma.order.aggregate({
-    where: {
-      userId,
-      status: { notIn: ["CANCELLED", "RETURNED"] },
-    },
-    _sum: { total: true },
-  }).catch(() => ({ _sum: { total: 0 } }))
-
-  const lifetimeSpend = Number(orderAgg._sum.total ?? 0)
+  // Same revenue definition as every admin report (lib/salesMetrics)
+  const saleRows = await fetchSaleRows({ userId }).catch(() => [])
+  const lifetimeSpend = saleRows.reduce((s, r) => s + r.revenue, 0)
 
   if (lifetimeSpend >= TIER_THRESHOLDS.GOLD) {
     return {
@@ -124,7 +120,22 @@ export async function awardPointsForOrder(
     },
   })
 
+  // Customer emails are best-effort and must never fail the payment flow.
+  notifyLoyalty(userId, totalPoints, orderTotal, tierInfo).catch(() => {})
+
   return totalPoints
+}
+
+async function notifyLoyalty(userId: string, points: number, orderTotal: number, tierInfo: CustomerTierInfo) {
+  const user = await prisma.user.findUnique({ where: { id: userId }, select: { email: true, name: true } })
+  if (!user?.email) return
+  const name = user.name || "there"
+  const balance = await getLoyaltyBalance(userId)
+  await sendLoyaltyPointsEarned({ to: user.email, customerName: name, points, balance })
+  // Tier upgrade = lifetime spend crossed a threshold with this order.
+  const before = tierInfo.lifetimeSpend - orderTotal
+  const crossed = [TIER_THRESHOLDS.SILVER, TIER_THRESHOLDS.GOLD].some((t) => before < t && tierInfo.lifetimeSpend >= t)
+  if (crossed) await sendLoyaltyTierUpgrade({ to: user.email, customerName: name, tier: tierInfo.tierLabel })
 }
 
 export async function getLoyaltyBalance(userId: string): Promise<number> {

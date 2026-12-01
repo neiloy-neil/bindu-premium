@@ -3,6 +3,9 @@
 import { useState, useEffect, useRef } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
+import PartialDeliveryPanel from "@/components/admin/PartialDeliveryPanel"
+import ExchangePanel from "@/components/admin/ExchangePanel"
+import ApplyDiscountModal from "@/components/admin/ApplyDiscountModal"
 import {
   Printer, AlertTriangle, ShieldCheck, MessageCircle, Check, RefreshCw, Truck, Edit, Package,
   ArrowLeft, Phone, PhoneCall, User, Clock, ExternalLink, Copy, FileText, Send, Mail, Zap, X, Tag,
@@ -30,6 +33,7 @@ const STATUS_BADGE_CLASS: Record<string, string> = {
   PACKED: "bg-indigo-50 text-indigo-700 border-indigo-200",
   SHIPPED: "bg-purple-50 text-purple-700 border-purple-200",
   DELIVERED: "bg-emerald-50 text-emerald-700 border-emerald-200",
+  PARTIALLY_DELIVERED: "bg-teal-50 text-teal-700 border-teal-200",
   CANCELLED: "bg-rose-50 text-rose-700 border-rose-200",
   RETURNED: "bg-orange-50 text-orange-700 border-orange-200",
 }
@@ -43,7 +47,7 @@ const PAYMENT_STATUS_BADGE: Record<string, string> = {
 
 const STEPPER_STAGES = ["PENDING", "CONFIRMED", "PACKED", "SHIPPED", "DELIVERED"] as const
 const EXCEPTION_STATUSES = ["CANCELLED", "RETURNED"]
-const LOCKED_FOR_EDIT = ["SHIPPED", "DELIVERED", "CANCELLED", "RETURNED"]
+const LOCKED_FOR_EDIT = ["SHIPPED", "DELIVERED", "PARTIALLY_DELIVERED", "CANCELLED", "RETURNED"]
 
 const cardClass = "bg-white border border-bindu-border-grey rounded-2xl shadow-sm"
 const labelClass = "text-[10px] font-bold uppercase tracking-wider text-bindu-text-muted"
@@ -60,7 +64,7 @@ function OrderStepper({
   onAdvance: (status: string) => void
 }) {
   const isException = EXCEPTION_STATUSES.includes(status)
-  const currentIndex = STEPPER_STAGES.indexOf(status as any)
+  const currentIndex = STEPPER_STAGES.indexOf((status === "PARTIALLY_DELIVERED" ? "DELIVERED" : status) as any)
 
   return (
     <div className="space-y-4">
@@ -96,7 +100,7 @@ function OrderStepper({
 
       <div className="flex justify-between text-[10px] font-bold uppercase tracking-wider px-0.5">
         {STEPPER_STAGES.map((stage) => (
-          <span key={stage} className={stage === status ? "text-bindu-navy font-extrabold" : "text-bindu-text-muted"}>
+          <span key={stage} className={stage === (status === "PARTIALLY_DELIVERED" ? "DELIVERED" : status) ? "text-bindu-navy font-extrabold" : "text-bindu-text-muted"}>
             {stage}
           </span>
         ))}
@@ -156,6 +160,7 @@ export default function OrderDetailsClient({
   const [loading, setLoading] = useState(false)
   const [tab, setTab] = useState<"items" | "fulfilment" | "messages">("items")
   const [isEditingItems, setIsEditingItems] = useState(false)
+  const [isApplyingDiscount, setIsApplyingDiscount] = useState(false)
 
   const [tags, setTags] = useState<string[]>(Array.isArray(initialOrder.tags) ? initialOrder.tags : [])
   const [tagInput, setTagInput] = useState("")
@@ -524,7 +529,7 @@ export default function OrderDetailsClient({
             <Printer className="w-3.5 h-3.5 text-bindu-text-muted" /> Invoice
           </a>
           <Link
-            href={`/admin/orders/${order.id}/packing-slip`}
+            href={`/print/orders/${order.id}/packing-slip`}
             target="_blank"
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-bindu-border-grey bg-white text-xs font-semibold text-bindu-navy hover:bg-bindu-light-grey transition-colors"
           >
@@ -557,10 +562,12 @@ export default function OrderDetailsClient({
         </div>
       )}
 
+      <ExchangePanel order={{ ...initialOrder, status: order.status }} windowDays={initialOrder.exchangeWindowDays ?? 7} />
+
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* ── Main workspace ── */}
         <div className="lg:col-span-8 space-y-6">
-          <div className="flex items-center gap-2 border-b border-bindu-border-grey pb-1 overflow-x-auto">
+          <div className="flex items-center gap-2 border-b border-bindu-border-grey pb-1 overflow-x-auto no-scrollbar">
             {([
               ["items", Package, `Ordered items (${order.items?.length || 0})`],
               ["fulfilment", Truck, `Delivery & courier (${deliveryData.courier})`],
@@ -582,7 +589,7 @@ export default function OrderDetailsClient({
 
           {tab === "items" && (
             <div className={cn(cardClass, "overflow-hidden")}>
-              <div className="p-5 border-b border-bindu-border-grey flex items-center justify-between">
+              <div className="p-4 sm:p-5 border-b border-bindu-border-grey flex items-center justify-between">
                 <div>
                   <h2 className="text-sm font-bold text-bindu-navy">Line items</h2>
                   <p className="text-xs text-bindu-text-muted mt-0.5">Products, variants and the price breakdown</p>
@@ -601,7 +608,7 @@ export default function OrderDetailsClient({
                 {order.items?.map((item: any) => {
                   const img = item.product?.images?.[0]?.url
                   return (
-                    <div key={item.id} className="py-4 flex items-center justify-between gap-4">
+                    <div key={item.id} className="py-4 flex items-center justify-between gap-3 sm:gap-4">
                       <div className="flex items-center gap-3.5 min-w-0 flex-1">
                         {img ? (
                           // eslint-disable-next-line @next/next/no-img-element
@@ -628,7 +635,7 @@ export default function OrderDetailsClient({
                 })}
               </div>
 
-              <div className="bg-bindu-light-grey border-t border-bindu-border-grey p-5 space-y-2.5 text-xs">
+              <div className="bg-bindu-light-grey border-t border-bindu-border-grey p-4 sm:p-5 space-y-2.5 text-xs">
                 <div className="flex justify-between text-bindu-text-muted font-medium">
                   <span>Subtotal</span>
                   <span className="font-mono font-bold text-bindu-navy">৳{Number(order.subtotal).toLocaleString()}</span>
@@ -650,8 +657,19 @@ export default function OrderDetailsClient({
                       <span className="px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 text-[10px] font-mono font-bold">{order.coupon.code}</span>
                     )}
                   </span>
-                  <span className={cn("font-mono font-bold", Number(order.discount) > 0 ? "text-emerald-700" : "text-bindu-text-muted")}>
-                    {Number(order.discount) > 0 ? `-৳${Number(order.discount).toLocaleString()}` : "৳0"}
+                  <span className="flex items-center gap-2">
+                    {canEditItems && (
+                      <button
+                        type="button"
+                        onClick={() => setIsApplyingDiscount(true)}
+                        className="px-2.5 py-1 rounded-lg text-[11px] font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 transition-colors"
+                      >
+                        {Number(order.discount) > 0 ? "Edit / Remove" : "+ Add Coupon / Discount"}
+                      </button>
+                    )}
+                    <span className={cn("font-mono font-bold", Number(order.discount) > 0 ? "text-emerald-700" : "text-bindu-text-muted")}>
+                      {Number(order.discount) > 0 ? `-৳${Number(order.discount).toLocaleString()}` : "৳0"}
+                    </span>
                   </span>
                 </div>
                 <div className="flex justify-between items-center text-sm font-black text-bindu-navy pt-2 border-t border-bindu-border-grey">
@@ -778,7 +796,7 @@ export default function OrderDetailsClient({
           )}
 
           {tab === "messages" && (
-            <div className={cn(cardClass, "p-5 space-y-3")}>
+            <div className={cn(cardClass, "p-4 sm:p-5 space-y-3")}>
               <h2 className="text-sm font-bold text-bindu-navy flex items-center gap-2">
                 <MessageCircle className="w-4 h-4 text-bindu-orange" /> Customer thread
               </h2>
@@ -820,14 +838,24 @@ export default function OrderDetailsClient({
         {/* ── Side panel ── */}
         <div className="lg:col-span-4 space-y-5">
           {!isDraft && (
-            <div className={cn(cardClass, "p-5 space-y-4")}>
+            <div className={cn(cardClass, "p-4 sm:p-5 space-y-4")}>
               <h2 className="text-xs font-bold uppercase tracking-wider text-bindu-navy">Fulfilment progress</h2>
               <OrderStepper status={order.status} loading={loading} onAdvance={updateStatus} />
             </div>
           )}
 
+          {order.status === "PARTIALLY_DELIVERED" && (
+            <PartialDeliveryPanel
+              orderId={order.id}
+              items={order.items}
+              partialSettledAt={order.partialSettledAt}
+              partialCollectedAmount={order.partialCollectedAmount}
+              hasConsignment={!!order.delivery?.consignmentId}
+            />
+          )}
+
           {/* Customer + fraud */}
-          <div className={cn(cardClass, "p-5 space-y-4")}>
+          <div className={cn(cardClass, "p-4 sm:p-5 space-y-4")}>
             <div className="flex items-center justify-between">
               <h2 className="text-xs font-bold uppercase tracking-wider text-bindu-navy">Customer &amp; shipping</h2>
               <div className="flex items-center gap-2">
@@ -881,7 +909,7 @@ export default function OrderDetailsClient({
                   </div>
                 )}
 
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   <select
                     value={shippingForm.division}
                     onChange={(e) => setShippingForm({ ...shippingForm, division: e.target.value, district: "", area: "" })}
@@ -995,18 +1023,18 @@ export default function OrderDetailsClient({
                   </div>
                 )}
 
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   <a
                     href={`https://wa.me/${phoneDigits}?text=${encodeURIComponent(`Hi ${order.shippingName}, this is Bindu Premium regarding your order #${order.orderNumber}.`)}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="flex items-center justify-center gap-1.5 h-8 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-bold text-xs transition-colors"
+                    className="flex items-center justify-center gap-1.5 h-10 sm:h-8 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-bold text-xs transition-colors"
                   >
                     <MessageCircle className="w-3.5 h-3.5 text-emerald-600" /> WhatsApp
                   </a>
                   <a
                     href={`tel:${order.shippingPhone}`}
-                    className="flex items-center justify-center gap-1.5 h-8 rounded-lg bg-bindu-light-grey hover:bg-bindu-border-grey text-bindu-navy border border-bindu-border-grey font-bold text-xs transition-colors"
+                    className="flex items-center justify-center gap-1.5 h-10 sm:h-8 rounded-lg bg-bindu-light-grey hover:bg-bindu-border-grey text-bindu-navy border border-bindu-border-grey font-bold text-xs transition-colors"
                   >
                     <Phone className="w-3.5 h-3.5 text-bindu-text-muted" /> Call
                   </a>
@@ -1052,7 +1080,7 @@ export default function OrderDetailsClient({
           </div>
 
           {/* Payment & operations */}
-          <div className={cn(cardClass, "p-5 space-y-4")}>
+          <div className={cn(cardClass, "p-4 sm:p-5 space-y-4")}>
             <h2 className="text-xs font-bold uppercase tracking-wider text-bindu-navy">Payment &amp; operations</h2>
             <div className="space-y-3 text-xs">
               <div className="space-y-1.5">
@@ -1101,7 +1129,7 @@ export default function OrderDetailsClient({
                   <button
                     type="button"
                     onClick={verifyCodViaWhatsApp}
-                    className="w-full h-8 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center justify-center gap-1.5 transition-colors"
+                    className="w-full h-10 sm:h-8 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center justify-center gap-1.5 transition-colors"
                   >
                     <MessageCircle className="w-4 h-4" /> Verify COD bill on WhatsApp
                   </button>
@@ -1145,7 +1173,7 @@ export default function OrderDetailsClient({
                     placeholder="vip, gift, urgent…"
                     className={cn(fieldClass, "flex-1 h-8")}
                   />
-                  <button onClick={addTag} className="px-3 h-8 rounded-lg bg-bindu-navy hover:bg-bindu-orange text-white font-bold text-xs transition-colors shrink-0">
+                  <button onClick={addTag} className="px-3 h-10 sm:h-8 rounded-lg bg-bindu-navy hover:bg-bindu-orange text-white font-bold text-xs transition-colors shrink-0">
                     Add
                   </button>
                 </div>
@@ -1154,7 +1182,7 @@ export default function OrderDetailsClient({
           </div>
 
           {/* Activity log */}
-          <div className={cn(cardClass, "p-5 space-y-4")}>
+          <div className={cn(cardClass, "p-4 sm:p-5 space-y-4")}>
             <h2 className="text-xs font-bold uppercase tracking-wider text-bindu-navy">Activity log</h2>
             {order.statusLogs?.length ? (
               <div className="space-y-3 relative before:absolute before:left-2.5 before:top-2 before:bottom-2 before:w-0.5 before:bg-bindu-border-grey">
@@ -1184,6 +1212,16 @@ export default function OrderDetailsClient({
         isOpen={isEditingItems}
         onClose={() => setIsEditingItems(false)}
         onSaved={() => {
+          router.refresh()
+        }}
+      />
+
+      <ApplyDiscountModal
+        isOpen={isApplyingDiscount}
+        onClose={() => setIsApplyingDiscount(false)}
+        order={order}
+        onDiscountApplied={(updatedOrder) => {
+          setOrder(updatedOrder)
           router.refresh()
         }}
       />

@@ -13,7 +13,7 @@ export default async function SmartCollectionsPage() {
   return (
     <div className="space-y-4">
       <PageHeader title="Smart Collections" description="Rule-based product collections" actions={<Link href="/admin/smart-collections/new"><Button>New Collection</Button></Link>} />
-      <div className="border rounded-lg overflow-hidden">
+      <div className="border rounded-lg overflow-x-auto">
         <table className="w-full text-sm">
           <thead className="bg-muted"><tr>
             <th className="px-4 py-2 text-left">Name</th>

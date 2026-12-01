@@ -11,7 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Plus, Copy, Trash2, Pencil } from "lucide-react"
 
-type Affiliate = { id: string; name: string; email: string; code: string; commissionType: string; commissionValue: number; totalEarned: number; totalPaid: number; isActive: boolean; createdAt: string; _count: { clicks: number; conversions: number } }
+type Affiliate = { id: string; name: string; email: string; code: string; commissionType: string; commissionValue: number; totalEarned: number; totalPaid: number; isActive: boolean; createdAt: string; partnerType?: string; walletBalance?: number | string; coupon?: { code: string } | null; _count: { clicks: number; conversions: number } }
 
 const emptyForm = { name: "", email: "", code: "", commissionType: "PERCENTAGE", commissionValue: "10", isActive: true }
 
@@ -68,7 +68,12 @@ export default function AffiliatesClient({ data }: { data: Affiliate[] }) {
     toast.success("Link copied!")
   }
 
-  const siteUrl = typeof window !== "undefined" ? window.location.origin : ""
+  function copyCoupon(code: string) {
+    navigator.clipboard.writeText(code)
+    toast.success("Coupon code copied")
+  }
+
+  const partnerLabel: Record<string, string> = { AFFILIATE: "Affiliate", RESELLER: "Reseller", BOTH: "Both" }
 
   return (
     <div className="space-y-4">
@@ -77,7 +82,7 @@ export default function AffiliatesClient({ data }: { data: Affiliate[] }) {
       </div>
 
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-w-md">
+        <DialogContent className="max-w-[calc(100%-1rem)] max-h-[90vh] overflow-y-auto">
           <DialogHeader><DialogTitle>New Affiliate</DialogTitle></DialogHeader>
           <form onSubmit={handleCreate} className="space-y-4 mt-2">
             <div><label className="text-sm font-medium">Full Name</label><Input value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} required /></div>
@@ -87,7 +92,7 @@ export default function AffiliatesClient({ data }: { data: Affiliate[] }) {
               <Input value={form.code} onChange={e => setForm({ ...form, code: e.target.value.toUpperCase() })} placeholder="JOHNDOE20" required />
               <p className="text-xs text-muted-foreground mt-1">Share link: ...?ref={form.code || "CODE"}</p>
             </div>
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="text-sm font-medium">Commission Type</label>
                 <Select value={form.commissionType} onValueChange={v => setForm({ ...form, commissionType: v ?? form.commissionType })}>
@@ -110,12 +115,12 @@ export default function AffiliatesClient({ data }: { data: Affiliate[] }) {
 
       {/* Edit Dialog */}
       <Dialog open={!!editTarget} onOpenChange={(v) => { if (!v) setEditTarget(null) }}>
-        <DialogContent className="max-w-md">
+        <DialogContent className="max-w-[calc(100%-1rem)] max-h-[90vh] overflow-y-auto">
           <DialogHeader><DialogTitle>Edit Affiliate</DialogTitle></DialogHeader>
           <form onSubmit={handleEdit} className="space-y-4 mt-2">
             <div><label className="text-sm font-medium">Full Name</label><Input value={editForm.name} onChange={e => setEditForm({ ...editForm, name: e.target.value })} required /></div>
             <div><label className="text-sm font-medium">Email</label><Input type="email" value={editForm.email} onChange={e => setEditForm({ ...editForm, email: e.target.value })} required /></div>
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="text-sm font-medium">Commission Type</label>
                 <Select value={editForm.commissionType} onValueChange={v => setEditForm({ ...editForm, commissionType: v ?? editForm.commissionType })}>
@@ -131,11 +136,11 @@ export default function AffiliatesClient({ data }: { data: Affiliate[] }) {
                 <Input type="number" value={editForm.commissionValue} onChange={e => setEditForm({ ...editForm, commissionValue: e.target.value })} />
               </div>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <input type="checkbox" id="isActive" checked={editForm.isActive} onChange={e => setEditForm({ ...editForm, isActive: e.target.checked })} className="rounded" />
               <label htmlFor="isActive" className="text-sm font-medium">Active</label>
             </div>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               <Button type="button" variant="outline" className="flex-1" onClick={() => setEditTarget(null)}>Cancel</Button>
               <Button type="submit" className="flex-1" disabled={saving}>{saving ? "Saving..." : "Save Changes"}</Button>
             </div>
@@ -144,7 +149,7 @@ export default function AffiliatesClient({ data }: { data: Affiliate[] }) {
       </Dialog>
 
       <div className="rounded-md border bg-white">
-        <Table>
+        <Table className="max-md:[&_:is(th,td):nth-child(3)]:hidden max-md:[&_:is(th,td):nth-child(4)]:hidden max-md:[&_:is(th,td):nth-child(5)]:hidden">
           <TableHeader>
             <TableRow>
               <TableHead>Name</TableHead>
@@ -153,12 +158,15 @@ export default function AffiliatesClient({ data }: { data: Affiliate[] }) {
               <TableHead>Clicks</TableHead>
               <TableHead>Conversions</TableHead>
               <TableHead>Earned</TableHead>
+              <TableHead className="hidden md:table-cell">Type</TableHead>
+              <TableHead className="hidden md:table-cell">Wallet</TableHead>
+              <TableHead className="hidden md:table-cell">Coupon</TableHead>
               <TableHead>Status</TableHead>
               <TableHead></TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
-            {data.length === 0 && <TableRow><TableCell colSpan={8} className="text-center text-muted-foreground py-8">No affiliates yet</TableCell></TableRow>}
+            {data.length === 0 && <TableRow><TableCell colSpan={11} className="text-center text-muted-foreground py-8">No affiliates yet</TableCell></TableRow>}
             {data.map(a => (
               <TableRow key={a.id}>
                 <TableCell><div className="font-medium">{a.name}</div><div className="text-xs text-muted-foreground">{a.email}</div></TableCell>
@@ -172,9 +180,19 @@ export default function AffiliatesClient({ data }: { data: Affiliate[] }) {
                 <TableCell className="text-sm">{a._count.clicks}</TableCell>
                 <TableCell className="text-sm">{a._count.conversions}</TableCell>
                 <TableCell className="font-mono text-sm">৳{Number(a.totalEarned).toLocaleString()}</TableCell>
+                <TableCell className="hidden md:table-cell text-sm">{partnerLabel[a.partnerType || "AFFILIATE"] || a.partnerType}</TableCell>
+                <TableCell className="hidden md:table-cell font-mono text-sm">৳{Number(a.walletBalance || 0).toLocaleString()}</TableCell>
+                <TableCell className="hidden md:table-cell">
+                  {a.coupon?.code ? (
+                    <div className="flex items-center gap-1.5">
+                      <code className="bg-muted px-2 py-0.5 rounded text-xs font-bold">{a.coupon.code}</code>
+                      <Button variant="ghost" size="sm" className="h-7 w-7 p-0" aria-label="Copy coupon code" onClick={() => copyCoupon(a.coupon!.code)}><Copy className="h-3.5 w-3.5" /></Button>
+                    </div>
+                  ) : <span className="text-xs text-muted-foreground">—</span>}
+                </TableCell>
                 <TableCell><Badge variant={a.isActive ? "default" : "secondary"}>{a.isActive ? "Active" : "Paused"}</Badge></TableCell>
                 <TableCell>
-                  <div className="flex items-center gap-1">
+                  <div className="flex flex-wrap items-center gap-1">
                     <Button variant="ghost" size="sm" onClick={() => openEdit(a)}><Pencil className="h-4 w-4" /></Button>
                     <Button variant="ghost" size="sm" onClick={() => handleDelete(a.id)}><Trash2 className="h-4 w-4 text-destructive" /></Button>
                   </div>

@@ -9,6 +9,7 @@ const STATUS_COLORS: Record<string, string> = {
   PACKED: "#8b5cf6",
   SHIPPED: "#6366f1",
   DELIVERED: "#22c55e",
+  PARTIALLY_DELIVERED: "#14b8a6",
   CANCELLED: "#ef4444",
   RETURNED: "#f97316",
   DRAFT: "#94a3b8",
@@ -32,7 +33,7 @@ export default function DashboardCharts({
   return (
     <div className="grid gap-6 lg:grid-cols-3">
       {/* Top Products */}
-      <Card className="lg:col-span-1">
+      <Card className="min-w-0 lg:col-span-1">
         <CardHeader className="pb-2">
           <CardTitle className="text-base">Top Products — Last 30 Days</CardTitle>
         </CardHeader>
@@ -57,7 +58,7 @@ export default function DashboardCharts({
       </Card>
 
       {/* Order Status Breakdown */}
-      <Card className="lg:col-span-1">
+      <Card className="min-w-0 lg:col-span-1">
         <CardHeader className="pb-2">
           <CardTitle className="text-base">Order Status — Last 30 Days</CardTitle>
         </CardHeader>
@@ -90,7 +91,7 @@ export default function DashboardCharts({
       </Card>
 
       {/* Payment Method Split */}
-      <Card className="lg:col-span-1">
+      <Card className="min-w-0 lg:col-span-1">
         <CardHeader className="pb-2">
           <CardTitle className="text-base">Payment Methods — Last 30 Days</CardTitle>
         </CardHeader>

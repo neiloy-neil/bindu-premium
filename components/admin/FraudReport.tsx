@@ -75,7 +75,7 @@ export default function FraudReport({
             )}
           </p>
           {!compact && net.couriers.length > 0 && (
-            <div className="overflow-hidden rounded-md border border-bindu-border-grey">
+            <div className="overflow-x-auto rounded-md border border-bindu-border-grey">
               <table className="w-full text-left">
                 <thead className="bg-bindu-light-grey text-[10px] uppercase tracking-wider text-bindu-text-muted">
                   <tr>

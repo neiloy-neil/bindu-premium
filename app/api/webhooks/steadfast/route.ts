@@ -2,79 +2,7 @@ import { NextResponse } from "next/server"
 import { revalidatePath } from "next/cache"
 import crypto from "crypto"
 import prisma from "@/lib/prisma"
-import type { DeliveryStatus, OrderStatus, PaymentStatus } from "@prisma/client"
-import { sendOrderStatusUpdate } from "@/lib/email"
-
-// Map Steadfast courier status to Bindu internal status
-function mapSteadfastStatus(sfStatus: string): {
-  deliveryStatus: DeliveryStatus
-  orderStatus?: OrderStatus
-  paymentStatus?: PaymentStatus
-  notifyCustomer: boolean
-} {
-  const s = sfStatus.toLowerCase().trim()
-
-  switch (s) {
-    case "delivered":
-    case "delivered_approval_pending":
-      return {
-        deliveryStatus: "DELIVERED",
-        orderStatus: "DELIVERED",
-        paymentStatus: "PAID",
-        notifyCustomer: true,
-      }
-
-    case "partial_delivered":
-    case "partial_delivered_approval_pending":
-      return {
-        deliveryStatus: "DELIVERED",
-        orderStatus: "DELIVERED",
-        paymentStatus: "PAID",
-        notifyCustomer: true,
-      }
-
-    case "in_transit":
-    case "accepted":
-    case "picked_up":
-    case "shipped":
-      return {
-        deliveryStatus: "IN_TRANSIT",
-        orderStatus: "SHIPPED",
-        notifyCustomer: false,
-      }
-
-    case "hold":
-      return {
-        deliveryStatus: "IN_TRANSIT",
-        notifyCustomer: false,
-      }
-
-    case "cancelled":
-    case "cancelled_approval_pending":
-      return {
-        deliveryStatus: "RETURNED",
-        orderStatus: "CANCELLED",
-        notifyCustomer: false,
-      }
-
-    case "returned":
-    case "return_approval_pending":
-    case "return_received":
-      return {
-        deliveryStatus: "RETURNED",
-        orderStatus: "RETURNED",
-        notifyCustomer: true,
-      }
-
-    case "pending":
-    case "in_review":
-    default:
-      return {
-        deliveryStatus: "PENDING",
-        notifyCustomer: false,
-      }
-  }
-}
+import { applySteadfastStatus } from "@/lib/steadfastSync"
 
 import { getSteadfastConfig } from "@/lib/steadfast"
 
@@ -170,53 +98,8 @@ export async function POST(req: Request) {
     }
 
     const order = delivery.order
-    const mapped = mapSteadfastStatus(sfStatus)
-
-    // Update Delivery status
-    await prisma.delivery.update({
-      where: { id: delivery.id },
-      data: {
-        status: mapped.deliveryStatus,
-        ...(trackingCode ? { trackingCode } : {}),
-      },
-    })
-
-    // Update Order status if applicable
-    const shouldUpdateOrder = mapped.orderStatus && order.status !== mapped.orderStatus
-    const shouldUpdatePayment = mapped.paymentStatus && order.paymentStatus !== mapped.paymentStatus
-
-    if (shouldUpdateOrder || shouldUpdatePayment) {
-      await prisma.order.update({
-        where: { id: order.id },
-        data: {
-          ...(shouldUpdateOrder ? { status: mapped.orderStatus } : {}),
-          ...(shouldUpdatePayment ? { paymentStatus: mapped.paymentStatus } : {}),
-        },
-      })
-
-      // Log status change
-      await prisma.orderStatusLog.create({
-        data: {
-          orderId: order.id,
-          status: (mapped.orderStatus || order.status) as OrderStatus,
-          note: `Auto-updated via Steadfast Courier webhook: ${sfStatus.toUpperCase()}`,
-        },
-      }).catch(() => {})
-
-      // Send customer notification email if status changed to DELIVERED / RETURNED
-      const customerEmail = order.guestEmail || order.user?.email
-      const customerName = order.shippingName || order.user?.name || "there"
-
-      if (mapped.notifyCustomer && customerEmail && shouldUpdateOrder) {
-        sendOrderStatusUpdate({
-          to: customerEmail,
-          customerName,
-          orderNumber: order.orderNumber,
-          status: mapped.orderStatus!,
-          note: `Courier update from Steadfast: ${sfStatus.replace(/_/g, " ").toUpperCase()}`,
-        }).catch((err) => console.error("[steadfast-webhook] Email notify failed:", err))
-      }
-    }
+    // One shared mapping + idempotent update (lib/steadfastSync); partial deliveries are settled there too
+    const result = await applySteadfastStatus(delivery.id, sfStatus, trackingCode || undefined)
 
     // Automatically purge & revalidate all relevant customer and admin views
     try {
@@ -232,8 +115,8 @@ export async function POST(req: Request) {
       ok: true,
       orderNumber: order.orderNumber,
       consignmentId: delivery.consignmentId,
-      newDeliveryStatus: mapped.deliveryStatus,
-      newOrderStatus: mapped.orderStatus || order.status,
+      newDeliveryStatus: result?.deliveryStatus,
+      newOrderStatus: result?.orderStatus ?? order.status,
     })
   } catch (err: any) {
     console.error("[steadfast-webhook] Processing error:", err)

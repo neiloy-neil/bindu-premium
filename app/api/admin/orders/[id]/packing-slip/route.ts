@@ -1,4 +1,5 @@
 ﻿import { NextRequest, NextResponse } from "next/server"
+import { dhakaParts } from "@/lib/dhaka"
 import { APP_URL } from "@/lib/appUrl"
 import prisma from "@/lib/prisma"
 import { requireAdmin } from "@/lib/adminAuth"
@@ -20,7 +21,8 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
   const storeName = map.store_name || "Bindu Premium"
 
   const date = new Date(order.createdAt)
-  const dateStr = `${date.getDate().toString().padStart(2, "0")}/${(date.getMonth() + 1).toString().padStart(2, "0")}/${date.getFullYear()}`
+  const dp = dhakaParts(date)
+  const dateStr = `${String(dp.day).padStart(2, "0")}/${String(dp.month).padStart(2, "0")}/${dp.year}`
   const total = Number(order.total).toLocaleString("en-BD")
   const siteUrl = APP_URL
   const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=80x80&data=${encodeURIComponent(`${siteUrl}/track?order=${order.orderNumber}`)}`

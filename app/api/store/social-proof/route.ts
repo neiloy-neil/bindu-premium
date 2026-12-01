@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server"
+import { dhakaStartOfDay } from "@/lib/dhaka"
 import prisma from "@/lib/prisma"
 import { unstable_cache } from "next/cache"
 
@@ -24,7 +25,7 @@ const getCachedSocialProof = unstable_cache(
 
     let soldToday = 0
     if (productId) {
-      const todayStart = new Date(); todayStart.setHours(0, 0, 0, 0)
+      const todayStart = dhakaStartOfDay()
       const agg = await prisma.orderItem.aggregate({
         where: { productId, order: { createdAt: { gte: todayStart }, status: { notIn: ["CANCELLED"] } } },
         _sum: { quantity: true },

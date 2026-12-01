@@ -1,8 +1,8 @@
 "use client"
 
 import { useState } from "react"
+import { formatDate, formatDateTime } from "@/lib/dhaka"
 import { useRouter } from "next/navigation"
-import { format } from "date-fns"
 import { toast } from "sonner"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Button } from "@/components/ui/button"
@@ -235,6 +235,16 @@ export function CouponClient({ data, categories }: { data: Coupon[]; categories:
     else toast.error("Failed to delete coupon")
   }
 
+  // The storefront has no ?coupon= URL handler, so a link would not apply the code; copy the plain code instead.
+  const handleCopy = async (code: string) => {
+    try {
+      await navigator.clipboard.writeText(code)
+      toast.success(`Copied "${code}"`)
+    } catch {
+      toast.error("Could not copy")
+    }
+  }
+
   const mode = form.mode
   const showDiscountValue = mode !== "BOGO" && mode !== "FREE_SHIPPING"
   const showDiscountType = mode === "CATEGORY" || mode === "MIN_ITEMS"
@@ -243,7 +253,7 @@ export function CouponClient({ data, categories }: { data: Coupon[]; categories:
     <div className="space-y-4">
       <Dialog open={isDialogOpen} onOpenChange={(open) => { setIsDialogOpen(open); if (!open) resetForm() }}>
         <DialogTrigger render={<Button onClick={openCreate}>Create Coupon</Button>} />
-        <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
+        <DialogContent className="max-w-[calc(100%-1rem)] max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>{editingId ? "Edit Coupon" : "Create New Coupon"}</DialogTitle>
           </DialogHeader>
@@ -284,7 +294,7 @@ export function CouponClient({ data, categories }: { data: Coupon[]; categories:
 
             {/* BOGO fields */}
             {mode === "BOGO" && (
-              <div className="grid grid-cols-2 gap-3 p-3 bg-neutral-50 rounded-lg border">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3 bg-neutral-50 rounded-lg border">
                 <div>
                   <label className="text-xs font-medium">Buy Qty (X)</label>
                   <Input type="number" min="1" value={form.buyQty} onChange={e => set("buyQty", e.target.value)} />
@@ -369,7 +379,7 @@ export function CouponClient({ data, categories }: { data: Coupon[]; categories:
       </Dialog>
 
       <div className="rounded-md border bg-white dark:bg-neutral-950">
-        <Table>
+        <Table className="max-md:[&_:is(th,td):nth-child(2)]:hidden max-md:[&_:is(th,td):nth-child(4)]:hidden max-md:[&_:is(th,td):nth-child(6)]:hidden">
           <TableHeader>
             <TableRow>
               <TableHead>Code</TableHead>
@@ -403,16 +413,19 @@ export function CouponClient({ data, categories }: { data: Coupon[]; categories:
                   </TableCell>
                   <TableCell>{coupon.minOrderAmount ? `৳${coupon.minOrderAmount}` : "—"}</TableCell>
                   <TableCell>{coupon.usedCount} / {coupon.maxUses || "∞"}</TableCell>
-                  <TableCell>{coupon.expiresAt ? format(new Date(coupon.expiresAt), "MMM d, yyyy") : "Never"}</TableCell>
+                  <TableCell>{coupon.expiresAt ? formatDate(coupon.expiresAt) : "Never"}</TableCell>
                   <TableCell>
                     <Badge variant={coupon.isActive ? "default" : "secondary"}>{coupon.isActive ? "Active" : "Inactive"}</Badge>
                   </TableCell>
-                  <TableCell className="text-right space-x-2">
+                  <TableCell className="text-right">
+                    <div className="flex flex-wrap justify-end gap-2">
+                    <Button variant="outline" size="sm" onClick={() => handleCopy(coupon.code)}>Copy code</Button>
                     <Button variant="outline" size="sm" onClick={() => openEdit(coupon)}>Edit</Button>
                     <Button variant="outline" size="sm" onClick={() => handleToggle(coupon.id, coupon.isActive)}>
                       {coupon.isActive ? "Disable" : "Enable"}
                     </Button>
                     <Button variant="destructive" size="sm" onClick={() => handleDelete(coupon.id, coupon.code)}>Delete</Button>
+                    </div>
                   </TableCell>
                 </TableRow>
               ))

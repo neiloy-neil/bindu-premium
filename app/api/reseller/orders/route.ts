@@ -1,9 +1,10 @@
 import { NextResponse } from "next/server"
+import { dhakaDate } from "@/lib/dhaka"
 import prisma from "@/lib/prisma"
 import { auth } from "@/lib/auth"
 
 function generateOrderNumber() {
-  const date = new Date().toISOString().slice(0, 10).replace(/-/g, "")
+  const date = dhakaDate().replace(/-/g, "")
   const rand = Math.floor(1000 + Math.random() * 9000)
   return `RS-${date}-${rand}`
 }

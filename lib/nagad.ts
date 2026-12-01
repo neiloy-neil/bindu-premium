@@ -1,4 +1,5 @@
 import crypto from 'crypto';
+import { dhakaParts } from "@/lib/dhaka"
 import { APP_URL } from "@/lib/appUrl"
 
 const merchantId = process.env.NAGAD_MERCHANT_ID || '';
@@ -10,7 +11,8 @@ const baseUrl = process.env.NAGAD_BASE_URL || 'http://sandbox.mynagad.com:10080'
 function getFormattedDateTime(): string {
   const now = new Date();
   const pad = (n: number) => n.toString().padStart(2, '0');
-  return `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
+  const p = dhakaParts(now)
+  return `${p.year}${pad(p.month)}${pad(p.day)}${pad(p.hour)}${pad(p.minute)}${pad(p.second)}`;
 }
 
 function generateRandomString(length = 20): string {

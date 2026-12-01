@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server"
+import { parseDhaka } from "@/lib/dhaka"
 import prisma from "@/lib/prisma"
 import { requireAdmin } from "@/lib/adminAuth"
 
@@ -25,8 +26,8 @@ export async function POST(req: Request) {
         thresholdQty: thresholdQty ? Number(thresholdQty) : null,
         thresholdAmt: thresholdAmt ? Number(thresholdAmt) : null,
         discountPct: Number(discountPct),
-        startsAt: startsAt ? new Date(startsAt) : null,
-        endsAt: endsAt ? new Date(endsAt) : null,
+        startsAt: startsAt ? parseDhaka(startsAt) : null,
+        endsAt: endsAt ? parseDhaka(endsAt) : null,
       },
     })
     return NextResponse.json({ discount }, { status: 201 })

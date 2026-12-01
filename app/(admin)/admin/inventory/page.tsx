@@ -1,4 +1,5 @@
 import prisma from "@/lib/prisma"
+import { LOW_STOCK_MAX } from "@/lib/salesMetrics"
 import { InventoryClient } from "./InventoryClient"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Bell } from "lucide-react"
@@ -7,10 +8,11 @@ import PageHeader from "@/components/admin/PageHeader"
 export default async function InventoryPage({
   searchParams,
 }: {
-  searchParams: { category?: string; stock?: string }
+  searchParams: Promise<{ category?: string; stock?: string }>
 }) {
-  const categoryId = searchParams.category
-  const stockStatus = searchParams.stock
+  const sp = await searchParams
+  const categoryId = sp.category
+  const stockStatus = sp.stock
 
   const where: any = {}
   if (categoryId) {
@@ -19,8 +21,8 @@ export default async function InventoryPage({
     }
   }
   if (stockStatus) {
-    if (stockStatus === "in_stock") where.stock = { gte: 5 }
-    else if (stockStatus === "low_stock") where.stock = { gt: 0, lt: 5 }
+    if (stockStatus === "in_stock") where.stock = { gt: LOW_STOCK_MAX }
+    else if (stockStatus === "low_stock") where.stock = { gt: 0, lte: LOW_STOCK_MAX }
     else if (stockStatus === "out_of_stock") where.stock = 0
   }
 
@@ -37,7 +39,7 @@ export default async function InventoryPage({
   })
 
   const lowStockCount = await prisma.productVariant.count({
-    where: { stock: { lt: 5 } },
+    where: { stock: { gt: 0, lte: LOW_STOCK_MAX } },
   })
 
   const categories = await prisma.category.findMany()
@@ -56,6 +58,11 @@ export default async function InventoryPage({
     color: v.color,
     sku: v.sku,
     stock: v.stock,
+    productId: v.productId,
+    basePrice: Number(v.product.price),
+    price: v.price != null ? Number(v.price) : Number(v.product.price),
+    costPrice: Number(v.costPrice ?? 0),
+    comparePrice: v.comparePrice != null ? Number(v.comparePrice) : null,
   }))
 
   return (
@@ -78,7 +85,7 @@ export default async function InventoryPage({
           <CardContent>
             <div className="divide-y text-sm">
               {stockAlerts.map((a) => (
-                <div key={a.id} className="py-3 flex items-center justify-between">
+                <div key={a.id} className="py-3 flex flex-wrap gap-2 items-center justify-between">
                   <div>
                     <p className="font-medium">{a.variant.product.name}</p>
                     <p className="text-muted-foreground text-xs">{a.variant.size} / {a.variant.color}</p>

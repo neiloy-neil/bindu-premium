@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server"
+import { dhakaDate, parseDhaka } from "@/lib/dhaka"
 import prisma from "@/lib/prisma"
 import { requireAdmin } from "@/lib/auth"
+import { fetchSaleRows } from "@/lib/salesMetrics"
 
 function toCSV(rows: Record<string, any>[]): string {
   if (!rows.length) return ""
@@ -25,8 +27,8 @@ export async function GET(req: NextRequest) {
 
   const dateFilter = from || to ? {
     createdAt: {
-      ...(from ? { gte: new Date(from) } : {}),
-      ...(to ? { lte: new Date(to) } : {}),
+      ...(from ? { gte: parseDhaka(from) } : {}),
+      ...(to ? { lte: parseDhaka(to, { endOfDay: true }) } : {}),
     },
   } : {}
 
@@ -34,6 +36,7 @@ export async function GET(req: NextRequest) {
   let filename = ""
 
   if (type === "orders") {
+    const saleById = new Map((await fetchSaleRows()).map((s) => [s.id, s]))
     const orders = await prisma.order.findMany({
       where: dateFilter,
       include: {
@@ -44,7 +47,7 @@ export async function GET(req: NextRequest) {
     })
     const rows = orders.map(o => ({
       orderNumber: o.orderNumber,
-      date: o.createdAt.toISOString().split("T")[0],
+      date: dhakaDate(o.createdAt),
       status: o.status,
       paymentMethod: o.paymentMethod,
       paymentStatus: o.paymentStatus,
@@ -58,17 +61,18 @@ export async function GET(req: NextRequest) {
       discount: Number(o.discount),
       shippingCharge: Number(o.shippingCharge),
       total: Number(o.total),
+      // Counted in reports (0 for draft / cancelled / returned; kept items only for partial deliveries)
+      revenue: Math.round(saleById.get(o.id)?.revenue ?? 0),
       items: o.items.map(i => `${i.productName} x${i.quantity} (${i.size}/${i.color}) @৳${Number(i.price)}`).join(" | "),
     }))
     csv = toCSV(rows)
     filename = `orders-${Date.now()}.csv`
   } else if (type === "customers") {
+    // Same revenue definition as every admin report: drafts, cancelled and returned orders excluded
+    const saleById = new Map((await fetchSaleRows()).map((s) => [s.id, s]))
     const customers = await prisma.user.findMany({
       where: { role: "CUSTOMER", ...dateFilter },
-      include: {
-        orders: { select: { total: true, createdAt: true } },
-        _count: { select: { orders: true } },
-      },
+      include: { orders: { select: { id: true, createdAt: true } } },
       orderBy: { createdAt: "desc" },
     })
     const rows = customers.map(c => ({
@@ -76,10 +80,10 @@ export async function GET(req: NextRequest) {
       name: c.name || "",
       email: c.email,
       phone: c.phone || "",
-      joined: c.createdAt.toISOString().split("T")[0],
-      totalOrders: c._count.orders,
-      ltv: c.orders.reduce((sum, o) => sum + Number(o.total), 0).toFixed(2),
-      lastOrder: c.orders.length ? c.orders.sort((a, b) => +b.createdAt - +a.createdAt)[0].createdAt.toISOString().split("T")[0] : "",
+      joined: dhakaDate(c.createdAt),
+      totalOrders: c.orders.filter((o) => saleById.has(o.id) && !saleById.get(o.id)!.isExchange).length,
+      ltv: c.orders.reduce((sum, o) => sum + (saleById.get(o.id)?.revenue ?? 0), 0).toFixed(2),
+      lastOrder: c.orders.length ? dhakaDate(c.orders.sort((a, b) => +b.createdAt - +a.createdAt)[0].createdAt) : "",
     }))
     csv = toCSV(rows)
     filename = `customers-${Date.now()}.csv`

@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useRef, useCallback } from "react"
+import { dhakaDateTimeInput, parseDhaka } from "@/lib/dhaka"
 import { useForm, useFieldArray } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { z } from "zod"
@@ -25,6 +26,7 @@ const productSchema = z.object({
   metaTitle: z.string().optional(),
   metaDescription: z.string().optional(),
   ogImage: z.string().optional(),
+  sizeChartImage: z.string().optional(),
   variants: z.array(z.object({
     size: z.string().min(1),
     color: z.string().min(1),
@@ -109,18 +111,15 @@ export default function ProductForm({ initialData, categories }: { initialData?:
       metaTitle: initialData.metaTitle || "",
       metaDescription: initialData.metaDescription || "",
       ogImage: initialData.ogImage || "",
-      // Convert UTC ISO → local datetime string so datetime-local input shows correct time
+      sizeChartImage: initialData.sizeChartImage || "",
+      // Convert UTC ISO → Dhaka datetime string so the datetime-local input shows Dhaka time
       releaseAt: initialData.releaseAt
-        ? (() => {
-            const d = new Date(initialData.releaseAt)
-            const pad = (n: number) => String(n).padStart(2, "0")
-            return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
-          })()
+        ? dhakaDateTimeInput(initialData.releaseAt)
         : null,
     } : {
       name: "", slug: "", description: "", categoryId: "", price: 0,
       tags: "", isActive: true, isFeatured: false, releaseAt: null,
-      metaTitle: "", metaDescription: "", ogImage: "",
+      metaTitle: "", metaDescription: "", ogImage: "", sizeChartImage: "",
       variants: [{ size: "M", color: "Black", sku: "", stock: 0 }]
     }
   })
@@ -148,8 +147,9 @@ export default function ProductForm({ initialData, categories }: { initialData?:
         metaTitle: data.metaTitle || null,
         metaDescription: data.metaDescription || null,
         ogImage: data.ogImage || null,
+        sizeChartImage: data.sizeChartImage || null,
         // Convert local datetime string → UTC ISO so server stores the correct time
-        releaseAt: data.releaseAt ? new Date(data.releaseAt).toISOString() : null,
+        releaseAt: data.releaseAt ? parseDhaka(data.releaseAt).toISOString() : null,
         images
       }
 
@@ -178,7 +178,7 @@ export default function ProductForm({ initialData, categories }: { initialData?:
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap gap-2 items-center justify-between">
         <h2 className="text-2xl font-bold tracking-tight">{initialData ? "Edit Product" : "Add Product"}</h2>
         <Button type="submit" disabled={loading}>
           {loading ? "Saving..." : "Save Product"}
@@ -210,7 +210,7 @@ export default function ProductForm({ initialData, categories }: { initialData?:
             <CardHeader><CardTitle>Variants (Size & Color)</CardTitle></CardHeader>
             <CardContent className="space-y-4">
               {variantFields.map((field, index) => (
-                <div key={field.id} className="grid grid-cols-9 gap-2 items-end">
+                <div key={field.id} className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-9 gap-2 items-end">
                   <div className="col-span-1 space-y-1">
                     <label className="text-xs">Size</label>
                     <input {...register(`variants.${index}.size`)} className="w-full rounded border px-2 py-1 text-sm" placeholder="M" />
@@ -257,7 +257,7 @@ export default function ProductForm({ initialData, categories }: { initialData?:
             <CardHeader><CardTitle>SEO</CardTitle></CardHeader>
             <CardContent className="space-y-4">
               <div className="space-y-2">
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap gap-2 items-center justify-between">
                   <label className="text-sm font-medium">Meta Title</label>
                   <span className={`text-xs ${watchMetaTitle.length > 60 ? "text-red-500" : "text-muted-foreground"}`}>{watchMetaTitle.length}/60</span>
                 </div>
@@ -269,7 +269,7 @@ export default function ProductForm({ initialData, categories }: { initialData?:
                 />
               </div>
               <div className="space-y-2">
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap gap-2 items-center justify-between">
                   <label className="text-sm font-medium">Meta Description</label>
                   <span className={`text-xs ${watchMetaDesc.length > 160 ? "text-red-500" : "text-muted-foreground"}`}>{watchMetaDesc.length}/160</span>
                 </div>
@@ -287,6 +287,14 @@ export default function ProductForm({ initialData, categories }: { initialData?:
                   value={watch("ogImage") || ""}
                   onChange={(url) => setValue("ogImage", url)}
                   placeholder="Click or drag to upload OG image"
+                />
+              </div>
+              <div className="space-y-2">
+                <label className="text-sm font-medium">Size chart image <span className="text-xs font-normal text-muted-foreground">(optional – shown on the product page instead of the general size guide)</span></label>
+                <ImageUploadInput
+                  value={watch("sizeChartImage") || ""}
+                  onChange={(url) => setValue("sizeChartImage", url)}
+                  placeholder="Click or drag to upload size chart"
                 />
               </div>
             </CardContent>
@@ -325,7 +333,7 @@ export default function ProductForm({ initialData, categories }: { initialData?:
           <Card>
             <CardHeader><CardTitle>Status</CardTitle></CardHeader>
             <CardContent className="space-y-4">
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <input type="checkbox" id="isActive" {...register("isActive")} />
                 <label htmlFor="isActive" className="text-sm font-medium cursor-pointer">Active</label>
               </div>
@@ -392,7 +400,7 @@ export default function ProductForm({ initialData, categories }: { initialData?:
 
               {/* Image/Video previews — drag to reorder */}
               {images.length > 0 && (
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   {images.map((img, i) => (
                     <div
                       key={i}

@@ -173,8 +173,8 @@ export function LoyaltyClient({
     <div className="space-y-6">
       {/* Tier Summary KPI Grid */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <Card className="border-neutral-200 dark:border-neutral-800 bg-linear-to-br from-neutral-900 to-neutral-950 text-white shadow-xs">
-          <CardContent className="p-5 flex items-center justify-between">
+        <Card className="min-w-0 border-neutral-200 dark:border-neutral-800 bg-linear-to-br from-neutral-900 to-neutral-950 text-white shadow-xs">
+          <CardContent className="p-5 flex flex-wrap gap-2 items-center justify-between">
             <div>
               <span className="text-[10px] font-black uppercase tracking-widest text-amber-400 flex items-center gap-1">
                 <Crown className="w-3.5 h-3.5" /> Tier 3 · Gold Flagship
@@ -190,8 +190,8 @@ export function LoyaltyClient({
           </CardContent>
         </Card>
 
-        <Card className="border-neutral-200 dark:border-neutral-800 bg-linear-to-br from-slate-800 to-slate-900 text-white shadow-xs">
-          <CardContent className="p-5 flex items-center justify-between">
+        <Card className="min-w-0 border-neutral-200 dark:border-neutral-800 bg-linear-to-br from-slate-800 to-slate-900 text-white shadow-xs">
+          <CardContent className="p-5 flex flex-wrap gap-2 items-center justify-between">
             <div>
               <span className="text-[10px] font-black uppercase tracking-widest text-slate-300 flex items-center gap-1">
                 <Award className="w-3.5 h-3.5 text-slate-300" /> Tier 2 · Silver Arc
@@ -207,8 +207,8 @@ export function LoyaltyClient({
           </CardContent>
         </Card>
 
-        <Card className="border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 shadow-xs">
-          <CardContent className="p-5 flex items-center justify-between">
+        <Card className="min-w-0 border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 shadow-xs">
+          <CardContent className="p-5 flex flex-wrap gap-2 items-center justify-between">
             <div>
               <span className="text-[10px] font-black uppercase tracking-widest text-neutral-500 flex items-center gap-1">
                 <Gift className="w-3.5 h-3.5" /> Tier 1 · Arc Member
@@ -226,7 +226,7 @@ export function LoyaltyClient({
       </div>
 
       {/* Settings Configuration Card */}
-      <Card className="border-neutral-200 dark:border-neutral-800">
+      <Card className="min-w-0 border-neutral-200 dark:border-neutral-800">
         <CardHeader className="pb-4">
           <CardTitle className="text-base flex items-center gap-2">
             <Sliders className="w-4 h-4 text-amber-600" />
@@ -303,7 +303,7 @@ export function LoyaltyClient({
       </Card>
 
       {/* Customer VIP Loyalty Table */}
-      <Card className="border-neutral-200 dark:border-neutral-800">
+      <Card className="min-w-0 border-neutral-200 dark:border-neutral-800">
         <CardHeader className="pb-4">
           <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
             <div>
@@ -340,7 +340,7 @@ export function LoyaltyClient({
 
         <CardContent>
           <div className="rounded-md border border-neutral-200 dark:border-neutral-800 overflow-hidden">
-            <Table>
+            <Table className="max-md:[&_:is(th,td):nth-child(3)]:hidden max-md:[&_:is(th,td):nth-child(5)]:hidden max-md:[&_:is(th,td):nth-child(6)]:hidden">
               <TableHeader className="bg-neutral-50 dark:bg-neutral-900">
                 <TableRow>
                   <TableHead className="text-xs uppercase font-bold">Customer</TableHead>
@@ -436,7 +436,7 @@ export function LoyaltyClient({
 
       {/* Adjust Points Modal */}
       <Dialog open={!!adjustTargetUser} onOpenChange={(open) => !open && setAdjustTargetUser(null)}>
-        <DialogContent className="max-w-md">
+        <DialogContent className="max-w-[calc(100%-1rem)] max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="text-base font-bold">Manual Points Adjustment</DialogTitle>
             <DialogDescription className="text-xs">
@@ -485,7 +485,7 @@ export function LoyaltyClient({
               />
             </div>
 
-            <div className="flex justify-end gap-2 pt-3 border-t">
+            <div className="flex flex-wrap justify-end gap-2 pt-3 border-t">
               <Button type="button" variant="outline" onClick={() => setAdjustTargetUser(null)}>
                 Cancel
               </Button>
@@ -499,7 +499,7 @@ export function LoyaltyClient({
 
       {/* Tier Override Modal */}
       <Dialog open={!!tierOverrideUser} onOpenChange={(open) => !open && setTierOverrideUser(null)}>
-        <DialogContent className="max-w-md">
+        <DialogContent className="max-w-[calc(100%-1rem)] max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="text-base font-bold flex items-center gap-2">
               <Crown className="w-4 h-4 text-amber-600" />
@@ -562,7 +562,7 @@ export function LoyaltyClient({
               </label>
             </div>
 
-            <div className="flex justify-end gap-2 pt-3 border-t">
+            <div className="flex flex-wrap justify-end gap-2 pt-3 border-t">
               <Button type="button" variant="outline" onClick={() => setTierOverrideUser(null)}>
                 Cancel
               </Button>

@@ -1,3 +1,5 @@
+import { retryPendingPartials } from "@/lib/partialDelivery"
+import { LOW_STOCK_MAX } from "@/lib/salesMetrics"
 import { NextRequest, NextResponse } from "next/server"
 import prisma from "@/lib/prisma"
 import { requireAdmin } from "@/lib/adminAuth"
@@ -21,10 +23,12 @@ export async function GET(request: NextRequest) {
   const type = (searchParams.get("type") as NotificationType) || "ORDER_CONFIRMED"
 
   await raiseExchangeReminders()
+  // Settle partial deliveries whose Steadfast payout has appeared (throttled to ~30 min).
+  retryPendingPartials().catch(() => {})
 
   const [pendingOrders, lowStock, pendingReturns, notifications] = await Promise.all([
     prisma.order.count({ where: { status: { in: ["PENDING", "CONFIRMED"] } } }),
-    prisma.productVariant.count({ where: { stock: { lte: 5, gt: 0 } } }),
+    prisma.productVariant.count({ where: { stock: { lte: LOW_STOCK_MAX, gt: 0 } } }),
     prisma.returnRequest.count({ where: { status: "PENDING" } }),
     prisma.adminNotification.findMany({ orderBy: { createdAt: "desc" }, take: 30 }),
   ])

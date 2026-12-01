@@ -138,7 +138,7 @@ export default function ResellersClient({ data, currentSearch }: { data: Reselle
         />
       </form>
 
-      <Table>
+      <Table className="max-md:[&_:is(th,td):nth-child(4)]:hidden max-md:[&_:is(th,td):nth-child(5)]:hidden max-md:[&_:is(th,td):nth-child(7)]:hidden">
         <TableHeader>
           <TableRow>
             <TableHead className="w-8" />
@@ -236,20 +236,20 @@ export default function ResellersClient({ data, currentSearch }: { data: Reselle
                           )}
                         </div>
                         <dl className="text-sm space-y-1.5 min-w-56">
-                          <div className="flex justify-between gap-4">
+                          <div className="flex flex-wrap justify-between gap-4">
                             <dt className="text-muted-foreground">Payout method</dt>
                             <dd>{r.payoutMethod || "—"}</dd>
                           </div>
-                          <div className="flex justify-between gap-4">
+                          <div className="flex flex-wrap justify-between gap-4">
                             <dt className="text-muted-foreground">Payout number</dt>
                             <dd className="font-mono">{r.payoutNumber || "—"}</dd>
                           </div>
-                          <div className="flex justify-between gap-4">
+                          <div className="flex flex-wrap justify-between gap-4">
                             <dt className="text-muted-foreground">Withdrawals</dt>
                             <dd>{r.payoutCount}</dd>
                           </div>
                           {r.facebookPage && (
-                            <div className="flex justify-between gap-4">
+                            <div className="flex flex-wrap justify-between gap-4">
                               <dt className="text-muted-foreground">Facebook</dt>
                               <dd className="truncate max-w-40">{r.facebookPage}</dd>
                             </div>

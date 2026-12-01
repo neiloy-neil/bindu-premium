@@ -96,7 +96,7 @@ export default function LocationsClient({ data }: { data: Location[] }) {
                 <TableCell className="text-sm">{l._count?.stock ?? 0}</TableCell>
                 <TableCell><Badge variant={l.isActive ? "default" : "secondary"}>{l.isActive ? "Active" : "Inactive"}</Badge></TableCell>
                 <TableCell className="text-right">
-                  <div className="flex justify-end gap-1">
+                  <div className="flex flex-wrap justify-end gap-1">
                     <Button size="sm" variant="ghost" onClick={() => openEdit(l)}><Pencil className="w-4 h-4" /></Button>
                     <Button size="sm" variant="ghost" className="text-destructive" onClick={() => handleDelete(l.id)}><Trash2 className="w-4 h-4" /></Button>
                   </div>

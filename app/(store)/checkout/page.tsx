@@ -2,6 +2,8 @@ import CheckoutForm from "@/components/store/CheckoutForm"
 import { ShieldCheck } from "lucide-react"
 import prisma from "@/lib/prisma"
 import { auth } from "@/lib/auth"
+import { isBkashConfigured } from "@/lib/bkash"
+import TrackCheckoutStart from "@/components/store/TrackCheckoutStart"
 
 export default async function CheckoutPage() {
   const session = await auth()
@@ -10,7 +12,7 @@ export default async function CheckoutPage() {
 
   const [settings, checkoutFields, loyaltyData, creditData, shippingZones] = await Promise.all([
     prisma.setting.findMany({
-      where: { key: { in: ["free_shipping_above", "shipping_charge", "enabled_payment_methods", "tax_enabled", "tax_rate", "tax_label", "gift_wrap_enabled", "gift_wrap_charge", "loyalty_points_per_taka", "points_redemption_rate"] } },
+      where: { key: { in: ["free_shipping_above", "shipping_charge", "enabled_payment_methods", "tax_enabled", "tax_rate", "tax_label", "gift_wrap_enabled", "gift_wrap_charge", "loyalty_points_per_taka", "points_redemption_rate", "bkash_merchant_number", "nagad_merchant_number"] } },
     }).catch(() => []),
     prisma.checkoutField.findMany({ where: { isActive: true }, orderBy: { sortOrder: "asc" } }).catch(() => []),
     userId ? prisma.loyaltyPoint.aggregate({ where: { userId }, _sum: { points: true } }).catch(() => null) : null,
@@ -21,9 +23,20 @@ export default async function CheckoutPage() {
   const map = Object.fromEntries(settings.map((s) => [s.key, s.value]))
   const freeShippingThreshold = map.free_shipping_above ? Number(map.free_shipping_above) : null
   const shippingChargeAmount = Number(map.shipping_charge || 60)
-  const enabledMethods = map.enabled_payment_methods
+  const bkashMerchantNumber = (map.bkash_merchant_number || "").trim()
+  const nagadMerchantNumber = (map.nagad_merchant_number || "").trim()
+  const hasBkashGateway = await isBkashConfigured().catch(() => false)
+  const nagadId = process.env.NAGAD_MERCHANT_ID
+  const hasNagadGateway = !!(nagadId && !nagadId.includes("your_nagad"))
+  const configuredMethods = map.enabled_payment_methods
     ? map.enabled_payment_methods.split(",").map((s) => s.trim())
     : ["COD", "BKASH", "NAGAD"]
+  // A wallet method needs either a live gateway or a manual merchant number; otherwise hide it.
+  const enabledMethods = configuredMethods.filter((m) => {
+    if (m === "BKASH") return hasBkashGateway || !!bkashMerchantNumber
+    if (m === "NAGAD") return hasNagadGateway || !!nagadMerchantNumber
+    return true
+  })
   const taxEnabled = map.tax_enabled === "true"
   const taxRate = Number(map.tax_rate || 0)
   const taxLabel = map.tax_label || "VAT"
@@ -50,7 +63,12 @@ export default async function CheckoutPage() {
           </p>
         </div>
 
+        <TrackCheckoutStart />
         <CheckoutForm
+          bkashMerchantNumber={bkashMerchantNumber}
+          nagadMerchantNumber={nagadMerchantNumber}
+          hasBkashGateway={hasBkashGateway}
+          hasNagadGateway={hasNagadGateway}
           freeShippingThreshold={freeShippingThreshold}
           shippingChargeAmount={shippingChargeAmount}
           shippingZones={shippingZones.map(z => ({ districts: z.districts, charge: Number(z.charge), freeShippingAbove: z.freeShippingAbove ? Number(z.freeShippingAbove) : null }))}

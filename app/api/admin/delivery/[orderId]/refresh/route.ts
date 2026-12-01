@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server"
 import prisma from "@/lib/prisma"
 import { requireAdmin } from "@/lib/adminAuth"
-import { getSteadfastConfig, checkStatusByConsignmentId, mapSteadfastStatus } from "@/lib/steadfast"
+import { getSteadfastConfig, checkStatusByConsignmentId } from "@/lib/steadfast"
+import { applySteadfastStatus } from "@/lib/steadfastSync"
 
 export async function POST(
   request: Request,
@@ -19,19 +20,9 @@ export async function POST(
     if (delivery.courier === "STEADFAST" && delivery.consignmentId) {
       const config = await getSteadfastConfig()
       const sfStatus = await checkStatusByConsignmentId(delivery.consignmentId, config)
-      const newStatus = mapSteadfastStatus(sfStatus)
-
-      const updated = await prisma.delivery.update({
-        where: { id: delivery.id },
-        data: { status: newStatus },
-      })
-
-      // Sync order status on final states
-      if (newStatus === "DELIVERED") {
-        await prisma.order.update({ where: { id: orderId }, data: { status: "DELIVERED" } })
-      } else if (newStatus === "RETURNED") {
-        await prisma.order.update({ where: { id: orderId }, data: { status: "CANCELLED" } })
-      }
+      // Same mapping as the webhook (lib/steadfastSync): partials settle, returns stay RETURNED, etc.
+      await applySteadfastStatus(delivery.id, sfStatus)
+      const updated = await prisma.delivery.findUnique({ where: { id: delivery.id } })
 
       return NextResponse.json({ delivery: updated, steadfastStatus: sfStatus })
     }

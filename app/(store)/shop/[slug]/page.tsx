@@ -1,4 +1,5 @@
 import { APP_URL } from "@/lib/appUrl"
+import { dhakaDate } from "@/lib/dhaka"
 import prisma from "@/lib/prisma"
 import { serialize } from "@/lib/utils"
 import { notFound } from "next/navigation"
@@ -23,6 +24,7 @@ import { RecentlyViewed } from "@/components/store/RecentlyViewed"
 import FrequentlyBoughtTogether from "@/components/store/FrequentlyBoughtTogether"
 import ViewContentTracker from "@/components/store/ViewContentTracker"
 import DeliveryEstimate from "@/components/store/DeliveryEstimate"
+import SizeChartImageButton from "@/components/store/SizeChartImageButton"
 import ViewingCounter from "@/components/store/ViewingCounter"
 import FabricInspector from "@/components/store/FabricInspector"
 import CompleteTheLookPDP from "@/components/store/CompleteTheLookPDP"
@@ -88,7 +90,10 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 
   if (!product) return { title: "Product Not Found" }
 
-  const image = (product as any).ogImage || product.images[0]?.url
+  const rawImage = (product as any).ogImage || product.images[0]?.url
+  const image = rawImage
+    ? `${APP_URL}/api/og?title=${encodeURIComponent(product.name)}&price=${encodeURIComponent(String(Number(product.price)))}&image=${encodeURIComponent(rawImage)}`
+    : undefined
   const title = (product as any).metaTitle || `${product.name} | Bindu Premium Bangladesh`
   const description = (product as any).metaDescription || product.description?.slice(0, 160) || `Shop ${product.name} at Bindu Premium. Premium graphic tees, fast delivery across Bangladesh.`
 
@@ -155,7 +160,7 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
         },
         author: { "@type": "Person", name: r.user?.name || "Verified Buyer" },
         reviewBody: r.comment || "",
-        datePublished: r.createdAt.toISOString().split("T")[0],
+        datePublished: dhakaDate(r.createdAt),
       })),
     }),
     offers: {
@@ -284,6 +289,9 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
                 flashSale={flashSale ? serialize(flashSale) : null}
                 releaseAt={product.releaseAt ? new Date(product.releaseAt).toISOString() : null}
               />
+              {(product as any).sizeChartImage && (
+                <SizeChartImageButton src={(product as any).sizeChartImage} name={product.name} />
+              )}
             </div>
 
             {/* Product Add-ons */}

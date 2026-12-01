@@ -37,10 +37,10 @@ export default async function PurchaseOrdersPage() {
               <TableRow>
                 <TableHead>PO Number</TableHead>
                 <TableHead>Supplier</TableHead>
-                <TableHead>Items</TableHead>
+                <TableHead className="hidden sm:table-cell">Items</TableHead>
                 <TableHead>Total Cost</TableHead>
                 <TableHead>Status</TableHead>
-                <TableHead>Date</TableHead>
+                <TableHead className="hidden md:table-cell">Date</TableHead>
                 <TableHead className="text-right">Action</TableHead>
               </TableRow>
             </TableHeader>
@@ -55,13 +55,13 @@ export default async function PurchaseOrdersPage() {
                 purchaseOrders.map((po) => (
                   <TableRow key={po.id}>
                     <TableCell className="font-mono text-xs font-medium">{po.poNumber}</TableCell>
-                    <TableCell>{po.supplier.name}</TableCell>
-                    <TableCell>{po.items.length}</TableCell>
+                    <TableCell className="max-w-[120px] sm:max-w-none truncate">{po.supplier.name}</TableCell>
+                    <TableCell className="hidden sm:table-cell">{po.items.length}</TableCell>
                     <TableCell className="font-mono">৳{Number(po.totalCost).toLocaleString()}</TableCell>
                     <TableCell>
                       <Badge variant="outline" className={STATUS_COLORS[po.status]}>{po.status}</Badge>
                     </TableCell>
-                    <TableCell>{new Date(po.createdAt).toLocaleDateString("en-BD")}</TableCell>
+                    <TableCell className="hidden md:table-cell">{new Date(po.createdAt).toLocaleDateString("en-BD")}</TableCell>
                     <TableCell className="text-right">
                       <Link href={`/admin/purchase-orders/${po.id}`}>
                         <Button variant="ghost" size="icon"><Eye className="h-4 w-4" /></Button>

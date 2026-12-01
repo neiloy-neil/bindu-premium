@@ -171,7 +171,7 @@ export default function BlogAdminClient({ data, categories: initialCategories }:
       </div>
 
       <Dialog open={open} onOpenChange={(v) => { if (!loadingEdit) setOpen(v) }}>
-        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+        <DialogContent className="max-w-[calc(100%-1rem)] max-h-[90vh] overflow-y-auto">
           <DialogHeader><DialogTitle>{editing ? "Edit Post" : "New Blog Post"}</DialogTitle></DialogHeader>
 
           {loadingEdit ? (
@@ -241,7 +241,7 @@ export default function BlogAdminClient({ data, categories: initialCategories }:
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="text-sm font-medium">Author</label>
                   <Input value={form.authorName} onChange={e => setForm({ ...form, authorName: e.target.value })} />
@@ -252,7 +252,7 @@ export default function BlogAdminClient({ data, categories: initialCategories }:
                 </div>
               </div>
 
-              <div className="flex items-center gap-3">
+              <div className="flex flex-wrap items-center gap-3">
                 <input type="checkbox" id="pub" checked={form.isPublished} onChange={e => setForm({ ...form, isPublished: e.target.checked })} className="w-4 h-4" />
                 <label htmlFor="pub" className="text-sm font-medium">Published</label>
               </div>

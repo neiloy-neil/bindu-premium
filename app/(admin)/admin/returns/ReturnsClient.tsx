@@ -62,7 +62,7 @@ export default function ReturnsClient({ data }: { data: ReturnReq[] }) {
       </div>
 
       <Dialog open={!!selected} onOpenChange={o => !o && setSelected(null)}>
-        <DialogContent className="max-w-lg">
+        <DialogContent className="max-w-[calc(100%-1.5rem)] sm:max-w-lg max-h-[90vh] overflow-y-auto">
           <DialogHeader><DialogTitle>Return #{selected?.order.orderNumber}</DialogTitle></DialogHeader>
           {selected && (
             <div className="space-y-4">
@@ -110,10 +110,10 @@ export default function ReturnsClient({ data }: { data: ReturnReq[] }) {
             <TableRow>
               <TableHead>Order</TableHead>
               <TableHead>Customer</TableHead>
-              <TableHead>Reason</TableHead>
-              <TableHead>Items</TableHead>
+              <TableHead className="hidden md:table-cell">Reason</TableHead>
+              <TableHead className="hidden md:table-cell">Items</TableHead>
               <TableHead>Status</TableHead>
-              <TableHead>Date</TableHead>
+              <TableHead className="hidden md:table-cell">Date</TableHead>
               <TableHead></TableHead>
             </TableRow>
           </TableHeader>
@@ -122,11 +122,14 @@ export default function ReturnsClient({ data }: { data: ReturnReq[] }) {
             {filtered.map(r => (
               <TableRow key={r.id}>
                 <TableCell className="font-mono text-sm">{r.order.orderNumber}</TableCell>
-                <TableCell>{r.order.shippingName}</TableCell>
-                <TableCell className="text-sm">{r.reason.replace(/_/g, " ")}</TableCell>
-                <TableCell className="text-sm text-muted-foreground">{r.items.length} item(s)</TableCell>
+                <TableCell className="max-w-[130px] sm:max-w-none">
+                  <p className="truncate">{r.order.shippingName}</p>
+                  <p className="md:hidden text-[11px] text-muted-foreground truncate">{r.reason.replace(/_/g, " ")} · {r.items.length} item(s)</p>
+                </TableCell>
+                <TableCell className="hidden md:table-cell text-sm">{r.reason.replace(/_/g, " ")}</TableCell>
+                <TableCell className="hidden md:table-cell text-sm text-muted-foreground">{r.items.length} item(s)</TableCell>
                 <TableCell><Badge variant={STATUS_COLORS[r.status] as any}>{r.status}</Badge></TableCell>
-                <TableCell className="text-sm text-muted-foreground">{new Date(r.createdAt).toLocaleDateString()}</TableCell>
+                <TableCell className="hidden md:table-cell text-sm text-muted-foreground">{new Date(r.createdAt).toLocaleDateString()}</TableCell>
                 <TableCell><Button size="sm" variant="outline" onClick={() => openDetail(r)}>Review</Button></TableCell>
               </TableRow>
             ))}

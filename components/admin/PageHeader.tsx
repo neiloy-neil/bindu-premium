@@ -29,14 +29,14 @@ export default function PageHeader({
         </nav>
       )}
       {(title || actions) && (
-        <div className="flex items-start justify-between gap-4">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
           {title && (
-            <div>
-              <h1 className="text-3xl font-bold tracking-tight">{title}</h1>
+            <div className="min-w-0">
+              <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">{title}</h1>
               {description && <p className="text-muted-foreground text-sm mt-1">{description}</p>}
             </div>
           )}
-          {actions && <div className="shrink-0">{actions}</div>}
+          {actions && <div className="flex flex-wrap items-center gap-2 sm:shrink-0 [&>*]:max-w-full">{actions}</div>}
         </div>
       )}
     </div>
