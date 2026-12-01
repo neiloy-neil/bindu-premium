@@ -6,7 +6,7 @@ import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import type { CustomerRisk } from "@/lib/customerRisk"
-import FraudReport from "./FraudReport"
+import FraudReport from "@/components/admin/FraudReport"
 
 type Result = { risk: CustomerRisk; networkConfigured: boolean }
 

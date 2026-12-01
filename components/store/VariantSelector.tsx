@@ -66,12 +66,15 @@ export default function VariantSelector({
     const i = s.indexOf(PIECE_SEP)
     return [s.slice(0, i), s.slice(i + PIECE_SEP.length)]
   }
-  const pieces: string[] = grouped
+  const basePieces: string[] = grouped
     ? Array.from(new Set<string>(variants.map((v: any) => splitSize(v.size)[0]))).sort((a, b) => {
         const ia = PIECE_ORDER.indexOf(a), ib = PIECE_ORDER.indexOf(b)
         return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib)
       })
     : []
+  // A "Full Set" is sold as one Top plus one Bottom, each in its own size (e.g. top M, bottom L)
+  const hasTopAndBottom = basePieces.includes("Top") && basePieces.includes("Bottom")
+  const pieces: string[] = hasTopAndBottom && !basePieces.includes("Full Set") ? ["Full Set", ...basePieces] : basePieces
   const sizeSuffixes: string[] = grouped
     ? Array.from(new Set<string>(variants.map((v: any) => splitSize(v.size)[1]))).sort((a, b) => {
         const ia = SIZE_ORDER.indexOf(a), ib = SIZE_ORDER.indexOf(b)
@@ -85,37 +88,84 @@ export default function VariantSelector({
   // Use rawColors[0] so the variant lookup still matches even when the color UI is hidden
   const [selectedColor, setSelectedColor] = useState<string | null>(rawColors[0] || null)
 
+  const [bottomSize, setBottomSize] = useState<string>(sizeSuffixes[0] || "")
+
   const activeVariant = useMemo(() => {
     return variants.find((v: any) => v.size === selectedSize && v.color === selectedColor)
   }, [selectedSize, selectedColor, variants])
 
-  const stock = activeVariant?.stock || 0
+  // Full Set: the Top uses the size picked in the first row, the Bottom its own size
+  const isFullSet = grouped && hasTopAndBottom && !!selectedSize && splitSize(selectedSize)[0] === "Full Set"
+  const findVariant = (piece: string, suffix: string) =>
+    variants.find((v: any) => v.size === `${piece}${PIECE_SEP}${suffix}` && v.color === selectedColor)
+  const topVariant = isFullSet ? findVariant("Top", splitSize(selectedSize!)[1]) : undefined
+  const bottomVariant = isFullSet ? findVariant("Bottom", bottomSize) : undefined
+  const fullSetPrice = isFullSet ? Number(topVariant?.price ?? basePrice) + Number(bottomVariant?.price ?? basePrice) : 0
+
+  const stock = isFullSet ? Math.min(topVariant?.stock || 0, bottomVariant?.stock || 0) : activeVariant?.stock || 0
   const isOutOfStock = stock === 0
+  const hasSelection = isFullSet ? !!(topVariant && bottomVariant) : !!activeVariant
 
   // Compute price that updates with variant selection
-  const variantBasePrice = activeVariant ? Number(activeVariant.price ?? basePrice) : basePrice
+  const variantBasePrice = isFullSet ? fullSetPrice : activeVariant ? Number(activeVariant.price ?? basePrice) : basePrice
   const currentPrice = useMemo(() => {
-    const vp = activeVariant ? Number(activeVariant.price ?? basePrice) : basePrice
+    const vp = variantBasePrice
     if (!flashSale) return vp
     if (flashSale.discountType === "PERCENTAGE") return Math.round(vp * (1 - Number(flashSale.discountValue) / 100))
     return Math.max(0, vp - Number(flashSale.discountValue))
-  }, [activeVariant, basePrice, flashSale])
+  }, [variantBasePrice, flashSale])
 
   const strikePrice = useMemo(() => {
+    if (isFullSet) return flashSale ? variantBasePrice : null
     if (flashSale) return variantBasePrice
     // Variant-level compare price takes priority over product-level
     if (activeVariant?.comparePrice) return Number(activeVariant.comparePrice)
     // Show product-level comparePrice whenever no variant-specific comparePrice exists
     if (comparePrice) return comparePrice
     return null
-  }, [activeVariant, comparePrice, flashSale, variantBasePrice])
+  }, [activeVariant, comparePrice, flashSale, variantBasePrice, isFullSet])
 
   const addToCart = () => {
-    if (!activeVariant) return toast.error("Please select a variant.")
+    if (!hasSelection) return toast.error(isFullSet ? "Please choose a size for both the top and the bottom." : "Please select a variant.")
     if (isOutOfStock) return toast.error("This item is currently out of stock.")
 
-    const price = activeVariant.price ?? product.price
     const image = product.images?.[0]?.url || ""
+
+    if (isFullSet && topVariant && bottomVariant) {
+      for (const v of [topVariant, bottomVariant]) {
+        const pieceName = splitSize(v.size)[0]
+        addItem({
+          id: v.id,
+          variantId: v.id,
+          productId: product.id,
+          productSlug: product.slug,
+          name: product.name,
+          price: Number(v.price ?? product.price),
+          size: v.size,
+          color: v.color,
+          image,
+          quantity: 1,
+        })
+        trackAddToCart({
+          productId: product.id,
+          variantSku: v.sku,
+          name: `${product.name} — ${pieceName}`,
+          price: Number(v.price ?? product.price),
+          quantity: 1,
+          size: v.size,
+          color: v.color,
+          category: product.category?.name,
+        })
+      }
+      toast.success("Full set added to cart!", {
+        description: `${product.name} — Top ${splitSize(topVariant.size)[1]}, Bottom ${splitSize(bottomVariant.size)[1]}`,
+      })
+      openCart()
+      return
+    }
+
+    if (!activeVariant) return
+    const price = activeVariant.price ?? product.price
 
     addItem({
       id: activeVariant.id,
@@ -148,7 +198,7 @@ export default function VariantSelector({
   }
 
   const handleBuyNow = () => {
-    if (!activeVariant) return toast.error("Please select a variant.")
+    if (!hasSelection) return toast.error(isFullSet ? "Please choose a size for both the top and the bottom." : "Please select a variant.")
     if (isOutOfStock) return toast.error("This item is currently out of stock.")
     addToCart()
     router.push("/checkout")
@@ -226,8 +276,49 @@ export default function VariantSelector({
       {/* Piece + Size (grouped variants) */}
       {grouped && selectedSize && (() => {
         const [selPiece, selSuffix] = splitSize(selectedSize)
-        const find = (piece: string, suffix: string) =>
-          variants.find((v: any) => v.size === `${piece}${PIECE_SEP}${suffix}` && v.color === selectedColor)
+        const find = findVariant
+        const sizeGrid = (title: string, piece: string, current: string, onPick: (s: string) => void, withAdvisor: boolean) => (
+          <div className="space-y-3">
+            <div className="flex items-baseline justify-between flex-wrap gap-2">
+              <h3 className="text-xs font-bold uppercase tracking-widest text-bindu-navy">{title}</h3>
+              {withAdvisor && (
+                <div className="flex items-center gap-3">
+                  <SmartFitAdvisor
+                    availableSizes={sizeSuffixes}
+                    productName={product.name}
+                    categoryName={product.category?.name}
+                    onSelectSize={(rs) => {
+                      onPick(rs)
+                      if (isFullSet) setBottomSize(rs)
+                    }}
+                  />
+                  <span className="text-bindu-border-grey">·</span>
+                  <Link href="/size-guide" target="_blank" className="text-xs text-bindu-text-muted underline underline-offset-4 hover:text-bindu-orange">Size Chart</Link>
+                </div>
+              )}
+            </div>
+            <div className="grid grid-cols-4 sm:grid-cols-5 gap-3">
+              {sizeSuffixes.map((suffix) => {
+                const v = find(piece, suffix)
+                const hasStock = !!v && v.stock > 0
+                const isActive = current === suffix
+                return (
+                  <button
+                    key={suffix}
+                    onClick={() => onPick(suffix)}
+                    disabled={!hasStock}
+                    aria-pressed={isActive}
+                    className={`relative flex flex-col items-center justify-center border h-14 transition-all duration-300 ${isActive ? "border-bindu-navy bg-bindu-navy text-white" : "border-bindu-border-grey bg-bindu-light-grey text-bindu-navy hover:border-bindu-navy/50"} ${!hasStock ? "opacity-40 cursor-not-allowed" : ""}`}
+                  >
+                    <span className="text-xs font-medium">{suffix}</span>
+                    {hasStock && v.stock <= 5 && <span className={`text-[10px] mt-0.5 ${isActive ? "text-white/70" : "text-bindu-red"}`}>{v.stock} left</span>}
+                    {!hasStock && <div className="absolute inset-0 w-full h-full border-t border-bindu-border-grey transform rotate-12 pointer-events-none" />}
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+        )
         return (
           <>
             <div className="space-y-3">
@@ -236,7 +327,11 @@ export default function VariantSelector({
                 {pieces.map((piece) => {
                   const v = find(piece, selSuffix) || variants.find((x: any) => splitSize(x.size)[0] === piece && x.color === selectedColor)
                   const isActive = selPiece === piece
-                  const price = v ? Number(v.price ?? basePrice) : null
+                  const topV = find("Top", selSuffix)
+                  const bottomV = find("Bottom", bottomSize)
+                  const price = piece === "Full Set" && hasTopAndBottom
+                    ? (topV && bottomV ? Number(topV.price ?? basePrice) + Number(bottomV.price ?? basePrice) : null)
+                    : v ? Number(v.price ?? basePrice) : null
                   return (
                     <button
                       key={piece}
@@ -255,41 +350,15 @@ export default function VariantSelector({
               </div>
             </div>
 
-            <div className="space-y-3">
-              <div className="flex items-baseline justify-between flex-wrap gap-2">
-                <h3 className="text-xs font-bold uppercase tracking-widest text-bindu-navy">Size</h3>
-                <div className="flex items-center gap-3">
-                  <SmartFitAdvisor
-                    availableSizes={sizeSuffixes}
-                    productName={product.name}
-                    categoryName={product.category?.name}
-                    onSelectSize={(rs) => setSelectedSize(`${selPiece}${PIECE_SEP}${rs}`)}
-                  />
-                  <span className="text-bindu-border-grey">·</span>
-                  <Link href="/size-guide" target="_blank" className="text-xs text-bindu-text-muted underline underline-offset-4 hover:text-bindu-orange">Size Chart</Link>
-                </div>
-              </div>
-              <div className="grid grid-cols-4 sm:grid-cols-5 gap-3">
-                {sizeSuffixes.map((suffix) => {
-                  const v = find(selPiece, suffix)
-                  const hasStock = !!v && v.stock > 0
-                  const isActive = selSuffix === suffix
-                  return (
-                    <button
-                      key={suffix}
-                      onClick={() => setSelectedSize(`${selPiece}${PIECE_SEP}${suffix}`)}
-                      disabled={!hasStock}
-                      aria-pressed={isActive}
-                      className={`relative flex flex-col items-center justify-center border h-14 transition-all duration-300 ${isActive ? "border-bindu-navy bg-bindu-navy text-white" : "border-bindu-border-grey bg-bindu-light-grey text-bindu-navy hover:border-bindu-navy/50"} ${!hasStock ? "opacity-40 cursor-not-allowed" : ""}`}
-                    >
-                      <span className="text-xs font-medium">{suffix}</span>
-                      {hasStock && v.stock <= 5 && <span className={`text-[10px] mt-0.5 ${isActive ? "text-white/70" : "text-bindu-red"}`}>{v.stock} left</span>}
-                      {!hasStock && <div className="absolute inset-0 w-full h-full border-t border-bindu-border-grey transform rotate-12 pointer-events-none" />}
-                    </button>
-                  )
-                })}
-              </div>
-            </div>
+            {isFullSet ? (
+              <>
+                {sizeGrid("Top size", "Top", selSuffix, (s) => setSelectedSize(`Full Set${PIECE_SEP}${s}`), true)}
+                {sizeGrid("Bottom size", "Bottom", bottomSize, setBottomSize, false)}
+                <p className="text-xs text-bindu-text-muted -mt-4">Choose a different size for each piece if you need to. The set is added as a top and a bottom.</p>
+              </>
+            ) : (
+              sizeGrid("Size", selPiece, selSuffix, (s) => setSelectedSize(`${selPiece}${PIECE_SEP}${s}`), true)
+            )}
           </>
         )
       })()}
@@ -369,14 +438,14 @@ export default function VariantSelector({
           <>
             <button
               onClick={handleBuyNow}
-              disabled={!activeVariant}
+              disabled={!hasSelection}
               className="clip-hex w-full py-4 text-sm font-bold uppercase tracking-widest transition-all duration-300 flex items-center justify-center gap-2 bg-bindu-orange text-white hover:bg-bindu-navy disabled:opacity-50"
             >
               Buy Now
             </button>
             <button
               onClick={addToCart}
-              disabled={!activeVariant}
+              disabled={!hasSelection}
               className="clip-hex w-full py-4 text-sm font-bold uppercase tracking-widest transition-all duration-300 flex items-center justify-center gap-2 bg-bindu-navy text-white hover:bg-bindu-orange"
             >
               Add to Cart
@@ -394,7 +463,7 @@ export default function VariantSelector({
             </div>
           </>
         ) : (
-          <NotifyMeForm variantId={activeVariant?.id || ""} />
+          <NotifyMeForm variantId={(isFullSet ? (topVariant?.stock ? bottomVariant?.id : topVariant?.id) : activeVariant?.id) || ""} />
         )}
 
         {stock > 0 && stock <= 5 && (

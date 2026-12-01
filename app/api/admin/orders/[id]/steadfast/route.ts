@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server"
 import prisma from "@/lib/prisma"
 import { requireAdmin } from "@/lib/adminAuth"
-import { getSteadfastConfig, createConsignment } from "@/lib/steadfast"
+import { getSteadfastConfig, createConsignment, mapSteadfastStatus } from "@/lib/steadfast"
 import { calculateCodAmount } from "@/app/api/courier/steadfast/route"
 
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -14,6 +14,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     const order = await prisma.order.findUnique({
       where: { id },
       select: {
+        status: true,
         orderNumber: true,
         shippingName: true,
         shippingPhone: true,
@@ -33,6 +34,12 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       },
     })
     if (!order) return NextResponse.json({ error: "Order not found" }, { status: 404 })
+    if (order.status === "DRAFT") {
+      return NextResponse.json({ error: "Convert this draft to an order before dispatching." }, { status: 400 })
+    }
+    if (order.delivery?.consignmentId) {
+      return NextResponse.json({ error: `Already dispatched (consignment ${order.delivery.consignmentId}).` }, { status: 409 })
+    }
 
     const config = await getSteadfastConfig()
     if (!config.apiKey || !config.secretKey) {
@@ -63,28 +70,30 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
         courier: "STEADFAST",
         consignmentId: String(consignment.consignment_id),
         trackingCode: consignment.tracking_code,
-        status: "PENDING",
+        status: mapSteadfastStatus((consignment.status || "in_review").toLowerCase()),
       },
       update: {
         courier: "STEADFAST",
         consignmentId: String(consignment.consignment_id),
         trackingCode: consignment.tracking_code,
-        status: "PENDING",
+        status: mapSteadfastStatus((consignment.status || "in_review").toLowerCase()),
       },
     })
 
-    await prisma.order.update({
-      where: { id },
-      data: { status: "SHIPPED" },
-    })
-
-    await prisma.orderStatusLog.create({
-      data: {
-        orderId: id,
-        status: "SHIPPED",
-        note: `Sent to Steadfast. Consignment: ${consignment.consignment_id}, Tracking: ${consignment.tracking_code}`,
-      },
-    })
+    // Only move forward: never turn a Delivered / Cancelled / Returned order back into Shipped
+    if (["PENDING", "CONFIRMED", "PACKED"].includes(order.status)) {
+      await prisma.order.update({
+        where: { id },
+        data: { status: "SHIPPED" },
+      })
+      await prisma.orderStatusLog.create({
+        data: {
+          orderId: id,
+          status: "SHIPPED",
+          note: `Sent to Steadfast. Consignment: ${consignment.consignment_id}, Tracking: ${consignment.tracking_code}`,
+        },
+      })
+    }
 
     return NextResponse.json({ delivery, consignment })
   } catch (error: any) {

@@ -1,13 +1,14 @@
 "use client"
 
-import { AlertTriangle, CheckCircle2, ShieldAlert, Info } from "lucide-react"
+import Link from "next/link"
+import { AlertTriangle, CheckCircle2, ShieldAlert, Info, KeyRound } from "lucide-react"
 import { cn } from "@/lib/utils"
 import type { CustomerRisk } from "@/lib/customerRisk"
 
 const LEVEL_STYLE: Record<string, { box: string; label: string; icon: typeof CheckCircle2 }> = {
   LOW: { box: "bg-bindu-success/10 border-bindu-success/30 text-bindu-success", label: "Safe to dispatch", icon: CheckCircle2 },
   MEDIUM: { box: "bg-bindu-orange/10 border-bindu-orange/30 text-bindu-orange", label: "Confirm by phone first", icon: AlertTriangle },
-  HIGH: { box: "bg-bindu-red/10 border-bindu-red/30 text-bindu-red", label: "Take advance payment", icon: ShieldAlert },
+  HIGH: { box: "bg-bindu-red/10 border-bindu-red/30 text-bindu-red", label: "Verify carefully before dispatch", icon: ShieldAlert },
   NEW: { box: "bg-bindu-light-grey border-bindu-border-grey text-bindu-text-dark", label: "No delivery history", icon: Info },
 }
 
@@ -22,12 +23,15 @@ const COURIER_LABEL: Record<string, string> = {
 const sectionClass = "rounded-lg border border-bindu-border-grey bg-white p-4"
 const sectionTitle = "text-[11px] font-bold uppercase tracking-wider text-bindu-text-muted"
 
+/** Unified verdict: store history + Steadfast + multi-courier network. Shared by the order page, drawer and Fraud Checker. */
 export default function FraudReport({
   risk,
   networkConfigured = true,
+  compact = false,
 }: {
   risk: CustomerRisk
   networkConfigured?: boolean
+  compact?: boolean
 }) {
   const style = LEVEL_STYLE[risk.riskLevel] || LEVEL_STYLE.NEW
   const Icon = style.icon
@@ -70,7 +74,7 @@ export default function FraudReport({
               </>
             )}
           </p>
-          {net.couriers.length > 0 && (
+          {!compact && net.couriers.length > 0 && (
             <div className="overflow-hidden rounded-md border border-bindu-border-grey">
               <table className="w-full text-left">
                 <thead className="bg-bindu-light-grey text-[10px] uppercase tracking-wider text-bindu-text-muted">
@@ -95,12 +99,21 @@ export default function FraudReport({
             </div>
           )}
         </div>
-      ) : (
+      ) : networkConfigured ? (
         <p className="rounded-lg border border-dashed border-bindu-border-grey p-3 text-bindu-text-muted">
-          {networkConfigured
-            ? "The courier network lookup returned no data for this number."
-            : "Multi-courier screening is off. Add the fraud API key in Settings → Courier to include Pathao, RedX, CarryBee and Paperfly history."}
+          The courier network lookup returned no data for this number.
         </p>
+      ) : (
+        <div className="flex items-start gap-2.5 rounded-lg border border-dashed border-bindu-orange/40 bg-bindu-orange/5 p-3 text-bindu-text-dark">
+          <KeyRound className="mt-0.5 h-4 w-4 shrink-0 text-bindu-orange" aria-hidden="true" />
+          <p>
+            <strong>Not configured.</strong> Add the fraud API key in{" "}
+            <Link href="/admin/settings" className="font-semibold text-bindu-orange underline underline-offset-2">
+              Settings → Courier &amp; Fraud Check
+            </Link>{" "}
+            to include Steadfast, Pathao, RedX, CarryBee and Paperfly delivery history.
+          </p>
+        </div>
       )}
 
       {sf && (

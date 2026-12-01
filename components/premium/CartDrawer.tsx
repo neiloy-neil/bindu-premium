@@ -27,7 +27,7 @@ type CartBump = {
 
 export default function PremiumCartDrawer({
   itemCount: propItemCount,
-  freeShippingThreshold = 1000,
+  freeShippingThreshold = null,
 }: {
   itemCount?: number
   freeShippingThreshold?: number | null
@@ -163,7 +163,7 @@ export default function PremiumCartDrawer({
         </SheetHeader>
 
         {/* Free Shipping Progress Meter */}
-        {freeShippingThreshold != null && items.length > 0 && (
+        {freeShippingThreshold != null && freeShippingThreshold > 0 && items.length > 0 && (
           <div className="bg-bindu-light-grey px-6 py-3 border-b border-bindu-border-grey transition-all">
             <p className="text-xs text-bindu-navy font-medium mb-1.5 text-center flex items-center justify-center gap-1.5">
               {subtotal >= freeShippingThreshold ? (

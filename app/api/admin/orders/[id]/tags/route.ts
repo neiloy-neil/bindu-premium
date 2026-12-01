@@ -7,13 +7,21 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   if (error) return error
 
   const { id } = await params
-  const { tags } = await req.json() // array of strings
+  const body = await req.json().catch(() => ({}))
 
-  const tagsStr = Array.isArray(tags) ? tags.join(",") : tags
+  // Order.tags is a String[] column. Accept an array, or a comma-separated string.
+  const raw: unknown[] = Array.isArray(body.tags)
+    ? body.tags
+    : typeof body.tags === "string"
+      ? body.tags.split(",")
+      : []
+  const tags = Array.from(
+    new Set(raw.map((t) => String(t).trim().toLowerCase().replace(/\s+/g, "-")).filter(Boolean))
+  ).slice(0, 30)
 
   const order = await prisma.order.update({
     where: { id },
-    data: { tags: tagsStr },
+    data: { tags },
     select: { id: true, tags: true },
   })
 

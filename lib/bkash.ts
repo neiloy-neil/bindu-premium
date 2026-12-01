@@ -3,6 +3,16 @@ import { APP_URL } from "@/lib/appUrl"
 
 const DEFAULT_BASE_URL = "https://tokenized.sandbox.bka.sh/v1.2.0-beta"
 
+/** Parse a bKash response, tolerating stray control characters inside string values. */
+async function readJson(res: Response) {
+  const text = await res.text()
+  try {
+    return JSON.parse(text)
+  } catch {
+    return JSON.parse(text.replace(/[\u0000-\u001F]+/g, " "))
+  }
+}
+
 export type BkashConfig = {
   baseUrl: string
   username: string
@@ -81,7 +91,7 @@ export async function getBkashToken(config?: BkashConfig) {
     throw new Error(`bKash Token Grant Failed: ${errorText}`)
   }
 
-  const data = await res.json()
+  const data = await readJson(res)
 
   if (data.id_token) {
     cachedToken = data.id_token
@@ -116,7 +126,7 @@ export async function createPayment(amount: number, orderId: string) {
     throw new Error(`bKash Create Payment Failed: ${errorText}`)
   }
 
-  const data = await res.json()
+  const data = await readJson(res)
   if (data.bkashURL && data.paymentID) {
     return { bkashURL: data.bkashURL, paymentID: data.paymentID }
   }
@@ -140,7 +150,7 @@ export async function executePayment(paymentID: string) {
     throw new Error(`bKash Execute Payment Failed: ${errorText}`)
   }
 
-  const data = await res.json()
+  const data = await readJson(res)
   return data // typically includes transactionStatus, trxID, paymentID, amount, intent, etc.
 }
 
@@ -160,6 +170,6 @@ export async function queryPayment(paymentID: string) {
     throw new Error(`bKash Query Payment Failed: ${errorText}`)
   }
 
-  const data = await res.json()
+  const data = await readJson(res)
   return data
 }

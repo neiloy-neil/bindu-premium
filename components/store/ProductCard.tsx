@@ -1,6 +1,8 @@
 "use client"
 
 import { useState } from "react"
+import { useRouter } from "next/navigation"
+import { getPriceRange, formatPriceRange, hasPieceVariants } from "@/lib/priceRange"
 import Link from "next/link"
 import Image from "next/image"
 import { Star, Heart, ShoppingBag, Plus } from "lucide-react"
@@ -27,6 +29,7 @@ export default function ProductCard({
   avgRating?: number | null
   reviewCount?: number | null
 }) {
+  const router = useRouter()
   const images = product.images || []
   const thumbnail = images[0]?.url || "/placeholder.svg"
   
@@ -35,6 +38,8 @@ export default function ProductCard({
   const hasSale = !!comparePrice || !!flashSalePrice
 
   const variants = product.variants || []
+  const priceRange = hasSale ? null : getPriceRange(product, variants)
+  const isPieceProduct = hasPieceVariants(variants)
   const sizes = Array.from(new Set(variants.map((v: any) => v.size).filter(Boolean) || ["S", "M", "L", "XL"])) as string[]
   
   const totalStock = variants.length > 0
@@ -71,6 +76,10 @@ export default function ProductCard({
     e.preventDefault()
     e.stopPropagation()
     if (isOutOfStock) return
+    if (isPieceProduct) {
+      router.push(`/shop/${product.slug}`)
+      return
+    }
     if (sizes.length <= 1) {
       const v = variants[0]
       const vId = v ? v.id : product.id
@@ -194,7 +203,7 @@ export default function ProductCard({
           <div className="flex items-center justify-between mb-4">
             <div className="flex flex-col">
               <span className="font-mono font-black text-xl text-bindu-navy">
-                ৳{displayPrice.toLocaleString()}
+                {priceRange ? formatPriceRange(priceRange) : `৳${displayPrice.toLocaleString()}`}
               </span>
               {hasSale && comparePrice && (
                 <span className="font-mono text-xs text-bindu-text-muted line-through">
@@ -239,7 +248,7 @@ export default function ProductCard({
               </div>
               <div className="min-w-0 flex-1">
                 <p className="font-heading font-bold text-sm text-bindu-navy truncate">{product.name}</p>
-                <p className="font-mono text-bindu-orange font-bold text-sm mt-0.5">৳{displayPrice.toLocaleString()}</p>
+                <p className="font-mono text-bindu-orange font-bold text-sm mt-0.5">{priceRange ? formatPriceRange(priceRange) : `৳${displayPrice.toLocaleString()}`}</p>
               </div>
             </div>
 

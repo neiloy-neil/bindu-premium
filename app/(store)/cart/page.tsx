@@ -176,7 +176,7 @@ export default function CartPage() {
           <div className="bg-bindu-white border border-bindu-border-grey p-6 md:p-8 sticky top-24">
             <h2 className="text-2xl font-heading font-bold text-bindu-navy mb-6">Order Summary</h2>
 
-            {freeShippingThreshold !== null && (
+            {freeShippingThreshold !== null && freeShippingThreshold > 0 && (
               <div className="mb-6 p-4 bg-bindu-light-grey border border-bindu-border-grey">
                 {remainingForFreeShipping > 0 ? (
                   <p className="text-xs text-bindu-text-muted mb-2 flex items-center gap-1.5">
@@ -251,7 +251,7 @@ export default function CartPage() {
               )}
               <div className="flex justify-between">
                 <span className="text-bindu-text-muted">Shipping</span>
-                <span className="font-mono text-bindu-navy">{subtotal >= (freeShippingThreshold || 0) ? "Free" : "Calculated at checkout"}</span>
+                <span className="font-mono text-bindu-navy">{freeShippingThreshold && subtotal >= freeShippingThreshold ? "Free" : "Calculated at checkout"}</span>
               </div>
             </div>
 

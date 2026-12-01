@@ -121,8 +121,6 @@ export default function CheckoutForm({
   const [paymentMethod, setPaymentMethod] = useState(
     enabledPaymentMethods.includes("COD") ? "COD" : enabledPaymentMethods[0] || "COD",
   )
-  const [advanceDepositOptIn, setAdvanceDepositOptIn] = useState(false)
-  const [depositInfo, setDepositInfo] = useState<{ required: boolean; amount: number } | null>(null)
 
   // ── Delivery Speed ──
   const [deliverySpeed, setDeliverySpeed] = useState<"STANDARD" | "EXPRESS_RUSH">("STANDARD")
@@ -170,23 +168,6 @@ export default function CheckoutForm({
       })
       .catch(() => {})
   }, [userId])
-
-  // ── Deposit check silently when phone is complete ──
-  useEffect(() => {
-    if (address.phone.replace(/\D/g, "").length < 11) return
-    const t = setTimeout(async () => {
-      try {
-        const res = await fetch("/api/store/deposit-check", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ phone: address.phone, total }),
-        })
-        if (res.ok) setDepositInfo(await res.json())
-      } catch { /* non-critical */ }
-    }, 800)
-    return () => clearTimeout(t)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [address.phone])
 
   // ── Pricing calculations ──
   const subtotal = items.reduce((acc, i) => acc + i.price * i.quantity, 0)
@@ -282,7 +263,6 @@ export default function CheckoutForm({
           referralCode: referralCode.trim() || null,
           deliverySpeed,
           expressCharge: expressSurcharge,
-          advanceDeposit: advanceDepositOptIn ? 200 : undefined,
           createAccount: !userId && createAccount,
           accountPassword: !userId && createAccount ? accountPassword : undefined,
         }),
@@ -291,17 +271,7 @@ export default function CheckoutForm({
       const orderData = await orderRes.json()
       if (!orderRes.ok) throw new Error(orderData.error)
 
-      if (paymentMethod === "COD" && (orderData.depositAmount > 0 || advanceDepositOptIn)) {
-        const r = await fetch("/api/payments/bkash/create", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ orderId: orderData.orderId, type: "deposit", amount: 200 })
-        })
-        const d = await r.json()
-        if (!r.ok) throw new Error(d.error)
-        clearCart()
-        window.location.href = d.bkashURL
-      } else if (paymentMethod === "BKASH") {
+      if (paymentMethod === "BKASH") {
         const r = await fetch("/api/payments/bkash/create", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -659,22 +629,6 @@ export default function CheckoutForm({
                         <span className="text-[10px] uppercase font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded font-mono">Standard</span>
                       </div>
                       <p className="text-xs text-slate-500 mt-0.5">Pay in cash directly to the courier rider upon receiving your parcel.</p>
-
-                      {/* Advance Deposit Optional Toggle */}
-                      {paymentMethod === "COD" && (
-                        <div className="mt-3 pt-3 border-t border-amber-200/60 flex items-center gap-2.5">
-                          <input
-                            type="checkbox"
-                            id="advDep"
-                            checked={advanceDepositOptIn}
-                            onChange={(e) => setAdvanceDepositOptIn(e.target.checked)}
-                            className="w-4 h-4 accent-bindu-navy rounded"
-                          />
-                          <label htmlFor="advDep" className="text-xs text-amber-950 font-medium cursor-pointer">
-                            Pay <strong>৳200 Priority Booking Deposit via bKash</strong> (Deducted from final COD amount, ensures same-day warehouse dispatch).
-                          </label>
-                        </div>
-                      )}
                     </div>
                   </label>
                 )}

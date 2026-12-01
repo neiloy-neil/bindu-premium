@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, MouseEvent } from "react"
+import { getPriceRange, formatPriceRange, hasPieceVariants } from "@/lib/priceRange"
 import Link from "next/link"
 import Image from "next/image"
 import { Heart, ShoppingBag, Plus, X, Check } from "lucide-react"
@@ -42,6 +43,8 @@ export default function PremiumProductCard({
   const isBestseller = product.isBestseller || false
 
   const variants = product.variants || []
+  const priceRange = hasSale ? null : getPriceRange(product, variants)
+  const isPieceProduct = hasPieceVariants(variants)
   const totalStock = variants.length > 0
     ? variants.reduce((sum: number, v: any) => sum + (v.stock || 0), 0)
     : null
@@ -73,7 +76,7 @@ export default function PremiumProductCard({
   const handleQuickAdd = (e: MouseEvent) => {
     e.preventDefault()
     e.stopPropagation()
-    if (isOutOfStock) {
+    if (isOutOfStock || isPieceProduct) {
       router.push(`/shop/${product.slug}`)
       return
     }
@@ -233,7 +236,7 @@ export default function PremiumProductCard({
 
         <div className="flex items-center gap-2 mt-0.5 mb-1.5">
           <span className="font-mono font-bold text-bindu-navy text-sm">
-            ৳{displayPrice.toLocaleString()}
+            {priceRange ? formatPriceRange(priceRange) : `৳${displayPrice.toLocaleString()}`}
           </span>
           {hasSale && comparePrice && (
             <span className="font-mono text-xs text-bindu-text-muted line-through">

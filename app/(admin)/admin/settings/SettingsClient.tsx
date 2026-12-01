@@ -85,6 +85,13 @@ export function SettingsClient({
   const [steadfastWebhookToken, setSteadfastWebhookToken] = useState(initialSettings["steadfast_webhook_token"] || "")
   const [showSteadfastSecret, setShowSteadfastSecret] = useState(false)
   const [isSteadfastSaving, setIsSteadfastSaving] = useState(false)
+  // Courier fraud screening API (Steadfast, Pathao, RedX, CarryBee, Paperfly)
+  const [fraudApiKey, setFraudApiKey] = useState(initialSettings["fraud_api_key"] || "")
+  const [fraudApiBaseUrl, setFraudApiBaseUrl] = useState(initialSettings["fraud_api_base_url"] || "https://fraudchecker.smartposbd.com")
+  const [fraudApiDomain, setFraudApiDomain] = useState(initialSettings["fraud_api_domain"] || "")
+  const [showFraudKey, setShowFraudKey] = useState(false)
+  const [isFraudSaving, setIsFraudSaving] = useState(false)
+  const [isFraudTesting, setIsFraudTesting] = useState(false)
 
   // SMTP
   const [smtpHost, setSmtpHost] = useState(initialSettings["smtp_host"] || "")
@@ -165,6 +172,33 @@ export function SettingsClient({
       ok ? toast.success("Shipping & tax settings saved") : toast.error("Failed to save")
       if (ok) router.refresh()
     } catch { toast.error("Error saving") } finally { setIsShippingTaxSaving(false) }
+  }
+
+  const handleSaveFraud = async () => {
+    setIsFraudSaving(true)
+    try {
+      const ok = await patch({
+        fraud_api_key: fraudApiKey.trim(),
+        fraud_api_base_url: fraudApiBaseUrl.trim(),
+        fraud_api_domain: fraudApiDomain.trim(),
+      })
+      ok ? toast.success("Fraud checker settings saved") : toast.error("Failed to save fraud checker settings")
+      if (ok) router.refresh()
+    } catch { toast.error("Error saving fraud checker settings") } finally { setIsFraudSaving(false) }
+  }
+
+  const handleTestFraud = async () => {
+    if (!fraudApiKey.trim()) return toast.error("Enter the fraud API key first")
+    setIsFraudTesting(true)
+    try {
+      const res = await fetch("/api/admin/fraud-check", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ apiKey: fraudApiKey.trim(), baseUrl: fraudApiBaseUrl.trim(), domain: fraudApiDomain.trim() }),
+      })
+      const data = await res.json()
+      data.success ? toast.success(data.message) : toast.error(data.message || "Fraud API test failed")
+    } catch { toast.error("Could not reach the fraud API") } finally { setIsFraudTesting(false) }
   }
 
   const handleSaveSteadfast = async () => {
@@ -396,7 +430,7 @@ export function SettingsClient({
                   )}
                 </Section>
 
-                <Section title="COD Advance Deposit" icon={ShieldCheck} description="Require a small deposit before confirming COD orders — reduces fake orders and RTO.">
+                <Section title="COD Advance Deposit" icon={ShieldCheck} description="Currently switched off: checkout never asks for a deposit, and the options below have no effect until it is enabled again.">
                   <GatewayRow
                     label="Require deposit on all COD orders"
                     description="When off, only flagged high-risk customers are asked"
@@ -474,6 +508,37 @@ export function SettingsClient({
                   </Section>
 
                   <SaveBar onClick={handleSaveSteadfast} loading={isSteadfastSaving} label="Save Steadfast Settings" />
+                </div>
+
+                <div className="pt-2">
+                  <div className="flex items-center gap-2 mb-4">
+                    <div className="h-px flex-1 bg-border" />
+                    <span className="text-[11px] font-semibold uppercase tracking-widest text-muted-foreground px-2">Fraud Checker</span>
+                    <div className="h-px flex-1 bg-border" />
+                  </div>
+
+                  <Section
+                    title="Courier Fraud Screening"
+                    icon={ShieldCheck}
+                    description="Checks a customer's delivery history across Steadfast, Pathao, RedX, CarryBee and Paperfly from one phone number. Used by the Fraud Checker page and the order page."
+                  >
+                    <Field label="API Key" hint="Sent as the X-API-KEY header. Saved in your database and never shown on the storefront.">
+                      <PasswordInput value={fraudApiKey} onChange={setFraudApiKey} show={showFraudKey} onToggle={() => setShowFraudKey((v) => !v)} placeholder="Paste your fraud checker API key" />
+                    </Field>
+                    <Field label="API Base URL" hint="Leave as it is unless your provider gave you another address.">
+                      <Input value={fraudApiBaseUrl} onChange={(e) => setFraudApiBaseUrl(e.target.value)} className="font-mono text-xs" />
+                    </Field>
+                    <Field label="Locked Domain (optional)" hint="Only needed if you turned on Domain Lock for this key, for example www.bindupremium.com.">
+                      <Input value={fraudApiDomain} onChange={(e) => setFraudApiDomain(e.target.value)} placeholder="www.bindupremium.com" className="font-mono text-xs" />
+                    </Field>
+                    <div>
+                      <Button type="button" variant="outline" onClick={handleTestFraud} disabled={isFraudTesting}>
+                        {isFraudTesting ? "Testing…" : "Test Key"}
+                      </Button>
+                    </div>
+                  </Section>
+
+                  <SaveBar onClick={handleSaveFraud} loading={isFraudSaving} label="Save Fraud Checker Settings" />
                 </div>
               </>
             )}

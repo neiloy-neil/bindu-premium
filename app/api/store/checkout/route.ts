@@ -1,6 +1,5 @@
 import { NextResponse, after } from "next/server"
 import prisma from "@/lib/prisma"
-import { getCustomerRisk } from "@/lib/customerRisk"
 import { getBestAutoDiscount } from "@/lib/autoDiscount"
 import { resolveShippingCharge } from "@/lib/shippingZone"
 import { logAudit } from "@/lib/auditLog"
@@ -18,7 +17,6 @@ import { rateLimit } from "@/lib/rateLimit"
 import { sendCAPIEvent } from "@/lib/capi"
 import { awardPointsForOrder } from "@/lib/loyalty"
 import { processReferral } from "@/lib/referral"
-import { isBkashConfigured } from "@/lib/bkash"
 import { createAdminNotification } from "@/lib/adminNotifications"
 import { APP_URL } from "@/lib/appUrl"
 
@@ -85,23 +83,8 @@ export async function POST(req: Request) {
       }
     }
 
-    // Determine if a COD deposit is required: either store-wide policy, or
-    // this phone number has a poor delivery track record on our own orders.
-    let depositAmount = 0
-    if (paymentMethod === "COD") {
-      const [depositSetting, amountSetting, risk] = await Promise.all([
-        prisma.setting.findUnique({ where: { key: "cod_deposit_enabled" } }),
-        prisma.setting.findUnique({ where: { key: "cod_deposit_amount" } }),
-        getCustomerRisk(address.phone),
-      ])
-      const globallyEnabled = depositSetting?.value === "true"
-      const isHighRisk = risk.riskLevel === "HIGH"
-      // The deposit is collected online via bKash — never demand one unless
-      // bKash credentials are configured (Admin > Settings > Payments).
-      if ((globallyEnabled || isHighRisk) && (await isBkashConfigured())) {
-        depositAmount = Math.min(Number(amountSetting?.value || 100), total)
-      }
-    }
+    // Cash on delivery never requires an advance deposit (priority booking was removed).
+    const depositAmount = 0
 
     // Re-validate prices and stock from DB — never trust client-sent prices
     const variantIds = items.map((i: any) => i.variantId)
