@@ -29,7 +29,7 @@ export async function POST(req: NextRequest) {
     cancel_url: `${siteUrl}/api/payments/sslcommerz/cancel`,
     ipn_url: `${siteUrl}/api/payments/sslcommerz/ipn`,
     cus_name: order.shippingName,
-    cus_email: "customer@bindupremium.com.bd",
+    cus_email: "customer@bindupremium.com",
     cus_add1: order.shippingAddress,
     cus_city: order.shippingDistrict,
     cus_state: order.shippingDivision,

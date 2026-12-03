@@ -1,6 +1,6 @@
 "use client"
 
-import React, { useState } from "react"
+import React, { useEffect, useState } from "react"
 import Image from "next/image"
 import {
   RotateCcw,
@@ -54,6 +54,10 @@ export function ExchangePortalModal({
   isOpen: boolean
   onClose: () => void
 }) {
+  const [waNumber, setWaNumber] = useState("8801602024452")
+  useEffect(() => {
+    fetch("/api/store/contact-info").then((r) => r.json()).then((d) => d?.whatsapp && setWaNumber(d.whatsapp)).catch(() => {})
+  }, [])
   const [selectedItemId, setSelectedItemId] = useState<string>(items[0]?.id || "")
   const [reason, setReason] = useState<string>(EXCHANGE_REASONS[0].id)
   const [desiredSize, setDesiredSize] = useState<string>("L")
@@ -324,7 +328,7 @@ export function ExchangePortalModal({
 
               <div className="flex flex-col sm:flex-row gap-3 justify-center max-w-md mx-auto pt-2">
                 <a
-                  href={`https://wa.me/8801700000000?text=${whatsappMessage}`}
+                  href={`https://wa.me/${waNumber}?text=${whatsappMessage}`}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="flex-1"

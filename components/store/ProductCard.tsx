@@ -81,8 +81,13 @@ export default function ProductCard({
       return
     }
     if (sizes.length <= 1) {
-      const v = variants[0]
-      const vId = v ? v.id : product.id
+      // a real, in-stock variant only; otherwise send the shopper to the product page
+      const v = variants.find((x: any) => x.stock > 0)
+      if (!v) {
+        router.push(`/shop/${product.slug}`)
+        return
+      }
+      const vId = v.id
       addItem({
         id: vId,
         variantId: vId,

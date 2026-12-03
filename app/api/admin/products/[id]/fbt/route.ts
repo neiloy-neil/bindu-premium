@@ -5,31 +5,34 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   const { id } = await params
   try {
     const fbt = await prisma.frequentlyBoughtTogether.findMany({
-      where: { productId: id },
+      where: { productId: id, related: { isActive: true } },
       orderBy: { sortOrder: "asc" },
       include: {
         related: {
-          include: { 
+          include: {
             images: { take: 1, orderBy: { sortOrder: "asc" } },
-            variants: { take: 1 }
-          }
+            // only variants that can actually be bought
+            variants: { where: { stock: { gt: 0 } }, orderBy: { stock: "desc" } },
+          },
+        },
+      },
+    })
+    const items = fbt
+      .filter((f) => f.related.variants.length > 0) // nothing in stock -> not offered
+      .map((f) => {
+        const v = f.related.variants[0]
+        return {
+          id: f.related.id,
+          name: f.related.name,
+          slug: f.related.slug,
+          price: Number(v.price ?? f.related.price),
+          comparePrice: f.related.comparePrice ? Number(f.related.comparePrice) : undefined,
+          image: f.related.images[0]?.url || null,
+          variantId: v.id,
+          size: v.size,
+          color: v.color,
         }
-      }
-    })
-    const items = fbt.map(f => {
-      const v = f.related.variants[0]
-      return {
-        id: f.related.id,
-        name: f.related.name,
-        slug: f.related.slug,
-        price: Number(f.related.price),
-        comparePrice: f.related.comparePrice ? Number(f.related.comparePrice) : undefined,
-        image: f.related.images[0]?.url || null,
-        variantId: v?.id || f.related.id,
-        size: v?.size || "Default",
-        color: v?.color || "Default",
-      }
-    })
+      })
     return NextResponse.json({ items })
   } catch (e: any) {
     return NextResponse.json({ error: e.message }, { status: 500 })

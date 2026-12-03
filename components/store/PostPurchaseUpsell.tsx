@@ -42,7 +42,7 @@ export default function PostPurchaseUpsell({ orderTotal }: { orderTotal: number 
   if (!bump || dismissed) return null
 
   const discountedPrice = Math.round(Number(bump.product.price) * (1 - bump.discountPct / 100))
-  const defaultVariant = bump.product.variants.find(v => v.stock > 0) || bump.product.variants[0]
+  const defaultVariant = bump.product.variants.find(v => v.stock > 0)
 
   const handleAdd = () => {
     if (!defaultVariant) return

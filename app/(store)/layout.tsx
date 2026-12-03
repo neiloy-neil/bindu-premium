@@ -50,7 +50,7 @@ export default async function StoreLayout({
     storeDescription:
       settingsMap.store_description ||
       "Bangladesh's premier premium fashion brand. Export quality menswear crafted for comfort, confidence, and style.",
-    supportEmail: settingsMap.support_email || "support@bindupremium.com.bd",
+    supportEmail: settingsMap.support_email || "support@bindupremium.com",
     supportPhone: settingsMap.support_phone || "+8801602024452",
     socialFacebook: settingsMap.social_facebook || "https://www.facebook.com/bindupremium.bd/",
     socialInstagram: settingsMap.social_instagram || "https://www.instagram.com/bindu_wearbd",

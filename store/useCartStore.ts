@@ -83,6 +83,15 @@ export const useCartStore = create<CartState>()(
     {
       name: 'bindupremium-cart',
       partialize: (state) => ({ items: state.items, appliedCoupon: state.appliedCoupon }),
+      // Older versions of the site offered placeholder products (not in inventory) with made-up ids such as
+      // "pair-cargo-01", "packaging-royal-navy" or "bundle-royal-panjabi". Drop any that are still saved in a
+      // visitor's browser so they can't block checkout.
+      onRehydrateStorage: () => (state) => {
+        if (!state) return
+        const fake = (i: { productId?: string; variantId?: string }) =>
+          /^(pair-|packaging-|bundle-)/.test(String(i.productId ?? "")) || /^(pair-|packaging-|bundle-)/.test(String(i.variantId ?? ""))
+        if (state.items.some(fake)) state.items = state.items.filter((i) => !fake(i))
+      },
     }
   )
 )

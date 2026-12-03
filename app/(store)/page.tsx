@@ -3,6 +3,7 @@ import Link from "next/link";
 import Image from "next/image";
 import PremiumProductCard from "@/components/premium/ProductCard";
 import ShopTheLook from "@/components/premium/ShopTheLook";
+import NewsletterForm from "@/components/store/NewsletterForm";
 import HeroCarousel from "@/components/premium/HeroCarousel";
 import CategoryBentoGrid from "@/components/premium/CategoryBentoGrid";
 import { serialize } from "@/lib/utils";
@@ -15,19 +16,16 @@ const HOME_LOOKS = [
   WINTER_CAPSULES.casual.looks[0],
 ];
 
-const JOURNAL_ARTICLES = [
-  { title: "How To Wear A Winter Blazer", category: "Men's Style", date: "Nov 2026", img: "/photoshoot/blazers/royal-blue-253.webp" },
-  { title: "Leather, Bomber Or Puffer?", category: "Style Guide", date: "Nov 2026", img: "/photoshoot/jackets/olive-bomber-83.webp" },
-  { title: "Layering For Dhaka Winters", category: "Culture", date: "Nov 2026", img: "/photoshoot/puffers/navy-vest-211.webp" },
-];
 
 export const revalidate = 60;
 
 export default async function PremiumHomepage() {
-  const [categories, newArrivals, featuredProducts] = await Promise.all([
+  const [categories, newArrivals, featuredProducts, journalPosts] = await Promise.all([
     prisma.category.findMany({ where: { isActive: true }, take: 5, orderBy: { sortOrder: 'asc' } }).catch(() => []),
     prisma.product.findMany({ where: { isActive: true }, include: { category: true, images: true, variants: true }, take: 4, orderBy: { createdAt: 'desc' } }).catch(() => []),
     prisma.product.findMany({ where: { isActive: true, isFeatured: true }, include: { category: true, images: true, variants: true }, take: 4, orderBy: { createdAt: 'desc' } }).catch(() => []),
+    // Real published blog posts only (Admin → Blog); the section is hidden when there are none
+    prisma.blogPost.findMany({ where: { isPublished: true }, orderBy: { publishedAt: 'desc' }, take: 3, include: { category: true } }).catch(() => []),
   ]);
 
   return (
@@ -278,34 +276,38 @@ export default async function PremiumHomepage() {
         </div>
       </section>
 
-      {/* ── SECTION 11: JOURNAL ────────────────────────────────────────────── */}
+      {/* ── SECTION 11: JOURNAL (real blog posts) ──────────────────────────── */}
+      {journalPosts.length > 0 && (
       <section className="py-24 bg-bindu-light-grey">
         <div className="container mx-auto px-4 lg:px-8">
           <div className="text-center mb-16">
             <h2 className="font-heading text-4xl md:text-5xl font-bold text-bindu-navy uppercase tracking-tight mb-4">THE JOURNAL</h2>
-            <Link href="/journal" className="inline-block border-b border-bindu-navy text-bindu-navy text-xs font-bold uppercase tracking-widest pb-1 hover:text-bindu-orange hover:border-bindu-orange transition-colors">
+            <Link href="/blog" className="inline-block border-b border-bindu-navy text-bindu-navy text-xs font-bold uppercase tracking-widest pb-1 hover:text-bindu-orange hover:border-bindu-orange transition-colors">
               Read All Articles
             </Link>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-            {JOURNAL_ARTICLES.map((article, i) => (
-              <Link href="/journal" key={i} className="group block">
+            {journalPosts.map((post) => (
+              <Link href={`/blog/${post.slug}`} key={post.id} className="group block">
                 <div className="relative aspect-[4/3] mb-6 overflow-hidden bg-bindu-white">
-                  <Image src={article.img} alt={article.title} fill sizes="(max-width: 768px) 100vw, 33vw" style={{ objectPosition: "50% 25%" }} className="object-cover group-hover:scale-105 transition-transform duration-[15s]" />
+                  {post.coverImage && (
+                    <Image src={post.coverImage} alt={post.title} fill sizes="(max-width: 768px) 100vw, 33vw" className="object-cover group-hover:scale-105 transition-transform duration-[15s]" />
+                  )}
                 </div>
                 <div className="flex items-center gap-4 text-[10px] font-bold uppercase tracking-widest text-bindu-text-muted mb-3">
-                  <span>{article.category}</span>
+                  <span>{post.category?.name || "Journal"}</span>
                   <span className="w-1 h-1 rounded-full bg-bindu-border-grey"></span>
-                  <span>{article.date}</span>
+                  <span>{(post.publishedAt ?? post.createdAt).toLocaleDateString("en-GB", { month: "short", year: "numeric" })}</span>
                 </div>
                 <h3 className="font-heading text-xl md:text-2xl font-medium text-bindu-navy group-hover:text-bindu-orange transition-colors">
-                  {article.title}
+                  {post.title}
                 </h3>
               </Link>
             ))}
           </div>
         </div>
       </section>
+      )}
 
       {/* ── SECTION 12: NEWSLETTER ─────────────────────────────────────────── */}
       <section className="py-24 bg-bindu-white border-t border-bindu-border-grey">
@@ -314,17 +316,7 @@ export default async function PremiumHomepage() {
            <p className="text-bindu-text-muted text-sm md:text-base mb-8">
              New collections. Stories. Private offers.
            </p>
-           <form className="flex flex-col sm:flex-row gap-4 max-w-md mx-auto">
-             <input 
-               type="email" 
-               placeholder="Enter your email" 
-               className="flex-1 border-b border-bindu-border-grey focus:border-bindu-navy outline-none px-0 py-3 text-sm bg-transparent placeholder:text-bindu-text-muted/60 transition-colors"
-               required
-             />
-             <button type="submit" className="bg-bindu-navy text-bindu-white text-[10px] font-bold uppercase tracking-widest px-8 py-3 hover:bg-bindu-orange transition-colors whitespace-nowrap">
-               Subscribe
-             </button>
-           </form>
+           <div className="max-w-md mx-auto"><NewsletterForm /></div>
         </div>
       </section>
       

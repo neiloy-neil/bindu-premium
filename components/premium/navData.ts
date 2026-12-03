@@ -50,7 +50,7 @@ export const SHOP_COLUMNS: NavColumn[] = [
       { label: "Accessories", href: "/accessories" },
       { label: "Eid Collection", href: "/collections/eid" },
       { label: "Best Sellers", href: "/best-sellers" },
-      { label: "Campaigns", href: "/campaigns" },
+      { label: "Drops", href: "/drops" },
       { label: "Lookbook", href: "/lookbook" },
     ],
   },

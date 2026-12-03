@@ -7,10 +7,12 @@ export async function GET(req: NextRequest) {
     where: {
       isActive: true,
       OR: [{ triggerMinTotal: null }, { triggerMinTotal: { lte: cartTotal } }],
+      // only offer products that are live and have at least one unit in stock
+      product: { is: { isActive: true, variants: { some: { stock: { gt: 0 } } } } },
     },
     include: {
       product: {
-        select: { id: true, name: true, slug: true, price: true, images: { take: 1 } },
+        select: { id: true, name: true, slug: true, price: true, images: { take: 1 }, variants: { where: { stock: { gt: 0 } }, select: { id: true, size: true, color: true, stock: true } } },
       },
     },
     orderBy: { sortOrder: "asc" },

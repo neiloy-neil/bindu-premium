@@ -7,11 +7,28 @@ import { Button } from "@/components/premium/Button"
 
 export default function WholesaleInquiryPage() {
   const [isSubmitted, setIsSubmitted] = useState(false)
+  const [submitting, setSubmitting] = useState(false)
+  const [error, setError] = useState("")
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
-    // In a real app, send data to backend here
-    setIsSubmitted(true)
+    setError("")
+    setSubmitting(true)
+    try {
+      const form = Object.fromEntries(new FormData(e.currentTarget).entries())
+      const res = await fetch("/api/store/wholesale-inquiry", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(form),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) throw new Error(data.error || "Could not send your inquiry. Please try again.")
+      setIsSubmitted(true)
+    } catch (err: any) {
+      setError(err.message || "Could not send your inquiry. Please try again.")
+    } finally {
+      setSubmitting(false)
+    }
   }
 
   if (isSubmitted) {
@@ -65,7 +82,7 @@ export default function WholesaleInquiryPage() {
               </label>
               <input
                 type="text"
-                id="businessName"
+                id="businessName" name="businessName"
                 required
                 className="w-full bg-bindu-light-grey border border-bindu-border-grey h-14 px-4 focus:border-bindu-navy focus:ring-0 outline-none transition-colors"
                 placeholder="e.g. Apex Retailers Ltd."
@@ -77,7 +94,7 @@ export default function WholesaleInquiryPage() {
                 Business Type *
               </label>
               <select
-                id="businessType"
+                id="businessType" name="businessType"
                 required
                 className="w-full bg-bindu-light-grey border border-bindu-border-grey h-14 px-4 focus:border-bindu-navy focus:ring-0 outline-none transition-colors text-bindu-text-muted"
               >
@@ -97,7 +114,7 @@ export default function WholesaleInquiryPage() {
               </label>
               <input
                 type="text"
-                id="contactName"
+                id="contactName" name="contactName"
                 required
                 className="w-full bg-bindu-light-grey border border-bindu-border-grey h-14 px-4 focus:border-bindu-navy focus:ring-0 outline-none transition-colors"
               />
@@ -109,7 +126,7 @@ export default function WholesaleInquiryPage() {
               </label>
               <input
                 type="tel"
-                id="phone"
+                id="phone" name="phone"
                 required
                 className="w-full bg-bindu-light-grey border border-bindu-border-grey h-14 px-4 focus:border-bindu-navy focus:ring-0 outline-none transition-colors"
               />
@@ -122,7 +139,7 @@ export default function WholesaleInquiryPage() {
             </label>
             <input
               type="email"
-              id="email"
+              id="email" name="email"
               required
               className="w-full bg-bindu-light-grey border border-bindu-border-grey h-14 px-4 focus:border-bindu-navy focus:ring-0 outline-none transition-colors"
             />
@@ -134,7 +151,7 @@ export default function WholesaleInquiryPage() {
             </label>
             <input
               type="text"
-              id="productInterest"
+              id="productInterest" name="productInterest"
               className="w-full bg-bindu-light-grey border border-bindu-border-grey h-14 px-4 focus:border-bindu-navy focus:ring-0 outline-none transition-colors"
               placeholder="e.g. Polos, T-Shirts, Panjabis"
             />
@@ -145,14 +162,15 @@ export default function WholesaleInquiryPage() {
               Additional Information
             </label>
             <textarea
-              id="message"
+              id="message" name="message"
               rows={5}
               className="w-full bg-bindu-light-grey border border-bindu-border-grey p-4 focus:border-bindu-navy focus:ring-0 outline-none transition-colors resize-none"
               placeholder="Tell us about your target audience, current brands carried, or specific volume requirements."
             ></textarea>
           </div>
 
-          <Button type="submit" className="w-full bg-bindu-navy hover:bg-bindu-orange text-white h-14 text-sm uppercase tracking-widest font-bold transition-colors">
+          {error && <p className="text-sm text-red-600" role="alert">{error}</p>}
+          <Button type="submit" disabled={submitting} className="w-full bg-bindu-navy hover:bg-bindu-orange text-white h-14 text-sm uppercase tracking-widest font-bold transition-colors">
             Submit Application
           </Button>
 

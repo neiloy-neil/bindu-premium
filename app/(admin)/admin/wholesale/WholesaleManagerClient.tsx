@@ -26,15 +26,13 @@ import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { WholesaleQuotation, WholesaleItem } from "@/lib/wholesale/data"
 
-const AVAILABLE_PRODUCTS = [
-  { name: "Imperial Jacquard Royal Panjabi - Navy", sku: "PAN-JAC-NVY", retail: 5450, defaultWholesale: 3500 },
-  { name: "Signature Supima Cotton 240 GSM Polo - White", sku: "POLO-SUP-WHT", retail: 2400, defaultWholesale: 1550 },
-  { name: "Signature Supima Cotton 240 GSM Polo - Navy", sku: "POLO-SUP-NVY", retail: 2400, defaultWholesale: 1550 },
-  { name: "Heritage Fine Cotton Formal Shirt - White", sku: "SHIRT-FC-WHT", retail: 3800, defaultWholesale: 2450 },
-  { name: "Heavy Zari Embroidered Festive Silk Kurta", sku: "KURTA-ZARI-GLD", retail: 6800, defaultWholesale: 4200 }
-]
+type CatalogueProduct = { id: string; name: string; sku: string; retail: number; sizes: string[] }
 
-export function WholesaleManagerClient({ initialQuotes }: { initialQuotes: WholesaleQuotation[] }) {
+/** Wholesale price starts at 65% of retail and is negotiated per quotation. */
+const defaultWholesale = (retail: number) => Math.round(retail * 0.65)
+const emptySizes = (sizes: string[]) => Object.fromEntries(sizes.map((s) => [s, 0]))
+
+export function WholesaleManagerClient({ initialQuotes, products }: { initialQuotes: WholesaleQuotation[]; products: CatalogueProduct[] }) {
   const [quotes, setQuotes] = useState<WholesaleQuotation[]>(initialQuotes)
   const [searchQuery, setSearchQuery] = useState("")
   const [statusFilter, setStatusFilter] = useState<string>("ALL")
@@ -54,22 +52,22 @@ export function WholesaleManagerClient({ initialQuotes }: { initialQuotes: Whole
   const [address, setAddress] = useState("")
   const [paymentTerms, setPaymentTerms] = useState("50% Advance Bank Transfer + 50% Upon Delivery via Steadfast Cargo")
   const [notes, setNotes] = useState("")
-  const [transportFee, setTransportFee] = useState("2500")
+  const [transportFee, setTransportFee] = useState("0")
   const [advancePaid, setAdvancePaid] = useState("0")
 
   // Items in new quotation
-  const [builderItems, setBuilderItems] = useState<WholesaleItem[]>([
-    {
-      id: "item-1",
-      productName: AVAILABLE_PRODUCTS[0].name,
-      sku: AVAILABLE_PRODUCTS[0].sku,
-      retailPrice: AVAILABLE_PRODUCTS[0].retail,
-      negotiatedWholesalePrice: AVAILABLE_PRODUCTS[0].defaultWholesale,
-      quantitiesBySize: { "38": 10, "40": 20, "42": 25, "44": 15 },
-      totalUnits: 70,
-      lineTotal: 70 * AVAILABLE_PRODUCTS[0].defaultWholesale
-    }
-  ])
+  const makeItem = (p: CatalogueProduct): WholesaleItem => ({
+    id: `item-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    productName: p.name,
+    sku: p.sku,
+    retailPrice: p.retail,
+    negotiatedWholesalePrice: defaultWholesale(p.retail),
+    quantitiesBySize: emptySizes(p.sizes),
+    totalUnits: 0,
+    lineTotal: 0,
+  })
+  const [builderItems, setBuilderItems] = useState<WholesaleItem[]>(products[0] ? [makeItem(products[0])] : [])
+  const sizesFor = (name: string) => products.find((p) => p.name === name)?.sizes ?? []
 
   // Financial Metrics
   const totalWholesaleGMV = quotes.reduce((acc, q) => acc + q.totalAmount, 0)
@@ -116,24 +114,11 @@ export function WholesaleManagerClient({ initialQuotes }: { initialQuotes: Whole
   }
 
   const handleAddItem = () => {
-    const newProd = AVAILABLE_PRODUCTS[builderItems.length % AVAILABLE_PRODUCTS.length]
-    setBuilderItems([
-      ...builderItems,
-      {
-        id: `item-${Date.now()}`,
-        productName: newProd.name,
-        sku: newProd.sku,
-        retailPrice: newProd.retail,
-        negotiatedWholesalePrice: newProd.defaultWholesale,
-        quantitiesBySize: { "38": 5, "40": 10, "42": 15, "44": 10 },
-        totalUnits: 40,
-        lineTotal: 40 * newProd.defaultWholesale
-      }
-    ])
+    if (products.length === 0) return
+    setBuilderItems([...builderItems, makeItem(products[builderItems.length % products.length])])
   }
 
   const handleRemoveItem = (index: number) => {
-    if (builderItems.length <= 1) return
     setBuilderItems(builderItems.filter((_, i) => i !== index))
   }
 
@@ -159,7 +144,7 @@ export function WholesaleManagerClient({ initialQuotes }: { initialQuotes: Whole
             businessName,
             contactPerson: contactPerson || businessName,
             phone,
-            email: email || "wholesale@partner.bd",
+            email,
             tradeLicenseNo: tradeLicense,
             deliveryAddress: address || "Retail Showroom",
             district
@@ -497,21 +482,15 @@ export function WholesaleManagerClient({ initialQuotes }: { initialQuotes: Whole
                           <select
                             value={item.productName}
                             onChange={(e) => {
-                              const found = AVAILABLE_PRODUCTS.find((p) => p.name === e.target.value) || AVAILABLE_PRODUCTS[0]
+                              const found = products.find((p) => p.name === e.target.value)
+                              if (!found) return
                               const updated = [...builderItems]
-                              updated[index] = {
-                                ...updated[index],
-                                productName: found.name,
-                                sku: found.sku,
-                                retailPrice: found.retail,
-                                negotiatedWholesalePrice: found.defaultWholesale,
-                                lineTotal: updated[index].totalUnits * found.defaultWholesale
-                              }
+                              updated[index] = { ...makeItem(found), id: updated[index].id }
                               setBuilderItems(updated)
                             }}
                             className="w-full text-xs p-1.5 border rounded bg-white font-semibold text-bindu-navy"
                           >
-                            {AVAILABLE_PRODUCTS.map((p) => (
+                            {products.map((p) => (
                               <option key={p.sku} value={p.name}>
                                 {p.name} (Retail ৳{p.retail})
                               </option>
@@ -546,7 +525,7 @@ export function WholesaleManagerClient({ initialQuotes }: { initialQuotes: Whole
                           Quantity per Size ({item.totalUnits} Total Units):
                         </span>
                         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
-                          {["38", "40", "42", "44", "46"].map((sz) => (
+                          {sizesFor(item.productName).map((sz) => (
                             <div key={sz} className="text-center bg-white p-1.5 border rounded">
                               <span className="text-[9px] font-bold block text-slate-500 mb-1">Size {sz}</span>
                               <input

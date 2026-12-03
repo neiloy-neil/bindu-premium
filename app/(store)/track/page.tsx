@@ -153,31 +153,6 @@ function OrderTrackingContent() {
             </Button>
           </form>
 
-          {/* Quick Examples */}
-          <div className="mt-4 text-[10px] text-slate-400 font-mono">
-            <span>Try sample lookup: </span>
-            <button
-              type="button"
-              onClick={() => {
-                setSearchQuery("01700000000")
-                performTrackingLookup("01700000000")
-              }}
-              className="text-amber-300 hover:underline mx-1"
-            >
-              01700000000
-            </button>
-            <span>•</span>
-            <button
-              type="button"
-              onClick={() => {
-                setSearchQuery("BIN-")
-                performTrackingLookup("BIN-")
-              }}
-              className="text-amber-300 hover:underline mx-1"
-            >
-              Recent Orders
-            </button>
-          </div>
         </div>
       </section>
 
@@ -194,7 +169,7 @@ function OrderTrackingContent() {
               <p className="mt-2 text-slate-600">
                 Need immediate help? Reach our WhatsApp Concierge at{" "}
                 <a href={whatsappConciergeUrl} target="_blank" rel="noopener noreferrer" className="font-bold underline text-emerald-700">
-                  +880 1700-000000
+                  +{waNumber}
                 </a>.
               </p>
             </div>
@@ -241,11 +216,12 @@ function OrderTrackingContent() {
                   </span>
                 </div>
                 <p className="text-xs text-slate-500 mt-1">
-                  Placed on {new Date(selectedOrder.createdAt).toLocaleDateString("en-BD", { day: "numeric", month: "long", year: "numeric" })} • Delivered via {selectedOrder.courier.name}
+                  Placed on {new Date(selectedOrder.createdAt).toLocaleDateString("en-BD", { day: "numeric", month: "long", year: "numeric" })} {selectedOrder.courier.name ? `• Delivered via ${selectedOrder.courier.name}` : "• Not dispatched yet"}
                 </p>
               </div>
 
               <div className="flex flex-wrap items-center gap-3">
+                {selectedOrder.courier.trackingUrl && (
                 <a
                   href={selectedOrder.courier.trackingUrl}
                   target="_blank"
@@ -255,6 +231,7 @@ function OrderTrackingContent() {
                   <ExternalLink className="w-3.5 h-3.5" />
                   Live {selectedOrder.courier.name} Portal
                 </a>
+                )}
                 <a
                   href={whatsappConciergeUrl}
                   target="_blank"
@@ -332,11 +309,11 @@ function OrderTrackingContent() {
               <div className="mt-10 p-4 bg-[#FAF9F6] border border-amber-300/60 rounded-lg grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
                 <div>
                   <span className="text-[10px] text-slate-400 block font-semibold uppercase tracking-wider">Courier Service:</span>
-                  <span className="font-bold text-bindu-navy">{selectedOrder.courier.name} Express</span>
+                  <span className="font-bold text-bindu-navy">{selectedOrder.courier.name || "Not dispatched yet"}</span>
                 </div>
                 <div>
                   <span className="text-[10px] text-slate-400 block font-semibold uppercase tracking-wider">Consignment ID:</span>
-                  <span className="font-mono font-bold text-amber-900">{selectedOrder.courier.consignmentId}</span>
+                  <span className="font-mono font-bold text-amber-900">{selectedOrder.courier.consignmentId || "—"}</span>
                 </div>
                 <div>
                   <span className="text-[10px] text-slate-400 block font-semibold uppercase tracking-wider">Delivery Destination:</span>

@@ -107,8 +107,8 @@ export default function PremiumCartDrawer({
   }
 
   function handleAddBump() {
-    if (!bump || !bump.product.variants?.[0]) return
-    const v = bump.product.variants[0]
+    const v = bump?.product.variants?.find((x: any) => x.stock > 0)
+    if (!bump || !v) return
     const discountedPrice = Math.round(bump.product.price * (1 - bump.discountPct / 100))
     addItem({
       id: v.id,

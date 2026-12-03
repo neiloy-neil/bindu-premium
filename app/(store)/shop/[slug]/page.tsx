@@ -26,9 +26,7 @@ import FrequentlyBoughtTogether from "@/components/store/FrequentlyBoughtTogethe
 import ViewContentTracker from "@/components/store/ViewContentTracker"
 import DeliveryEstimate from "@/components/store/DeliveryEstimate"
 import SizeChartImageButton from "@/components/store/SizeChartImageButton"
-import ViewingCounter from "@/components/store/ViewingCounter"
 import FabricInspector from "@/components/store/FabricInspector"
-import CompleteTheLookPDP from "@/components/store/CompleteTheLookPDP"
 
 const SITE_URL = APP_URL
 
@@ -248,7 +246,6 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
 
             {/* Title */}
             <h1 className="text-3xl lg:text-4xl font-heading font-black text-bindu-navy mb-2 leading-tight tracking-tight">{product.name}</h1>
-            <ViewingCounter productId={product.id} />
 
             {/* Rating */}
             {reviewAgg._count.rating > 0 && (
@@ -316,19 +313,6 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
                 </div>
               ))}
             </div>
-
-            {/* Complete The Look Cross-Sell Bundle Module */}
-            <CompleteTheLookPDP
-              currentProduct={{
-                id: product.id,
-                name: product.name,
-                slug: product.slug,
-                price: displayPrice,
-                image: product.images[0]?.url || "",
-                selectedSize: product.variants[0]?.size || "M",
-                selectedVariantId: product.variants[0]?.id || product.id,
-              }}
-            />
 
             {/* Fabric & Craftsmanship Technical Inspector */}
             <FabricInspector

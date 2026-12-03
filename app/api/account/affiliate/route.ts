@@ -40,7 +40,7 @@ export async function POST() {
     data: {
       userId: session.user.id,
       name: session.user.name || email,
-      email: session.user.email || `${session.user.id}@bindupremium.com.bd`,
+      email: session.user.email || `${session.user.id}@bindupremium.com`,
       code,
       commissionType: "FLAT",
       commissionValue: 100,

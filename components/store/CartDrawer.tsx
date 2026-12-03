@@ -268,7 +268,7 @@ export default function CartDrawer({ itemCount: propItemCount, freeShippingThres
             {/* Cart upsell */}
             {bump && !bumpAdded && items.length > 0 && (() => {
               const discountedPrice = Math.round(Number(bump.product.price) * (1 - bump.discountPct / 100))
-              const variant = bump.product.variants.find(v => v.stock > 0) || bump.product.variants[0]
+              const variant = bump.product.variants?.find(v => v.stock > 0)
               if (!variant) return null
               return (
                 <div className="border border-bindu-orange/30 rounded-xl overflow-hidden bg-bindu-orange/5">

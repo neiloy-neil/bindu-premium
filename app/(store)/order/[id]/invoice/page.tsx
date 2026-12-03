@@ -17,7 +17,7 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
 
   const settingsMap = Object.fromEntries(settings.map((s) => [s.key, s.value]))
   const storeName = settingsMap.store_name || "Bindu Premium"
-  const supportEmail = settingsMap.support_email || "support@bindupremium.com.bd"
+  const supportEmail = settingsMap.support_email || "support@bindupremium.com"
 
   return (
     <div className="max-w-2xl mx-auto px-6 py-12 print:p-0">
