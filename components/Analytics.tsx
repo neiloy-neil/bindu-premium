@@ -63,10 +63,15 @@ export default async function Analytics() {
 
       {CLARITY_ID && (
         <Script id="clarity" strategy="afterInteractive">{`
-          (function(c,l,a,r,i,t,y){c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
-          t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
-          y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
-          })(window, document, "clarity", "script", "${CLARITY_ID}");
+          // Load Clarity only if Google Tag Manager has not already loaded it: loading it twice throws
+          // "a[c] is not a function" on every page and splits the recordings.
+          setTimeout(function () {
+            if (window.clarity || document.querySelector('script[src*="clarity.ms/tag"]')) return;
+            (function(c,l,a,r,i,t,y){c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
+            t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
+            y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
+            })(window, document, "clarity", "script", "${CLARITY_ID}");
+          }, 4000);
         `}</Script>
       )}
     </>
